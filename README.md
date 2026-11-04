@@ -1,6 +1,6 @@
 # Lumora
 
-**Lumora** is an Indonesian web platform for renting standing rotary displays used for *lamaran*, *seserahan*, weddings and family events. Its MVP supports guest booking, date-based availability, Midtrans rental payments, and Admin/Owner operations from handoff through inspected return and deposit settlement.
+**Lumora** is an Indonesian web platform for renting standing rotary displays used for _lamaran_, _seserahan_, weddings and family events. Its MVP supports guest booking, date-based availability, Midtrans rental payments, and Admin/Owner operations from handoff through inspected return and deposit settlement.
 
 > **Repository:** https://github.com/dutaramadhan/lumora  
 > **Documentation status:** Design and technical planning are specified, but this document does **not** claim that the Next.js/Express.js applications have already been initialized or that any setup command has been verified against the current GitHub repository. Follow the implementation GitHub Issues to create and validate the actual code and scripts.
@@ -15,13 +15,13 @@
 
 ## Technology and repository layout
 
-| Layer | Technology | Folder | Responsibility |
-|---|---|---|---|
-| Frontend | Next.js App Router, TypeScript | `fe/` | Customer site, checkout, Admin UI |
-| Backend | Express.js, TypeScript, modular monolith | `be/` | REST API, auth, availability, allocation, booking, payment and business rules |
-| Database | PostgreSQL | Backend-managed migrations | Transactional persistence and integrity |
-| Rental payments | Midtrans Snap | Backend-integrated | Verified server-side payment processing |
-| Deposit | Manual | Backend-managed audit records | Held/refunded/used money separate from revenue |
+| Layer           | Technology                               | Folder                        | Responsibility                                                                |
+| --------------- | ---------------------------------------- | ----------------------------- | ----------------------------------------------------------------------------- |
+| Frontend        | Next.js App Router, TypeScript           | `fe/`                         | Customer site, checkout, Admin UI                                             |
+| Backend         | Express.js, TypeScript, modular monolith | `be/`                         | REST API, auth, availability, allocation, booking, payment and business rules |
+| Database        | PostgreSQL                               | Backend-managed migrations    | Transactional persistence and integrity                                       |
+| Rental payments | Midtrans Snap                            | Backend-integrated            | Verified server-side payment processing                                       |
+| Deposit         | Manual                                   | Backend-managed audit records | Held/refunded/used money separate from revenue                                |
 
 Target layout:
 
@@ -37,8 +37,8 @@ lumora/
 │   └── API.md                # API minimum and proposed contract details
 ├── AGENTS.md                 # Rules for coding agents and GitHub workflow
 ├── README.md
-├── .gitignore                # To be created/maintained as required
-└── .env.example              # To be created during environment setup
+├── .gitignore                # Local secrets, dependencies and generated output
+└── .env.example              # Secret-free configuration template
 ```
 
 This is a **target**, not proof all paths are present in the remote repository.
@@ -56,47 +56,53 @@ Read in this order:
 
 If documents disagree, the PRD controls business requirements; record a conflict rather than changing business policy by assumption.
 
-## Local development (planned; verify against actual scripts)
+## Local development tooling
 
-The applications may not have been initialized. **Do not assume these commands currently work** until the Foundation Issues create the matching directories, package scripts and environment samples.
+The root npm workspace is initialized. `fe/` and `be/` currently contain private package manifests only: Next.js and Express initialization remain in issues #15 and #14. There are no application startup, build, migration or seed scripts yet.
 
 ### Prerequisites
 
-- Node.js supported LTS version (choose and pin the exact version in the Foundation issue).
-- A compatible package manager (choose and pin: npm, pnpm or another supported tool).
-- PostgreSQL local instance or isolated development database.
-- Midtrans **sandbox** merchant credentials for payment integration; do not use production credentials locally.
-- Optional container runtime if the team chooses a Docker-based local database.
+- **Node.js 22.23.1** (pinned in `.nvmrc`, `.node-version` and `package.json`).
+- **npm 10.9.8** (pinned in `packageManager` and `engines`). Use the npm version bundled with the pinned Node distribution, or install that exact npm version.
+- `.npmrc` enforces engine versions and exact dependency saves. Change runtime pins together in a reviewed upgrade; [Node 22 reaches end of support on 30 April 2027](https://github.com/nodejs/Release#release-schedule), so upgrade before then.
+- PostgreSQL and Midtrans sandbox credentials will be needed for their implementation issues; the current tooling checks do not require them.
 
-### Proposed startup workflow after initialization
+### Install and run quality checks
 
 ```bash
-# Terminal 1: frontend
-cd fe
-npm install
-npm run dev
-
-# Terminal 2: backend
-cd be
-npm install
-npm run dev
+# Run from the repository root, including on Windows PowerShell.
+npm ci
+npm run check
 ```
 
-These are **suggested script names**, not verified current repository commands. If the chosen package manager or scripts differ, update this README during the relevant setup issue. Setup issues should establish reproducible migration, seed, lint, typecheck and test scripts.
+One root `package-lock.json` covers both workspaces. Use `npm ci` for clean installs and `npm install` from the root when intentionally updating dependencies; do not create workspace lockfiles or use a second package manager.
 
-### Environment configuration (to be defined in `.env.example`)
+| Command                | Current behavior                                                                           |
+| ---------------------- | ------------------------------------------------------------------------------------------ |
+| `npm run lint`         | ESLint flat config checks JavaScript and TypeScript, with separate browser/backend globals |
+| `npm run format:check` | Prettier checks tooling/configuration and README formatting                                |
+| `npm run format`       | Formats the same files in place                                                            |
+| `npm run typecheck`    | Strictly checks root tooling, then runs each workspace's typecheck script when present     |
+| `npm test`             | Runs Node's built-in tooling tests, then workspace test scripts when present               |
+| `npm run check`        | Runs lint, format check, typecheck and tests in sequence; stops on failure                 |
 
-Configure keys **without committing actual values**. Recommended environment variables (names illustrative, not yet binding):
+Root tests prove the linter, strict compiler and formatter reject invalid fixtures and accept valid ones. They are not application tests. Workspace scripts are intentionally absent until #14/#15 initialize the applications; `--if-present` only permits that explicit foundation state. Both initialization issues must add their real typecheck/test commands before claiming application validation. Use Node's built-in test runner for tooling/backend tests initially; the framework issues may select a compatible frontend harness when components exist. Database-backed integration testing is owned by #16, and CI by #17.
 
-| Scope | Suggested variable | Purpose |
-|---|---|---|
-| Backend | `DATABASE_URL` | PostgreSQL connection URI |
-| Backend | `PORT` | Internal Express port |
-| Backend | `SESSION_SECRET` | Secure Admin session signing/encryption configuration |
-| Backend | `MIDTRANS_SERVER_KEY` | Sandbox or production server secret (backend only) |
-| Backend | `MIDTRANS_ENVIRONMENT` | Sandbox vs production |
-| Backend | `BUSINESS_TIMEZONE` | Defaults to `Asia/Jakarta` |
-| Frontend | `NEXT_PUBLIC_API_BASE_PATH` | Usually `/api` behind same-origin reverse proxy |
+`tsconfig.base.json` enables strict types, unchecked-index protection and exact optional properties. Application configs must extend it, choosing framework-appropriate module/JSX settings. Root `tsconfig.json` checks the JavaScript tooling with `checkJs`. ESLint provides the recommended TypeScript rules; framework-specific rules are added with the relevant application. Supplied source docs are excluded from bulk formatting to preserve their original layout; planning output and generated files are also ignored.
+
+### Environment configuration
+
+Copy `.env.example` to a gitignored `.env` for local reference. It contains empty secret values and sandbox-only defaults. No application loads it yet; #14/#15 will define validated loading and per-application environment handling. Only backend configuration may contain credentials. Current template names:
+
+| Scope    | Suggested variable                | Purpose                                                  |
+| -------- | --------------------------------- | -------------------------------------------------------- |
+| Backend  | `DATABASE_URL`                    | PostgreSQL connection URI                                |
+| Backend  | `PORT`                            | Internal Express port                                    |
+| Backend  | `SESSION_SECRET`                  | Secure Admin session signing/encryption configuration    |
+| Backend  | `MIDTRANS_SERVER_KEY`             | Sandbox or production server secret (backend only)       |
+| Backend  | `MIDTRANS_ENVIRONMENT`            | Sandbox vs production                                    |
+| Backend  | `BUSINESS_TIMEZONE`               | Defaults to `Asia/Jakarta`                               |
+| Frontend | `NEXT_PUBLIC_API_BASE_PATH`       | Usually `/api` behind same-origin reverse proxy          |
 | Frontend | `NEXT_PUBLIC_MIDTRANS_CLIENT_KEY` | Only if required for the selected Snap integration style |
 
 Do not expose server keys, database credentials or session secrets via `NEXT_PUBLIC_*`. Configure CSRF, session cookie policy, upload storage, origin/HTTPS and allowed webhook callback URL according to the implementation architecture.
@@ -110,12 +116,12 @@ Do not expose server keys, database credentials or session secrets via `NEXT_PUB
 
 ## Public pages (planned)
 
-| Route | Usage |
-|---|---|
-| `/` | Landing, availability CTA, gallery, how-to-rent, FAQ, WhatsApp contact |
-| `/products/standing-rotary-premium` | Approved product details, date and quantity selection |
-| `/checkout` | Guest and fulfillment form, server price quote, Midtrans flow |
-| `/booking/[code]` | Booking code + WhatsApp protected status and payment summary |
+| Route                               | Usage                                                                  |
+| ----------------------------------- | ---------------------------------------------------------------------- |
+| `/`                                 | Landing, availability CTA, gallery, how-to-rent, FAQ, WhatsApp contact |
+| `/products/standing-rotary-premium` | Approved product details, date and quantity selection                  |
+| `/checkout`                         | Guest and fulfillment form, server price quote, Midtrans flow          |
+| `/booking/[code]`                   | Booking code + WhatsApp protected status and payment summary           |
 
 Admin routes include `/admin`, `/admin/reservations`, `/admin/calendar`, `/admin/inventory`, `/admin/payments`, `/admin/deliveries`, `/admin/returns`, `/admin/customers`, `/admin/expenses`, `/admin/reports` and `/admin/settings`. The backend serves business endpoints at `/api/*`; see [`docs/API.md`](docs/API.md).
 

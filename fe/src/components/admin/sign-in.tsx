@@ -15,7 +15,7 @@ export function SignIn() {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
   useEffect(() => {
-    if (state.kind === 'ready' && path === '/admin/login')
+    if (state.kind === 'ready' && !state.validating && path === '/admin/login')
       router.replace('/admin');
   }, [state, path, router]);
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -46,7 +46,11 @@ export function SignIn() {
   if (state.kind === 'ready')
     return (
       <PageShell title="Administrasi Lumora">
-        <Feedback kind="loading">Membuka administrasi…</Feedback>
+        <Feedback kind="loading">
+          {state.validating
+            ? 'Memeriksa sesi administrasi…'
+            : 'Membuka administrasi…'}
+        </Feedback>
       </PageShell>
     );
   return (

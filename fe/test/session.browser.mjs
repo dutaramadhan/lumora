@@ -363,6 +363,22 @@ export async function checkAdminSession(base) {
         path: `${process.env.UI_SCREENSHOT_DIR}/issue21-sign-in.png`,
         fullPage: true,
       });
+    const entry = await context.newPage();
+    await entry.goto(`${base}/admin/login?next=https://evil.example.test`);
+    await entry
+      .getByRole('heading', { name: 'Masuk administrasi', exact: true })
+      .waitFor();
+    await entry
+      .getByLabel('Email (wajib)', { exact: true })
+      .fill('owner@example.test');
+    await entry
+      .getByLabel('Kata sandi (wajib)', { exact: true })
+      .fill('browser-only-password');
+    await entry.getByRole('button', { name: 'Masuk', exact: true }).click();
+    await entry.waitForURL(`${base}/admin`);
+    await entry.getByRole('button', { name: 'Keluar', exact: true }).waitFor();
+    assert.equal(new URL(entry.url()).origin, base);
+    checks++;
     console.info(`Admin session browser checks passed: ${checks}`);
   } finally {
     await context.close();

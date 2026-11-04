@@ -1,6 +1,6 @@
 # Lumora — REST API Contract (MVP)
 
-> **Status:** Interface specification derived from PRD §§5–9. Issue #18 selects the common technical contracts in [MVP contract decisions](decisions/0018-mvp-contracts.md). Minimum routes are PRD requirements; common envelopes, scalar encoding, sessions, pagination and the §7 Admin command paths are the implementation baseline. Endpoint-specific examples remain illustrative and need validation in their owning issues. Foundation health/404 and the Admin authentication endpoints in §12 are implemented. Other domain endpoints and unapproved commercial policy are not implied.
+> **Status:** Interface specification derived from PRD §§5–9. Issue #18 selects the common technical contracts in [MVP contract decisions](decisions/0018-mvp-contracts.md). Minimum routes are PRD requirements; common envelopes, scalar encoding, sessions, pagination and the §7 Admin command paths are the implementation baseline. Endpoint-specific examples remain illustrative and need validation in their owning issues. Foundation health/404, Admin authentication/user access in §12 and catalog endpoints in §4 are implemented. Other domain endpoints and unapproved commercial policy are not implied.
 >
 > **Backend authority:** `be/` Express.js + TypeScript. **Frontend consumer:** `fe/` Next.js + TypeScript. **Business timezone:** `Asia/Jakarta`.
 
@@ -66,13 +66,14 @@ Do not expose detailed internal error stacks in public responses. Decide API ver
 
 ### `GET /api/products/:slug`
 
-Example proposed response (illustrative values intentionally omitted):
+Implemented by #23. Unpublished/withdrawn or unknown products return `404 NOT_FOUND` using the common envelope; query parameters never enable draft preview. Only an explicitly Owner-approved content revision is public. The response is `Cache-Control: no-store`. Example shape (the name is illustrative, not a seed/default):
 
 ```json
 {
   "data": {
     "slug": "standing-rotary-premium",
-    "name": "Standing Rotary Premium",
+    "name": "Nama produk yang disetujui Owner",
+    "content_revision": "23000000-0000-4000-8000-000000000099",
     "description": null,
     "photos": [],
     "specifications": null,
@@ -85,6 +86,23 @@ Example proposed response (illustrative values intentionally omitted):
 ```
 
 The backend must not present an unapproved price or fabricated size, material, tiers or lighting as real specifications. Owner-managed published data must be explicit.
+
+`specifications` is null or an ordered array of `{label,value}` strings supplied and approved by Owner. The public DTO excludes draft content, user/approval identifiers, internal unit IDs/conditions and audit data. Until media/settings/booking owning issues integrate, `photos`/`service_regions` are empty, policies null and `is_bookable` false. Publication of descriptive content does not approve prices, scheduling, media rights or real payment acceptance.
+
+### Implemented Owner catalog commands (#23)
+
+All paths below are prefixed `/api/admin/products/:slug`, for the one immutable `standing-rotary-premium` slug. They require active OWNER authentication; unsafe methods require JSON plus matching CSRF and Origin/Referer. Responses use the common envelope and private no-store caching.
+
+| Method/path | Input | Success data |
+|---|---|---|
+| GET `/` | No body | `{id,slug,version,draft,published,units}`; revision objects are `{id,content}` or null |
+| PATCH `/` | Current `version` and at least one of `name`, `description`, `specifications` | `{version,draft:{id,content}}`; appends immutable draft revision |
+| POST `/publish` | Current `version`, exact current `revision_id`, literal `approved:true` | `{version,published_revision}`; records Owner approval and publishes only this revision |
+| POST `/unpublish` | Current `version` only | `{version,published_revision:null}`; retains all revisions/approvals |
+
+Content limits: name 120 characters, description 4000, specifications at most 20 entries (label 80/value 300, both nonempty). Strings trim outer whitespace; empty name/description normalize to null; specifications may be null or an empty array. Publish requires a nonempty name; missing optional real specifications remain null. Global admin JSON limit remains 16 KiB, including encoded Unicode. Unknown fields (including prices, photo URLs, slug, IDs, units and availability) are rejected with `400 INVALID_REQUEST`. `version` is a positive integer below 2147483647. There is no create/delete product/unit or unit-condition mutation endpoint here.
+
+Conflicts: `PRODUCT_VERSION_CONFLICT` for stale version/revision, `PRODUCT_CONTENT_INCOMPLETE` for a draft without a name, `INVALID_STATUS_TRANSITION` for already published/unpublished commands (all 409). Missing product is 404; unauthorized/inactive/revoked sessions are 401; Admin gets 403. Product mutations serialize on the product row, recheck actor/session after locks, append revision/approval and audit atomically. Draft edits leave the public revision unchanged until explicit approval/publication. Old revisions are never rewritten, preserving future historical references; actual reservation snapshots remain #28/#32.
 
 ### `GET /api/availability?start=2026-12-12&end=2026-12-13&quantity=2`
 

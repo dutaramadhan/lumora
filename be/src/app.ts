@@ -4,11 +4,16 @@ import { healthController } from './modules/health/health.controller.js';
 import type { HealthService } from './modules/health/health.service.js';
 
 // No listener, environment reads or provider connections at import time.
-export function createApp(health: HealthService, adminRouter?: Router) {
+export function createApp(
+  health: HealthService,
+  adminRouter?: Router,
+  publicCatalog?: Router,
+) {
   const app = express();
   app.disable('x-powered-by');
   const api = express.Router();
   api.get('/health', healthController(health));
+  if (publicCatalog) api.use('/products', publicCatalog);
   if (adminRouter) api.use('/admin', adminRouter);
   app.use('/api', api);
   app.use(authErrorHandler);

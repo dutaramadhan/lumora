@@ -5,6 +5,11 @@ import { createDatabase } from './database/pool.js';
 import { loadAuthConfig } from './modules/auth/auth.config.js';
 import { createAuthService } from './modules/auth/auth.service.js';
 import { createAdminRouter } from './modules/auth/auth.controller.js';
+import { createCatalogService } from './modules/catalog/catalog.service.js';
+import {
+  createAdminCatalogRouter,
+  createPublicCatalogRouter,
+} from './modules/catalog/catalog.controller.js';
 
 let database: ReturnType<typeof createDatabase> | undefined;
 
@@ -14,11 +19,15 @@ try {
   database = createDatabase(loadDatabaseUrl(process.env));
   if (!(await database.checkReady())) throw new Error('DATABASE_UNAVAILABLE');
   const auth = await createAuthService(database.pool, authConfig);
+  const catalog = await createCatalogService(database.pool);
+  const admin = createAdminRouter(auth, authConfig);
+  admin.use('/products', createAdminCatalogRouter(catalog));
   const runtime = await startServer(
     config,
     database.close,
     database.checkReady,
-    createAdminRouter(auth, authConfig),
+    admin,
+    createPublicCatalogRouter(catalog),
   );
   console.info(JSON.stringify({ event: 'server_listening' }));
 

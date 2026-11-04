@@ -55,6 +55,23 @@ export function createCatalogRepository(pool: Pool) {
         )
       ).rows[0];
     },
+    async publicPhotos() {
+      return (
+        await pool.query<{
+          id: string;
+          alt: string;
+          width: number;
+          height: number;
+        }>(
+          "SELECT id,alt,width,height FROM lumora.media_objects WHERE kind='PRODUCT' AND published AND NOT archived ORDER BY created_at,id",
+        )
+      ).rows.map((row) => ({
+        url: `/api/media/${row.id}`,
+        alt: row.alt,
+        width: row.width,
+        height: row.height,
+      }));
+    },
     async withOwner<T>(
       session: AdminSession,
       slug: string,

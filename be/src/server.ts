@@ -6,6 +6,11 @@ import { loadAuthConfig } from './modules/auth/auth.config.js';
 import { createAuthService } from './modules/auth/auth.service.js';
 import { createAdminRouter } from './modules/auth/auth.controller.js';
 import { createCatalogService } from './modules/catalog/catalog.service.js';
+import { createMediaService } from './modules/media/media.service.js';
+import {
+  createAdminMediaRouter,
+  createPublicMediaRouter,
+} from './modules/media/media.controller.js';
 import {
   createAdminCatalogRouter,
   createPublicCatalogRouter,
@@ -20,14 +25,17 @@ try {
   if (!(await database.checkReady())) throw new Error('DATABASE_UNAVAILABLE');
   const auth = await createAuthService(database.pool, authConfig);
   const catalog = await createCatalogService(database.pool);
+  const media = await createMediaService(database.pool);
   const admin = createAdminRouter(auth, authConfig);
   admin.use('/products', createAdminCatalogRouter(catalog));
+  admin.use('/media', createAdminMediaRouter(media));
   const runtime = await startServer(
     config,
     database.close,
     database.checkReady,
     admin,
     createPublicCatalogRouter(catalog),
+    createPublicMediaRouter(media),
   );
   console.info(JSON.stringify({ event: 'server_listening' }));
 

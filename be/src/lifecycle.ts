@@ -10,9 +10,12 @@ export async function startServer(
   checkDependency: () => Promise<boolean> = async () => true,
   adminRouter?: Router,
   publicCatalog?: Router,
+  publicMedia?: Router,
 ) {
   const health = createHealthService(checkDependency);
-  const server = createServer(createApp(health, adminRouter, publicCatalog));
+  const server = createServer(
+    createApp(health, adminRouter, publicCatalog, publicMedia),
+  );
   // Bound incomplete requests even before application-level input validation exists.
   server.requestTimeout = 30000;
   server.headersTimeout = 10000;

@@ -25,7 +25,7 @@ This document **merges** the previous Lumora `DESIGN.md` (derived from the suppl
 - **[Needs approval]** — business/product decision not finalized in the PRD.
 - **[Post-MVP candidate]** — additional design detail that should not silently expand MVP scope.
 
-> **OPEN DECISION — checkout notes:** PRD §6 FR-03 lists notes/fulfillment among required checkout fields, while §4.6 below describes optional notes and the proposed DATABASE/API permit optional or empty notes. This inconsistency remains unresolved in [issue #18](https://github.com/dutaramadhan/lumora/issues/18). PRD remains the business source of truth; obtain the owner decision before implementing affected validation. Publishing this document does not approve a different rule.
+> **Owner clarification — checkout notes:** On 4 November 2026 the owner confirmed in the development chat that event notes are optional, tracked by [issue #18](https://github.com/dutaramadhan/lumora/issues/18). PRD §6 FR-03 is synchronized with §4.6 below and the optional notes field in DATABASE/API. This resolves only notes requiredness; other commercial and operational decisions remain open.
 
 **MVP boundary:** one catalog product, initially two physical units `ROTARY-001` and `ROTARY-002`. Checkout is guest checkout. Customer accounts, promos/vouchers, additional branches, automated WhatsApp Business messages, and a second payment provider are outside MVP. Do not treat UI mockups as authorization to add these features.
 

@@ -54,6 +54,8 @@ jobs:
         run: npm install --global npm@10.9.8
       - name: Clean install
         run: npm ci
+      - name: Install Chromium for accessible UI checks
+        run: npm exec --workspace fe -- playwright install --with-deps chromium
       - name: Production build and development/production HTTP smoke
         run: npm run smoke --workspace fe
 

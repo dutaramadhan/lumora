@@ -1,8 +1,27 @@
 :root {
+  --color-background: #fcfaf6;
+  --color-surface: #ffffff;
+  --color-surface-soft: #f5efe6;
+  --color-primary: #4a3428;
+  --color-primary-hover: #35241c;
+  --color-accent: #b99152;
+  --color-text: #2a2522;
+  --color-text-muted: #746a63;
+  --color-border: #e5ded5;
+  --color-control-border: #8b7a6b;
+  --color-success: #326b4f;
+  --color-warning: #805017;
+  --color-danger: #a3443e;
+  --color-info: #406985;
+  --radius-control: 10px;
+  --radius-card: 10px;
+  --font-heading: Georgia, serif;
+  --font-body:
+    system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   color-scheme: light;
-  background: #fcfaf6;
-  color: #2a2522;
-  font-family: system-ui, sans-serif;
+  background: var(--color-background);
+  color: var(--color-text);
+  font-family: var(--font-body);
 }
 
 * {
@@ -12,10 +31,10 @@ body {
   margin: 0;
 }
 a {
-  color: #4a3428;
+  color: var(--color-primary);
 }
-a:focus-visible {
-  outline: 3px solid #4a3428;
+:focus-visible {
+  outline: 3px solid var(--color-primary);
   outline-offset: 5px;
 }
 .site-header,
@@ -23,10 +42,10 @@ a:focus-visible {
   padding: 1.5rem clamp(1rem, 5vw, 4rem);
 }
 .site-header {
-  border-bottom: 1px solid #e5ded5;
+  border-bottom: 1px solid var(--color-border);
 }
 .wordmark {
-  font-family: Georgia, serif;
+  font-family: var(--font-heading);
   font-size: 2rem;
   text-decoration: none;
 }
@@ -39,8 +58,13 @@ a:focus-visible {
   margin-inline: auto;
   overflow-wrap: anywhere;
 }
+h1,
+h2,
+h3 {
+  font-family: var(--font-heading);
+  line-height: 1.2;
+}
 h1 {
-  font-family: Georgia, serif;
   font-size: clamp(2rem, 5vw, 3rem);
   font-weight: 500;
   line-height: 1.15;
@@ -49,7 +73,7 @@ p {
   line-height: 1.7;
 }
 .site-footer {
-  border-top: 1px solid #e5ded5;
+  border-top: 1px solid var(--color-border);
 }
 .skip-link {
   position: absolute;

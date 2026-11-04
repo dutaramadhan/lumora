@@ -9,6 +9,15 @@ import {
   type UserInput,
 } from '../lib/api/users';
 import styles from './user-access.module.css';
+import {
+  Button,
+  TextField,
+  SelectField,
+  CheckboxField,
+  StatusBadge,
+  Feedback,
+} from '../components/ui/controls';
+import { Dialog } from '../components/ui/dialog';
 
 const client = createUserClient();
 type Ready = { id: string; csrf: string; items: ManagedUser[]; total: number };
@@ -25,95 +34,139 @@ function UserForm({
   onCancel: () => void;
 }) {
   const [password, setPassword] = useState('');
+  const [emailError, setEmailError] = useState('');
+  const [passwordError, setPasswordError] = useState('');
+  const [draft, setDraft] = useState<UserInput | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => heading.current?.focus(), []);
-  async function submit(event: FormEvent<HTMLFormElement>) {
+  function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
-    const input: UserInput = {
+    setDraft({
       email: String(data.get('email')),
       role: data.get('role') === 'OWNER' ? 'OWNER' : 'ADMIN',
       ...(user
         ? { version: user.version, is_active: data.get('active') === 'on' }
         : {}),
-      ...(password ? { password } : {}),
-    };
+    });
+  }
+  function confirm() {
+    if (!draft || busy) return;
+    const input = { ...draft, ...(password ? { password } : {}) };
+    setDraft(null);
     setPassword('');
-    await onSave(input);
+    void onSave(input);
   }
   return (
-    <form onSubmit={(event) => void submit(event)} className={styles.form}>
+    <form onSubmit={submit} className={styles.form} aria-busy={busy}>
       <h2 ref={heading} tabIndex={-1}>
         {user ? 'Ubah akses pengguna' : 'Tambah pengguna'}
       </h2>
       <fieldset disabled={busy}>
         <legend>Identitas dan izin</legend>
-        <label>
-          Email
-          <input
-            name="email"
-            type="email"
-            required
-            maxLength={254}
-            defaultValue={user?.email ?? ''}
-            autoComplete="off"
-          />
-        </label>
-        <label htmlFor="user-role">Peran</label>
-        <select id="user-role" name="role" defaultValue={user?.role ?? 'ADMIN'}>
+        <TextField
+          label="Email"
+          name="email"
+          type="email"
+          required
+          maxLength={254}
+          defaultValue={user?.email ?? ''}
+          autoComplete="off"
+          error={emailError}
+          onInvalid={() => setEmailError('Masukkan email yang valid.')}
+          onChange={() => setEmailError('')}
+        />
+        <SelectField
+          label="Peran"
+          name="role"
+          defaultValue={user?.role ?? 'ADMIN'}
+          hint="Owner dapat mengelola pengguna, pengaturan, dan laporan."
+        >
           <option value="ADMIN">Admin</option>
-          <option value="OWNER">
-            Owner — termasuk pengelolaan pengguna dan pengaturan
-          </option>
-        </select>
+          <option value="OWNER">Owner</option>
+        </SelectField>
         {user && (
-          <label className={styles.check}>
-            <input
-              name="active"
-              type="checkbox"
-              defaultChecked={user.is_active}
-            />{' '}
-            Akses aktif
-          </label>
-        )}
-        <label>
-          {user ? 'Kata sandi baru (opsional)' : 'Kata sandi awal'}
-          <input
-            name="password"
-            type="password"
-            required={!user}
-            minLength={15}
-            maxLength={128}
-            autoComplete="new-password"
-            value={password}
-            onChange={(event) => setPassword(event.target.value)}
-            aria-describedby="password-help"
+          <CheckboxField
+            label="Akses aktif"
+            name="active"
+            defaultChecked={user.is_active}
           />
-        </label>
-        <p id="password-help">
-          15–128 karakter tanpa baris baru.{' '}
-          {user
-            ? 'Kosongkan untuk mempertahankan kata sandi.'
-            : 'Sampaikan secara pribadi kepada pengguna.'}
-        </p>
+        )}
+        <TextField
+          label={user ? 'Kata sandi baru (opsional)' : 'Kata sandi awal'}
+          name="password"
+          type="password"
+          required={!user}
+          minLength={15}
+          maxLength={128}
+          autoComplete="new-password"
+          value={password}
+          hint={`15–128 karakter tanpa baris baru. ${user ? 'Kosongkan untuk mempertahankan kata sandi.' : 'Sampaikan secara pribadi kepada pengguna.'}`}
+          error={passwordError}
+          onInvalid={() =>
+            setPasswordError('Gunakan kata sandi 15–128 karakter.')
+          }
+          onChange={(event) => {
+            setPassword(event.target.value);
+            setPasswordError('');
+          }}
+        />
         <p>
-          Owner memiliki seluruh akses Admin serta pengaturan dan laporan.
           Setiap perubahan mencabut seluruh sesi pengguna yang diubah, termasuk
           sesi Anda jika mengubah akun sendiri.
         </p>
         <div className={styles.actions}>
-          <button type="submit">
-            {busy
-              ? 'Menyimpan…'
-              : user
-                ? 'Simpan perubahan akses'
-                : 'Buat pengguna'}
-          </button>
-          <button type="button" onClick={onCancel}>
+          <Button type="submit" pending={busy} pendingLabel="Menyimpan…">
+            {user ? 'Simpan perubahan akses' : 'Buat pengguna'}
+          </Button>
+          <Button variant="secondary" onClick={onCancel}>
             Batal
-          </button>
+          </Button>
         </div>
       </fieldset>
+      <Dialog
+        open={draft !== null}
+        title="Konfirmasi akses pengguna"
+        description={
+          user
+            ? 'Periksa perubahan sebelum menyimpan. Seluruh sesi lama pengguna ini akan dicabut.'
+            : 'Periksa akses pengguna baru sebelum membuat akun.'
+        }
+        onDismiss={() => setDraft(null)}
+        fallbackFocus={heading}
+      >
+        {draft && (
+          <>
+            <dl className={styles.summary}>
+              <dt>Email</dt>
+              <dd>{draft.email}</dd>
+              <dt>Peran</dt>
+              <dd>
+                {draft.role === 'OWNER'
+                  ? 'Owner — akses penuh termasuk pengguna dan pengaturan'
+                  : 'Admin'}
+              </dd>
+              <dt>Status</dt>
+              <dd>{draft.is_active === false ? 'Nonaktif' : 'Aktif'}</dd>
+            </dl>
+            <div className={styles.actions}>
+              <Button variant="secondary" onClick={() => setDraft(null)}>
+                Kembali ke formulir
+              </Button>
+              <Button
+                variant={
+                  draft.is_active === false || draft.role === 'OWNER'
+                    ? 'danger'
+                    : 'primary'
+                }
+                onClick={confirm}
+              >
+                Konfirmasi dan simpan
+              </Button>
+            </div>
+          </>
+        )}
+      </Dialog>
     </form>
   );
 }
@@ -184,26 +237,23 @@ export function UserAccess() {
     <section aria-label="Pengelolaan akses pengguna" className={styles.panel}>
       <p>Kelola akses Admin dan Owner. Tidak ada akun pelanggan.</p>
       {loading && <p role="status">Memeriksa akses dan memuat pengguna…</p>}
-      {notice && <p role="status">{notice}</p>}
-      {error && (
-        <p role="alert" className={styles.error}>
-          {error}
-        </p>
-      )}
+      {notice && <Feedback kind="notice">{notice}</Feedback>}
+      {error && <Feedback kind="error">{error}</Feedback>}
       {!loading && (
-        <button
+        <Button
           type="button"
+          variant="secondary"
           disabled={busy}
           onClick={() => setRevision((value) => value + 1)}
         >
           Muat ulang daftar
-        </button>
+        </Button>
       )}
       {ready && (
         <>
           <div className={styles.heading}>
             <h2>Pengguna ({ready.total})</h2>
-            <button
+            <Button
               type="button"
               disabled={busy}
               onClick={() => {
@@ -213,10 +263,10 @@ export function UserAccess() {
               }}
             >
               Tambah pengguna
-            </button>
+            </Button>
           </div>
           {ready.items.length === 0 ? (
-            <p>Belum ada pengguna di halaman ini.</p>
+            <Feedback kind="empty">Belum ada pengguna di halaman ini.</Feedback>
           ) : (
             <ul className={styles.list}>
               {ready.items.map((user) => (
@@ -225,12 +275,17 @@ export function UserAccess() {
                     <strong>{user.email}</strong>
                     <p>
                       {user.role === 'OWNER' ? 'Owner' : 'Admin'} ·{' '}
-                      {user.is_active ? 'Aktif' : 'Nonaktif'}
+                      <StatusBadge
+                        tone={user.is_active ? 'success' : 'neutral'}
+                      >
+                        {user.is_active ? 'Aktif' : 'Nonaktif'}
+                      </StatusBadge>
                       {user.id === ready.id ? ' · Akun Anda' : ''}
                     </p>
                   </div>
-                  <button
+                  <Button
                     type="button"
+                    variant="secondary"
                     disabled={busy}
                     onClick={() => {
                       setEditing(user);
@@ -240,27 +295,29 @@ export function UserAccess() {
                     aria-label={`Ubah akses ${user.email}`}
                   >
                     Ubah akses
-                  </button>
+                  </Button>
                 </li>
               ))}
             </ul>
           )}
           <nav aria-label="Halaman pengguna" className={styles.actions}>
-            <button
+            <Button
               type="button"
+              variant="secondary"
               disabled={busy || page <= 1}
               onClick={() => setPage((value) => value - 1)}
             >
               Sebelumnya
-            </button>
+            </Button>
             <span>Halaman {page}</span>
-            <button
+            <Button
               type="button"
+              variant="secondary"
               disabled={busy || page * 20 >= ready.total}
               onClick={() => setPage((value) => value + 1)}
             >
               Berikutnya
-            </button>
+            </Button>
           </nav>
           {editing !== undefined && (
             <UserForm

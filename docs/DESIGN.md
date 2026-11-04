@@ -499,6 +499,8 @@ Test at approximate widths **375, 390, 430, 768, 1024 and 1440 px**. Actual brea
 
 Target WCAG 2.2 AA where practical: sufficient contrast; semantic headings; properly associated form labels and error descriptions; visible focus; complete keyboard navigation; focus trapping/restoration for dialogs; live-region announcements for availability and payment state; meaningful alt text; no color-only status; reduced-motion support. Drag sorting needs keyboard-operable alternative.
 
+Implementation #22: [UI_PRIMITIVES.md](UI_PRIMITIVES.md) records shared controls/dialogs/feedback, contrast adjustments, system-font hosting/rights and scoped browser checks. Exact styling remains proposed for design review; this record does not approve brand assets or change business requirements.
+
 ### 7.3 Search and privacy
 
 - Customer pages may use appropriate SEO metadata and Open Graph assets after brand assets are approved.

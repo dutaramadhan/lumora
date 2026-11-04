@@ -1,15 +1,19 @@
 import { fileURLToPath } from 'node:url';
+import { readdir } from 'node:fs/promises';
 import { runner } from 'node-pg-migrate';
 
 export const migrationsDirectory = fileURLToPath(
   new URL('../migrations/', import.meta.url),
 );
 
-export function migrate(
+export async function migrate(
   databaseUrl: string,
   direction: 'up' | 'down' = 'up',
   dir = migrationsDirectory,
 ) {
+  const files = await readdir(dir);
+  if (!files.some((file) => file.endsWith('.sql')))
+    throw new Error('Migration SQL artifact is required');
   return runner({
     databaseUrl: {
       connectionString: databaseUrl,
@@ -23,8 +27,14 @@ export function migrate(
     migrationsTable: 'schema_migrations',
     schema: 'public',
     checkOrder: true,
+    advisoryLockMode: 'fail',
     singleTransaction: true,
     ...(direction === 'down' ? { count: 1 } : {}),
-    logger: { info: () => {}, warn: () => {}, error: () => {} },
+    logger: {
+      info: () => {},
+      warn: () => {},
+      error: () => {},
+      debug: () => {},
+    },
   });
 }

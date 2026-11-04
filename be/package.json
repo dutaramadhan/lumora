@@ -4,26 +4,28 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "predev": "node --env-file-if-exists=../.env --import tsx scripts/migrate-dev.ts",
     "dev": "node --env-file-if-exists=../.env --import tsx --watch src/server.ts",
-    "build": "tsc --project tsconfig.build.json",
+    "build": "tsc --project tsconfig.build.json && node scripts/build-migrations.mjs",
     "start": "node --env-file-if-exists=../.env dist/server.js",
     "typecheck": "tsc --project tsconfig.json",
     "test": "node --import tsx --test test/config.test.ts test/app.test.ts test/lifecycle.test.ts",
     "smoke": "npm run build && node --env-file-if-exists=../.env --import tsx --test test/smoke.test.mjs",
     "db:migrate": "node --env-file-if-exists=../.env --import tsx scripts/migrate.ts",
-    "test:db": "node --env-file-if-exists=../.env --import tsx --test test/database.integration.test.ts test/auth.integration.test.ts",
+    "db:migrate:release": "node --env-file-if-exists=../.env dist-migrations/scripts/migrate.js",
+    "test:db": "node --env-file-if-exists=../.env --import tsx --test test/database.integration.test.ts test/auth.integration.test.ts test/migration-workflow.integration.test.ts",
     "auth:bootstrap-owner": "node --env-file-if-exists=../.env --import tsx scripts/bootstrap-owner.ts",
     "auth:recover-owner": "node --env-file-if-exists=../.env --import tsx scripts/recover-owner.ts"
   },
   "dependencies": {
     "argon2": "0.45.2",
     "express": "5.3.0",
+    "node-pg-migrate": "9.0.0",
     "pg": "8.23.1"
   },
   "devDependencies": {
     "@types/express": "5.0.6",
     "@types/pg": "8.23.1",
-    "node-pg-migrate": "9.0.0",
     "tsx": "4.23.15"
   }
 }

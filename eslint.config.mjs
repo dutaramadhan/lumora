@@ -9,6 +9,7 @@ export default defineConfig(
     '**/node_modules/**',
     '**/.next/**',
     '**/dist/**',
+    '**/dist-migrations/**',
     '**/out/**',
     '**/build/**',
     '**/coverage/**',

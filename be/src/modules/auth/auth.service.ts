@@ -2,6 +2,7 @@ import { createHash, createHmac, randomBytes } from 'node:crypto';
 import type { Pool } from 'pg';
 import type { AuthConfig } from './auth.config.js';
 import { createAuthRepository } from './auth.repository.js';
+import { createUserService } from './users.service.js';
 import { AuthError } from './auth.types.js';
 import { hashPassword, verifyPassword } from './password.js';
 
@@ -23,12 +24,15 @@ export async function createAuthService(pool: Pool, config: AuthConfig) {
     to_regclass('lumora.users') IS NOT NULL AND
     to_regclass('lumora.admin_sessions') IS NOT NULL AND
     to_regclass('lumora.login_rate_limits') IS NOT NULL AND
-    to_regclass('lumora.activity_logs') IS NOT NULL AS ready`);
+    to_regclass('lumora.activity_logs') IS NOT NULL AND
+    EXISTS(SELECT 1 FROM information_schema.columns WHERE table_schema='lumora' AND table_name='users' AND column_name='version') AND
+    EXISTS(SELECT 1 FROM information_schema.columns WHERE table_schema='lumora' AND table_name='activity_logs' AND column_name='access_change') AS ready`);
   if (!schema.rows[0]?.ready)
     throw new Error('Auth schema migration is required');
   const repository = createAuthRepository(pool);
   const dummyHash = await hashPassword(randomBytes(32).toString('hex'));
   return {
+    users: createUserService(pool),
     async login(
       email: string,
       password: string,

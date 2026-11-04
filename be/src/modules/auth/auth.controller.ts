@@ -9,6 +9,7 @@ import {
 } from './auth.middleware.js';
 import { normalizeEmail, type AuthService } from './auth.service.js';
 import { AuthError } from './auth.types.js';
+import { createUserRouter } from './users.controller.js';
 
 export function authSuccess(response: Response, data: unknown) {
   return response.json({ data, meta: { request_id: randomUUID() } });
@@ -114,5 +115,6 @@ export function createAdminRouter(service: AuthService, config: AuthConfig) {
     });
     authSuccess(response, { logged_out: true });
   });
+  router.use('/users', createUserRouter(service.users));
   return router;
 }

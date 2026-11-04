@@ -64,6 +64,14 @@ Folders are **targets**, not evidence that application code already exists. `be/
 - Use Node's built-in test runner for tooling and initial backend tests. Root commands run the root checks and any workspace typecheck/test scripts that exist. The empty workspace manifests intentionally have no application checks yet; #14/#15 must add them, #16 adds PostgreSQL-backed integration tests and #17 adds CI.
 - `.env.example` provides empty secrets and sandbox configuration names only. Application initialization owns actual validated environment loading. Provider/DB/session credentials remain backend-only; `NEXT_PUBLIC_*` values must be safe to expose.
 
+### 3.2 Implemented backend foundation (issue #14)
+
+- `be/` runs pinned Express 5 with TypeScript/ES modules, a strict NodeNext config and separate source build (`dist/`) versus source/test typecheck. `app.ts` constructs HTTP routing without starting listeners or reading environment variables; `server.ts` is the process entrypoint.
+- `config/environment.ts` validates required `PORT`, optional `HOST`, `NODE_ENV`, shutdown deadline and the fixed business timezone before binding. Native Node env-file loading reads root `.env` for dev/start without overriding process values. DB/auth/provider modules add their own required config in their issues; the foundation does not connect those resources or log environment values.
+- `/api/health` has a thin controller over a lifecycle-state service, with no persistence/repository abstraction. It exposes only readiness and no-store cache headers. Ready means the HTTP foundation listener is started, not that an unimplemented database or business workflow is healthy. #16 must extend readiness and connect its resource cleanup when PostgreSQL exists.
+- `lifecycle.ts` returns an idempotent shutdown function: mark not ready, stop accepting connections, drain HTTP and await resource cleanup. A configurable deadline forces lingering HTTP connections closed and rejects failed/stalled shutdown; the entrypoint exits nonzero on failure. SIGINT/SIGTERM invoke this path following [Express shutdown guidance](https://expressjs.com/en/advanced/healthcheck-graceful-shutdown/).
+- Only the health domain is implemented. `src/modules/README.md` defines where future domain controllers/services/repositories belong; no business endpoints, auth, allocation, payments or migrations are scaffolded as working features.
+
 ## 4. Responsibility boundaries
 
 | FE (presentation) | BE (business authority) |

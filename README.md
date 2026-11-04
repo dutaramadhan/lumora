@@ -58,7 +58,7 @@ If documents disagree, the PRD controls business requirements; record a conflict
 
 ## Local development tooling
 
-The root npm workspace is initialized. `fe/` and `be/` currently contain private package manifests only: Next.js and Express initialization remain in issues #15 and #14. There are no application startup, build, migration or seed scripts yet.
+The root npm workspace and Express TypeScript backend are initialized. `fe/` still contains a private package manifest only; Next.js initialization remains in #15. Database migrations/seeds and business APIs are not implemented yet.
 
 ### Prerequisites
 
@@ -86,26 +86,50 @@ One root `package-lock.json` covers both workspaces. Use `npm ci` for clean inst
 | `npm test`             | Runs Node's built-in tooling tests, then workspace test scripts when present               |
 | `npm run check`        | Runs lint, format check, typecheck and tests in sequence; stops on failure                 |
 
-Root tests prove the linter, strict compiler and formatter reject invalid fixtures and accept valid ones. They are not application tests. Workspace scripts are intentionally absent until #14/#15 initialize the applications; `--if-present` only permits that explicit foundation state. Both initialization issues must add their real typecheck/test commands before claiming application validation. Use Node's built-in test runner for tooling/backend tests initially; the framework issues may select a compatible frontend harness when components exist. Database-backed integration testing is owned by #16, and CI by #17.
+Root tests prove the linter, strict compiler and formatter reject invalid fixtures and accept valid ones. The backend workspace also runs its real strict typecheck and configuration/HTTP/lifecycle tests. The frontend has no scripts yet; `--if-present` permits only that explicit foundation state, and #15 must add actual frontend checks. Node's built-in test runner covers tooling/backend tests; frontend initialization may select a compatible component harness. Database-backed integration testing is owned by #16, and CI by #17.
 
 `tsconfig.base.json` enables strict types, unchecked-index protection and exact optional properties. Application configs must extend it, choosing framework-appropriate module/JSX settings. Root `tsconfig.json` checks the JavaScript tooling with `checkJs`. ESLint provides the recommended TypeScript rules; framework-specific rules are added with the relevant application. Supplied source docs are excluded from bulk formatting to preserve their original layout; planning output and generated files are also ignored.
 
 ### Environment configuration
 
-Copy `.env.example` to a gitignored `.env` for local reference. It contains empty secret values and sandbox-only defaults. No application loads it yet; #14/#15 will define validated loading and per-application environment handling. Only backend configuration may contain credentials. Current template names:
+Copy `.env.example` to a gitignored root `.env`. Backend dev/start load it using Node's native env-file support without overriding exported process variables. The template contains empty secrets and sandbox-only integration defaults; credentials must remain backend-only. Frontend environment loading remains in #15. Current template names:
 
-| Scope    | Suggested variable                | Purpose                                                  |
-| -------- | --------------------------------- | -------------------------------------------------------- |
-| Backend  | `DATABASE_URL`                    | PostgreSQL connection URI                                |
-| Backend  | `PORT`                            | Internal Express port                                    |
-| Backend  | `SESSION_SECRET`                  | Secure Admin session signing/encryption configuration    |
-| Backend  | `MIDTRANS_SERVER_KEY`             | Sandbox or production server secret (backend only)       |
-| Backend  | `MIDTRANS_ENVIRONMENT`            | Sandbox vs production                                    |
-| Backend  | `BUSINESS_TIMEZONE`               | Defaults to `Asia/Jakarta`                               |
-| Frontend | `NEXT_PUBLIC_API_BASE_PATH`       | Usually `/api` behind same-origin reverse proxy          |
-| Frontend | `NEXT_PUBLIC_MIDTRANS_CLIENT_KEY` | Only if required for the selected Snap integration style |
+| Scope    | Suggested variable                | Purpose                                                                    |
+| -------- | --------------------------------- | -------------------------------------------------------------------------- |
+| Backend  | `DATABASE_URL`                    | PostgreSQL connection URI                                                  |
+| Backend  | `PORT`                            | Internal Express port                                                      |
+| Backend  | `HOST`                            | Bind host, defaults to `127.0.0.1`; use `0.0.0.0` explicitly in containers |
+| Backend  | `NODE_ENV`                        | `development` (default), `test` or `production`                            |
+| Backend  | `SHUTDOWN_TIMEOUT_MS`             | Graceful shutdown deadline, defaults to `10000`; range 1–60000             |
+| Backend  | `SESSION_SECRET`                  | Secure Admin session signing/encryption configuration                      |
+| Backend  | `MIDTRANS_SERVER_KEY`             | Sandbox or production server secret (backend only)                         |
+| Backend  | `MIDTRANS_ENVIRONMENT`            | Sandbox vs production                                                      |
+| Backend  | `BUSINESS_TIMEZONE`               | Defaults to `Asia/Jakarta`                                                 |
+| Frontend | `NEXT_PUBLIC_API_BASE_PATH`       | Usually `/api` behind same-origin reverse proxy                            |
+| Frontend | `NEXT_PUBLIC_MIDTRANS_CLIENT_KEY` | Only if required for the selected Snap integration style                   |
 
 Do not expose server keys, database credentials or session secrets via `NEXT_PUBLIC_*`. Configure CSRF, session cookie policy, upload storage, origin/HTTPS and allowed webhook callback URL according to the implementation architecture.
+
+### Backend commands
+
+```powershell
+# From the repository root (PowerShell); copy once and keep credentials private.
+Copy-Item .env.example .env
+npm run dev --workspace be
+```
+
+On other shells, use the equivalent file-copy command. `PORT` is required (integer 1–65535); the template supplies `3001`. Invalid config stops startup with a nonzero exit and field names only, never configuration values. `BUSINESS_TIMEZONE` must be `Asia/Jakarta`. Unknown hosts/listener failures also stop startup safely. The foundation server intentionally does not require or connect unused DB/session/Midtrans credentials; their modules will add validation when implemented.
+
+| Command                            | Behavior                                                                     |
+| ---------------------------------- | ---------------------------------------------------------------------------- |
+| `npm run dev --workspace be`       | Watch TypeScript source with Node and tsx; load root `.env` if present       |
+| `npm run build --workspace be`     | Compile backend source into gitignored `be/dist/`                            |
+| `npm run start --workspace be`     | Run the compiled server; build first; load root `.env` if present            |
+| `npm run typecheck --workspace be` | Strictly check backend source and TypeScript tests                           |
+| `npm test --workspace be`          | Run config, HTTP readiness and shutdown tests                                |
+| `npm run smoke --workspace be`     | Build and exercise the compiled entrypoint, including invalid-config startup |
+
+With the template port, `GET http://127.0.0.1:3001/api/health` returns `200 {"status":"ready"}` while the listener is ready; before readiness/during shutdown the handler reports `503 {"status":"not_ready"}`. Readiness currently covers only this foundation process, not PostgreSQL/provider availability or booking readiness. All unimplemented routes return JSON 404. SIGINT/SIGTERM trigger idempotent shutdown: stop readiness, close the listener, drain requests and run registered resource cleanup. The deadline bounds stalled connections/cleanup and failure exits nonzero. Native signal delivery differs on Windows; lifecycle cleanup is exercised directly in portable tests, while the compiled smoke test verifies actual startup/HTTP behavior.
 
 ### Database and seeds
 

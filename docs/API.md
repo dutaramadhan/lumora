@@ -299,3 +299,16 @@ For session-authenticated unsafe methods (`POST`, `PATCH`, etc.), apply CSRF pro
 **Open decisions for related GitHub Issues:** provider-specific signatures/response details and currently supported method expiries; exact booking-scoped access token design; pagination and sorting conventions; Admin status-command routes; upload/storage backend; owner-approved pricing and operations policies; recovery workflow for payments without safe inventory.
 
 No endpoint in this document should be described as implemented until source code, tests and actual runtime behavior confirm it.
+
+## 11. Implemented foundation health endpoint (issue #14)
+
+`GET /api/health` is a technical readiness endpoint implemented by Express, not a booking/availability check. It requires no session and returns no configuration, credentials, customer data or provider details. Responses include `Cache-Control: no-store`.
+
+| HTTP status | JSON | Meaning |
+|---|---|---|
+| `200` | `{"status":"ready"}` | The foundation HTTP listener has started and is not stopping |
+| `503` | `{"status":"not_ready"}` | Startup is not ready or shutdown has begun |
+
+Readiness currently covers only the HTTP lifecycle. No database/provider or business feature is initialized by this issue; #16 will extend readiness for PostgreSQL. During shutdown new connections are refused once the listener closes. The 503 response describes requests that can still reach the handler while it is not ready.
+
+Unimplemented routes return `404 {"error":{"code":"NOT_FOUND"}}`. This minimal foundation response does not finalize the proposed business API envelopes in §3; contract decisions remain in #18. No PRD-mandated business endpoint is implemented yet.

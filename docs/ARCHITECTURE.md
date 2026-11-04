@@ -1,0 +1,139 @@
+# Lumora — System Architecture
+
+> **Status:** Proposed implementation blueprint based on PRD §§3, 5–10. Core stack, same-origin API, PostgreSQL and provider are PRD decisions; module layout, endpoint internals and specific tooling below are suggestions to validate during setup.
+
+## 1. Context and constraints
+
+- Monorepo: `fe/` Next.js App Router + TypeScript and `be/` Express.js + TypeScript **modular monolith**.
+- PostgreSQL is the transactional source of truth; **Midtrans Snap** handles rental payment requests, but only verified backend provider status can affect payment truth.
+- Only 1 product/2 physical units initially; architecture should maintain correct invariants rather than optimize for high throughput prematurely.
+- Same public origin: `/` to Next.js and `/api/*` to Express.js via reverse proxy. Avoid duplicate business APIs in Next.js.
+- Deposit collection/refunds are **manual**; all money in integer rupiah.
+
+## 2. Logical system map
+
+```mermaid
+flowchart TD
+  C[Customer browser] --> RP[HTTPS reverse proxy / one public origin]
+  A[Admin / owner browser] --> RP
+  RP --> FE[Next.js in fe/]
+  RP --> API[Express.js in be/ - /api]
+  FE -->|API requests, credentials where appropriate| API
+  API --> PG[(PostgreSQL)]
+  API --> MT[Midtrans Snap API / status]
+  MT -->|Verified webhook over HTTPS| API
+  API --> FS[Configured image / evidence storage]
+  JOB[Periodic reconciliation / hold cleanup] --> API
+```
+
+The job runner must share application service logic and idempotency conventions. Image/file storage provider and job scheduling technology are **open implementation choices**, not mandated by PRD.
+
+## 3. Suggested directory organization
+
+```text
+lumora/
+├── fe/
+│   ├── src/app/                   # Next.js pages/layouts, including /admin
+│   ├── src/components/            # Shared UI
+│   ├── src/features/              # Product, booking, admin screen logic
+│   ├── src/lib/api/               # Typed HTTP client
+│   └── public/                    # Approved static assets
+├── be/
+│   ├── src/app.ts                 # Express setup
+│   ├── src/server.ts              # Entrypoint
+│   ├── src/config/
+│   ├── src/modules/
+│   │   ├── auth/ catalog/ inventory/ availability/
+│   │   ├── reservations/ payments/ operations/
+│   │   └── finance/ reports/
+│   ├── src/shared/                # Error, validation, logging, audit
+│   ├── src/jobs/                  # Reconciliation and hold expiry
+│   └── migrations/                # Exact location depends on DB tooling
+├── docs/
+├── AGENTS.md
+└── README.md
+```
+
+Folders are **targets**, not evidence that application code already exists. `be/` uses layered `route → controller → service → repository` only when separation meaningfully aids testing; avoid arbitrary extra abstractions.
+
+## 4. Responsibility boundaries
+
+| FE (presentation) | BE (business authority) |
+|---|---|
+| Indonesian responsive pages, forms, status presentation | Availability, transactional unit allocation, holds, pricing and snapshots |
+| Display server response/validation | Reservation/payment/deposit state transitions and authorization |
+| Call Snap with backend-issued token/redirect | Create Snap transaction; keep secret server-side; verify provider events |
+| Display API-driven dashboard | Role checks, audit, finance aggregation and report queries |
+
+Next.js route handlers/Server Actions **must not duplicate** Express business rules.
+
+## 5. Booking allocation algorithm — critical
+
+Rental date intervals are `DATE` fields, interpreted in `Asia/Jakarta` as `[start,end)`. A conflict exists when `new_start < old_end AND new_end > old_start` for allocation states that still hold inventory.
+
+Suggested transactional flow:
+
+1. Validate request and approved business parameters (duration, area, fulfillment, quantity 1–2).
+2. Begin PostgreSQL transaction. Acquire a **row-level lock on the Product** (`SELECT ... FOR UPDATE`) or equivalent serialized per-product lock. Make *every* write path (public checkout, Admin booking, maintenance and safe rescheduling) follow the same lock order.
+3. Recheck conflicting active allocations, maintenance blocks, unit active/condition flags and return/inspection holds. Expired holds no longer block, but reconcile provider status before irreversible cleanup as required by PAY-05.
+4. Choose `quantity` eligible `InventoryUnit` records deterministically. If count insufficient, rollback with `409 INVENTORY_NOT_AVAILABLE`—no partial allocation.
+5. Insert reservation, **one reservation-unit row per selected physical unit**, pricing snapshot, and `hold_expires_at = now + 30 minutes`. Commit.
+6. Outside this transaction, request Midtrans Snap. Persist its payment attempt. On failure, safely expire/release the hold if still eligible, using idempotent compensation and/or cleanup job.
+7. Before payment-driven confirmation, lock/revalidate reservation and allocation. If no longer safe, record money and `PAID_NEEDS_REVIEW`; never allocate a replacement unit automatically.
+
+**Important concurrency note:** locking only `Reservation` rows is insufficient if different request paths can simultaneously create conflicting rows. A shared per-product serialization protocol plus database constraints/indexes is required. For expanded scale, a PostgreSQL exclusion constraint on **materialized blocking intervals** can add stronger defense; do not claim an ordinary `CHECK` or `UNIQUE` constraint alone prevents interval overlap.
+
+### Physical handoff gate
+
+Scheduled rental end may have passed while the item is still out or awaiting inspection. Model return inspection status **per unit** and block a new handoff until the physical unit is cleared. A reservation with two units may have one cleared and another unresolved.
+
+**Open business decision:** exact handoff/return hours and buffer are unspecified. Do not claim adjacent-day availability is physically fulfillable until owner approves operational buffer rules.
+
+## 6. Pricing and snapshot
+
+Backend derives `subtotal + delivery + approved adjustments = rental_total`. Default `dp_amount = ceil(rental_total * 50 / 100)` until owner changes approved setting. `remaining = rental_total - net rental payments`. `expected_deposit` is shown separately and not added to rental revenues. Persist a full price/policy snapshot at booking time, so later owner edits do not rewrite past agreements.
+
+## 7. Payment integration and reconciliation
+
+1. Snapshot+hold safely committed.
+2. Create unique `Payment` attempt and Midtrans order ID (DP or full); provider secret resides in backend.
+3. Expose Snap token/redirect to FE, never server key.
+4. Receive webhook; authenticate via provider signature and/or fetch authoritative status; validate merchant, amount/order/transaction and fraud state.
+5. Under DB transaction, record deduplicated `PaymentEvent`, update payment monotonically, recalculate aggregate net paid, confirm reservation only when allocation remains valid.
+6. If notification is delayed or repeated, respond idempotently; if valid funds but unsafe allocation, queue admin review.
+7. Scheduled reconciliation checks unresolved payments before hold release; refund is a separate verified action, never implied by cancellation.
+
+Do **not** keep a database lock open across Midtrans network calls. Align Snap expiry and hold window; provider methods not supporting the agreed window must not be enabled pending policy.
+
+## 8. Identity, permissions and privacy
+
+- Customer: no account. Booking status via code and normalized WhatsApp, generic mismatch message, lookup attempt throttling. Consider scoped short-lived lookup authorization after successful verification (suggested).
+- Admin/Owner: account login and backend-owned secure session with `HttpOnly`, `Secure` in production and appropriately configured `SameSite`. Protect authenticated state-changing routes against CSRF.
+- Roles validated in BE on every protected command, including read access to finance/customer information.
+- Passwords hashed with modern password-hashing library; validate all input; bounded uploads and sensitive logs; TLS everywhere public.
+- Activity logs preserve who/what/when and meaningful before/after fields for high-impact actions.
+
+## 9. Operational finance
+
+Payments and deposits are separate ledgers/models. Derive paid rental receipts **net of verified refunds**, damage receipts where applicable, expenses, outstanding balances and held deposit liability. Report `operational cash surplus`; do not label it audited profit or accrual income. Use immutable movement/audit records wherever feasible.
+
+## 10. Deployment and observability
+
+- Separate development/sandbox and production DBs and Midtrans credentials.
+- Reverse proxy sends `/api/*` to `be/` and app traffic to `fe/` on one origin.
+- Health check, structured JSON logs with booking/order correlation, provider timeouts, rate limits, task failure alerts and audit search.
+- Production secrets via environment/secret manager, not Git. Backup database routinely and **test restore before go-live**.
+- Image storage provider, ORM/query builder, container host, queue/job scheduler and CI specifics should be selected in foundation issues rather than mistaken for PRD decisions.
+
+## 11. Decisions / risks to resolve
+
+1. Exact rental duration, owner-approved pricing/deposit/delivery area and policy.
+2. End-date reuse versus prep/transport buffer and handoff windows.
+3. Admin cancellation/refund approval rules and outstanding balance deadline.
+4. Provider payment methods whose expiry does not align with 30-minute hold.
+5. Whether an inspection-cleared unit can be allocated for a future booking while physically held for an ongoing prior rent (must satisfy handoff safety).
+6. File storage, migration tool, API schema generation and scheduler implementation (technical selections).
+
+## 12. Related docs
+
+[PRD](PRD.md) · [Design](DESIGN.md) · [Database](DATABASE.md) · [API](API.md) · [Agent rules](../AGENTS.md)

@@ -1,0 +1,134 @@
+# Lumora — PostgreSQL Data Model
+
+> **Status:** **Proposed logical schema**, derived from PRD §9 and invariants in §§5, 8–9. The table/column names, additional support entities and implementation details are proposals, not an existing migration or fully approved physical schema. Review before creating migrations.
+
+## 1. Storage conventions
+
+- PostgreSQL; all identifiers proposed as `uuid` (except business codes), referential integrity via FKs.
+- Monetary amounts stored as **`BIGINT` integer rupiah**, `CHECK(amount >= 0)` where appropriate; no float currency.
+- Rental start/end as `DATE` in business timezone `Asia/Jakarta`; all actual event/created/paid timestamps as `TIMESTAMPTZ` UTC.
+- Half-open rental intervals `[rental_start, rental_end)` with `CHECK(rental_start < rental_end)`; overlap test `a.start < b.end AND a.end > b.start`.
+- Normalize WhatsApp to agreed consistent format, preferably `+62...` (format recommendation requires validation of accepted inputs).
+- Audit important commands and payments; avoid storing raw provider/customer secrets or oversized payloads.
+- Status enforcement should be in domain services (and constraints where possible), not unrestricted generic `PATCH`.
+
+## 2. Logical relationship map
+
+```mermaid
+ erDiagram
+   PRODUCT ||--o{ INVENTORY_UNIT : contains
+   PRODUCT ||--o{ RESERVATION : books
+   CUSTOMER ||--o{ RESERVATION : places
+   RESERVATION ||--|{ RESERVATION_UNIT : allocates
+   INVENTORY_UNIT ||--o{ RESERVATION_UNIT : assigned
+   INVENTORY_UNIT ||--o{ MAINTENANCE_BLOCK : blocks
+   RESERVATION ||--o{ PAYMENT : has
+   PAYMENT ||--o{ PAYMENT_EVENT : observes
+   RESERVATION ||--o| DEPOSIT : has
+   DEPOSIT ||--o{ DEPOSIT_MOVEMENT : records
+   RESERVATION ||--o{ DELIVERY : schedules
+   RESERVATION_UNIT ||--o{ RETURN_ITEM : inspection
+   RETURN_ITEM ||--o{ DAMAGE : describes
+   USER ||--o{ ACTIVITY_LOG : performs
+```
+
+Diagram deliberately omits some audit actor/references for readability.
+
+## 3. Suggested entities and important fields
+
+| Table | Key fields (proposed) | Integrity / behavior |
+|---|---|---|
+| `users` | `id`, `email`, `password_hash`, `role`, `is_active`, timestamps | Unique email; role `ADMIN`/`OWNER`; no customer login in MVP |
+| `customers` | `id`, `full_name`, `whatsapp_normalized`, `email?`, timestamps | Searchable normalized WhatsApp; PII role-scoped |
+| `products` | `id`, `slug`, `name`, `description`, published price policy, deposit policy, active, images | One product initially; published fields owner-controlled |
+| `inventory_units` | `id`, `product_id`, `code`, `condition`, `is_active`, `acquisition_cost?` | Unique code; seed `ROTARY-001`, `ROTARY-002`; condition `GOOD/MINOR_DAMAGE/DAMAGED` |
+| `maintenance_blocks` | `id`, `unit_id`, `start_date`, `end_date`, `status`, `reason`, timestamps | Valid interval; conflict-checked via product allocation lock |
+| `reservations` | `id`, `code`, `customer_id`, `product_id`, `rental_start`, `rental_end`, `quantity`, `status`, `hold_expires_at`, `event_date`, `fulfillment`, `delivery_address?`, `preferred_time?`, `notes?`, `pricing_snapshot`, `policy_snapshot`, timestamps | Unique code; immutable confirmed snapshot; quantity 1–2; optional expiry for non-hold states |
+| `reservation_units` | `id`, `reservation_id`, `unit_id`, `allocation_state`, `handed_over_at?`, `returned_at?`, `inspection_cleared_at?` | Exactly one row for each reserved physical unit; no double allocation over active periods |
+| `payments` | `id`, `reservation_id`, `type`, `source`, `amount`, `status`, `provider_order_id?`, `provider_transaction_id?`, `expires_at?`, `paid_at?`, `verified_refunded_amount` | Gateway attempt order ID unique; manual source has actor/reference/evidence; all paid changes idempotent |
+| `payment_events` | `id`, `payment_id`, `dedup_key`, `payload_digest`, `event_summary`, `outcome`, `received_at` | Unique dedup key **where reliable**; tolerate provider missing event ID |
+| `deposits` | `id`, `reservation_id`, `expected_amount`, `received_amount`, `used_amount`, `refunded_amount`, `status` | `used + refunded <= received`; one per booking initially |
+| `deposit_movements` | `id`, `deposit_id`, `movement_type`, `amount`, `method?`, `reference?`, `evidence_url?`, `actor_id`, `occurred_at` | Positive movements; `COLLECTED/USED/REFUNDED`; amounts reconcile to deposit |
+| `deliveries` | `id`, `reservation_id`, `fulfillment_type`, `scheduled_at?`, `actual_at?`, `recipient?`, `evidence_url?`, `status` | Supports delivery and pickup without separate courier product |
+| `return_items` | `id`, `reservation_unit_id`, `returned_at`, `inspected_at?`, `condition`, `inspector_id?`, `notes?`, `evidence_url?`, `clear_for_use` | One inspection per returned unit or a history model; only cleared units reusable |
+| `damages` | `id`, `return_item_id`, `description`, `estimated_cost`, `final_cost?`, `status`, `evidence_url?` | Damaged unit unavailable until repaired/cleared; amounts nonnegative |
+| `expenses` | `id`, `category`, `amount`, `spent_at`, `description?`, `proof_url?`, `created_by` | Categories: maintenance, repair, cleaning, transport, decoration, marketing, other |
+| `activity_logs` | `id`, `actor_id?`, `action`, `object_type`, `object_id`, `previous_values?`, `new_values?`, `occurred_at`, `reason?` | Audit meaningful mutations and owner approvals; redact sensitive fields |
+
+### Additional support data (proposed)
+
+- `business_settings` or versioned pricing/service-area config: approved fees, minimum/maximum rental duration, timezone, late fees if approved, hold deadline, policy texts, published flags.
+- `checkout_idempotency_keys`: unique request key and canonical body hash, associated reservation and response outcome, TTL/retention policy.
+- `payment_reconciliation_cases`: overdue/mismatched payments with assigned reviewer and resolution notes, or equivalent admin read model.
+- `refund_movements` / `payment_refunds`: explicit verified refund ledger; **do not rely on mutating a payment status alone** to compute partial refunds.
+- `admin_sessions`: if persistent DB-backed sessions are selected.
+
+These support records are engineering proposals; keep them within MVP only where needed to satisfy PRD acceptance tests.
+
+## 4. Index and constraint plan
+
+Minimum:
+
+- Unique `products.slug`, `inventory_units.code`, `reservations.code`, and non-null `payments.provider_order_id`.
+- FK indexes, `reservation_units(unit_id, reservation_id)`, `maintenance_blocks(unit_id,start_date,end_date)`, `reservations(product_id,rental_start,rental_end,status)` and `payments(reservation_id,status)`.
+- Money checks `>=0`, date checks `start<end`, quantity within 1–2 while initial stock is two.
+- `UNIQUE(reservation_id, unit_id)` to prevent duplicate unit rows within one reservation.
+- Block overlap with serialized **per-product transaction locks and fresh conflict queries** for ALL assignment/maintenance paths. A simple uniqueness constraint on unit ID **does not** enforce period safety.
+- Evaluate `EXCLUDE USING gist` for directly materialized active allocation intervals as defense in depth if future schema makes it practical; per-row status and time-dependent expiry predicates complicate this, so do not rely on an unimplemented exclusion constraint.
+
+## 5. Reservation / allocation lifecycle
+
+**Reservation status** from PRD:
+
+```text
+AWAITING_PAYMENT -> CONFIRMED | EXPIRED | CANCELLED
+CONFIRMED -> PREPARING -> READY -> ON_RENT -> RETURNED -> COMPLETED
+CONFIRMED / PREPARING / READY -> CANCELLED (reason required)
+```
+
+Some operations can skip states for pickup. Those skips must be explicit business commands with audit, not arbitrary enum updates.
+
+**Allocation:** `HELD` while unexpired, `RESERVED` after valid confirmation, `HANDED_OVER`, `RETURNED_PENDING_INSPECTION`, `CLEARED`, `RELEASED` (suggested implementation states). They are **proposed** and are intentionally finer than reservation status so **one of two units** may return earlier.
+
+**Physical safety:** when item remains out or uninspected after the scheduled end, prevent unsafe handoff in the next booking. Exact interaction between future date booking and delayed return needs an explicit domain test.
+
+## 6. Payment and deposit computations
+
+Payment attempt types: `DP`, `FULL`, `FINAL` (proposed identifiers; business meaning sourced in PRD). Gateway order IDs unique per attempt. Manual cash records need actor, method, reference/evidence and timestamp. Provider transitions must be monotonic and only after verified status.
+
+Derived aggregates:
+
+```text
+net_paid_rental = SUM(verified PAID rental payment amounts)
+                  - SUM(verified rental refund amounts)
+outstanding_rental = MAX(0, rental_total_snapshot - net_paid_rental)
+aggregate_payment_state = UNPAID | PARTIALLY_PAID | PAID | OVERPAID
+held_deposit_liability = collected - used - refunded
+```
+
+`PAID_NEEDS_REVIEW` is a payment-review state and must not silently count as a `CONFIRMED` reservation allocation. Reconciliation of verified funds and reporting treatment should be audited, not hidden.
+
+Deposit movement invariants (within transaction): positive amounts; cannot refund/use more than current collected unallocated balance; `used+refunded <= collected`. Actual physical collection differs from the configured expected deposit. Damage above deposit creates a separately tracked receivable / manual settlement (specific implementation requires an issue).
+
+## 7. Migration and seed rules
+
+- All schema changes via versioned migrations committed with code and covered by integration tests.
+- Seed product slug `standing-rotary-premium` and two unit codes; do **not** publish an arbitrary price or fabricated specifications.
+- Use local dev-only admin account bootstrap with secure secret configuration, never hardcoded production credentials.
+- Seed policies and service regions as unapproved/inactive until owner supplies final values.
+
+## 8. Decisions before physical migration
+
+- ORM/query builder and migration framework.
+- Whether `DATE` range checks are enforced with PostgreSQL date range type plus guard queries.
+- Table names/field types for individual unit handoff vs reservation-level fulfillment.
+- Concurrency proof strategy (transaction locks and cross-process tests).
+- Pricing snapshot structure and lifecycle of owner policy versions.
+- Exact retention/PII access model, storage service and refund ledger.
+
+## 9. Test-to-schema traceability
+
+- AC-01–04 → inventory units, maintenance blocks, reservation units, transactional locks.
+- AC-05–08 → payment attempts, event dedup, idempotency, verified refund records, audit.
+- AC-09 → per-unit return items, damages and deposit movements.
+- AC-10 → access control, normalized phone lookup and activity log.

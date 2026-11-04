@@ -1,6 +1,6 @@
 # Lumora — PostgreSQL Data Model
 
-> **Status:** Logical schema derived from PRD §9 and invariants in §§5, 8–9. Issue #16 implements the connection/migration foundation; #19 implements User/Admin-session/quota/auth-audit tables. Other domain tables remain unmigrated. [Issue #18 contract decisions](decisions/0018-mvp-contracts.md) select scalar encoding, session/refund/snapshot support and allocation/locking conventions. Owning domain issues add reviewed physical tables and constraints. No commercial policy is approved by this schema.
+> **Status:** Logical schema derived from PRD §9 and invariants in §§5, 8–9. Issue #16 implements the connection/migration foundation; #19 implements User/Admin-session/quota/auth-audit tables. #23 implements product/content/publication and physical-unit foundations; other domain tables remain unmigrated. [Issue #18 contract decisions](decisions/0018-mvp-contracts.md) select scalar encoding, session/refund/snapshot support and allocation/locking conventions. Owning domain issues add reviewed physical tables and constraints. No commercial policy is approved by this schema.
 
 ## 1. Storage conventions
 
@@ -149,6 +149,18 @@ The integration harness requires an explicit test-admin URI, creates unique `lum
 Actual money stays BIGINT; business JSON uses canonical integer strings. The pg parser's raw UTC timestamp text is normalized explicitly to ISO-8601 with preserved fractional precision at the API boundary. Never store a derived outstanding balance as the immutable snapshot or collapse verified refunds/deposit movements into a reservation status. Unknown owner scheduling/expiry/transition policy remains blocked as listed in decision §7 and #12.
 
 ## 9. Test-to-schema traceability
+
+### Implemented catalog and physical identities (#23)
+
+Migration `202611040004_catalog.sql` adds `products`, append-only `product_content_revisions`, append-only `product_publications` and `inventory_units`. It seeds exactly one immutable product identity/slug and `ROTARY-001`/`ROTARY-002` with stable UUIDs. No commercial defaults, photos or specifications are seeded. The product starts with no draft/published revision; both units start inactive with `condition = NULL` (not yet assessed). This is an unknown value, not an added business-condition enum or a claim of serviceability. Active units require a known GOOD/MINOR_DAMAGE/DAMAGED value at DB level; allocation/inspection safety still requires the future shared services, not merely that flag.
+
+The singleton/slug constraints prevent additional MVP products; unique, allowlisted unit codes cap the initial two identities. Identity update/delete triggers prevent repurposing products/units. Future reservation/allocation FKs can reference these stable UUIDs. No inventory mutation route is added: condition/activation/maintenance commands belong to #31 and must use the shared allocation protocol.
+
+Every accepted content edit appends a new bounded JSONB revision with actor/time and points the product draft to it. Explicit Owner approval inserts immutable publication evidence (actor/time/revision) before the published pointer changes. Composite FKs keep draft/publication references within the product and prevent pointing public state to a revision without approval. Triggers reject revision/approval UPDATE/DELETE. Old content remains intact across later edits, publication and withdrawal, ready for historical snapshot references; actual reservation/pricing snapshots remain in their owning issues. Revision content is descriptive name/description/ordered specifications, not price/policy authority.
+
+Catalog service owns field/state/version validation; repository encapsulates data access and atomic operations. Mutations/read-editor snapshots lock the product first, then the current actor row. A fresh session query after the actor lock observes revocations committed while waiting; no provider call occurs under locks. All mutations increment product version and insert redacted actor/target audit transactionally. Concurrent stale commands get 409; failed audit rolls back revisions, approvals and pointers. Public reads use one join through approved publication, project only safe content and never infer date availability/bookability from units.
+
+Down is permitted only for untouched seed, no auth/application activity, no content/approvals/condition changes and no later-domain tables. It drops only catalog-owned objects, without CASCADE; populated installations require forward repair. Tests cover empty down/up, immutable identities/history, failed and concurrent commands, authorization/CSRF, actor-lock revocation, publication privacy and audit rollback. The migration is backward-compatible with the previous auth-only binary; new startup requires catalog schema and still never performs DDL itself.
 
 ### Implemented user access (#20)
 

@@ -60,7 +60,7 @@ If documents disagree, the PRD controls business requirements; record a conflict
 
 ## Local development tooling
 
-The npm workspace, Express TypeScript backend, Next.js App Router frontend and PostgreSQL migration harness are initialized. Backend Admin/Owner authentication and Owner user-management APIs are implemented, with a focused `/admin/settings/users` screen. The admin shell/sign-in are implemented; operational pages still show unavailable states until their owning issues implement them. Public content, catalog/seeds and rental workflows remain separate issues.
+The npm workspace, Express TypeScript backend, Next.js App Router frontend and PostgreSQL migration harness are initialized. Backend Admin/Owner authentication and Owner user-management APIs are implemented, with a focused `/admin/settings/users` screen. The admin shell/sign-in are implemented; operational pages still show unavailable states until their owning issues implement them. Catalog/physical-unit seeds and Owner-approved descriptive content APIs are now implemented; public UI content and rental workflows remain separate issues.
 
 ### Prerequisites
 
@@ -215,7 +215,7 @@ Next generates `fe/next-env.d.ts` and route types; these are ignored and regener
 
 - Driver: pinned `pg`; migration framework: pinned `node-pg-migrate` with reviewed SQL files in `be/migrations/`. No ORM is introduced.
 - Provision an empty, dedicated PostgreSQL database and a role permitted to apply migrations there; set its backend-only URI in `DATABASE_URL`. Use TLS according to your database deployment; never disable certificate verification to solve connection errors. Neither command creates the database. Only the explicit npm development workflow automatically migrates before watch starts; the server entrypoint and production startup never run DDL.
-- Run `npm run db:migrate --workspace be` from the root after setting `.env`. It creates the `lumora` schema and `public.schema_migrations` history. Domain tables and seed data are not present yet; later migrations must qualify application table names with `lumora`.
+- Run `npm run db:migrate --workspace be` from the root after setting `.env`. It creates the `lumora` schema and `public.schema_migrations` history. Auth/catalog tables and safe unpublished/inactive identity seeds are present; later migrations must qualify application table names with `lumora`.
 - Migration execution uses a transaction and the framework's advisory lock/order checks. Re-running applied migrations is a no-op. Never modify applied migrations; add a forward repair. A failed transaction leaves unapplied SQL/history changes rolled back, so correct an **unapplied** migration and retry. Tests prove failure recovery and empty-schema down/up replay. Foundation down refuses to drop a nonempty schema (no CASCADE); no destructive down command is exposed for normal operation. Production backup/restore and disaster recovery remain in #67.
 - Pool connections set UTC and ISO date style. Scalar DATE/BIGINT/TIMESTAMPTZ results remain strings, preserving local date, whole-rupiah integer and full microseconds. Use parameterized SQL and BigInt for exact internal arithmetic, then explicit validated DTO conversion; never pass these values through Number/Date casually. Public money/timestamp DTO encoding remains a contract decision in #18.
 
@@ -261,7 +261,7 @@ npm run smoke --workspace be
 
 Missing test admin configuration fails explicitly, without silently skipping. Tests use independent PostgreSQL connections and cover migration idempotency/replay, atomic failure recovery, precision round trips, transaction rollback, real DB outage/readiness and pool cleanup. Development tests launch the actual npm/watch workflow in isolated source copies, including config/SQL/DB/lock failure and restart behavior. Backend smoke builds and tests a separately copied release artifact, performs an offline production-only install from npm's cache (populated by the initial `npm ci`), proves tsx/TypeScript are absent, and tests release migration plus production startup with read-only connections. Both commands run in the CI database job; inventory concurrency proof remains #37.
 
-- Product/unit seeds are owned by #23: **one product** and **two unit codes** (`ROTARY-001`, `ROTARY-002`).
+- #23 seeds **one unpublished product** and **two inactive, unassessed units** (`ROTARY-001`, `ROTARY-002`). Owner content APIs use immutable revisions/explicit approval; public GET returns 404 until published and always remains unbookable until the owning pricing/booking integrations. Activation/condition commands remain #31; media/pricing and the Owner/customer UI remain #24/#25/#26/#27. See API §4 and DATABASE §9.
 - Do **not** treat PRD example prices (`Rp850.000`, `Rp200.000` deposit, etc.) as approved commercial values.
 - Do **not** publish fabricated physical dimensions/photos or accept live payments before business values/policies are approved.
 

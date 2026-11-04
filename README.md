@@ -121,22 +121,24 @@ Copy-Item .env.example .env
 npm run dev --workspace be
 ```
 
-On other shells, use the equivalent file-copy command. Configure `DATABASE_URL`, `PUBLIC_ORIGIN` and `SESSION_SECRET`, then migrate the dedicated application database before starting (see below). `PORT` is required (integer 1–65535); the template supplies `3001`. Invalid config stops startup with a nonzero exit and field names only, never configuration values. `BUSINESS_TIMEZONE` must be `Asia/Jakarta`. An unreachable database or missing auth schema prevents the listener from starting. Unused Midtrans credentials are not required yet.
+On other shells, use the equivalent file-copy command. Provision the application database and configure `DATABASE_URL`, `PUBLIC_ORIGIN` and `SESSION_SECRET` first. `npm run dev --workspace be` validates configuration and applies pending migrations through `predev` before starting watch mode; it requires `NODE_ENV=development` (also the default when unset). `PORT` is required (integer 1–65535); the template supplies `3001`. Invalid config or migration failure exits nonzero before any listener starts, with safe status/guidance rather than configuration values. `BUSINESS_TIMEZONE` must be `Asia/Jakarta`. Unused Midtrans credentials are not required yet.
 
-| Command                            | Behavior                                                                     |
-| ---------------------------------- | ---------------------------------------------------------------------------- |
-| `npm run dev --workspace be`       | Watch TypeScript source with Node and tsx; load root `.env` if present       |
-| `npm run build --workspace be`     | Compile backend source into gitignored `be/dist/`                            |
-| `npm run start --workspace be`     | Run the compiled server; build first; load root `.env` if present            |
-| `npm run typecheck --workspace be` | Strictly check backend source and TypeScript tests                           |
-| `npm test --workspace be`          | Run config, HTTP readiness and shutdown tests                                |
-| `npm run smoke --workspace be`     | Build and exercise the compiled entrypoint, including invalid-config startup |
+| Command                                     | Behavior                                                                               |
+| ------------------------------------------- | -------------------------------------------------------------------------------------- |
+| `npm run dev --workspace be`                | Apply migrations once in development, then watch TypeScript source; load root `.env`   |
+| `npm run build --workspace be`              | Compile `be/dist/` plus standalone migration JS/SQL in `be/dist-migrations/`           |
+| `npm run start --workspace be`              | Run the compiled server; build first; load root `.env` if present                      |
+| `npm run db:migrate --workspace be`         | Apply reviewed source migrations explicitly (requires dev tooling)                     |
+| `npm run db:migrate:release --workspace be` | Run compiled migration artifact in a separate release job (no tsx/TypeScript required) |
+| `npm run typecheck --workspace be`          | Strictly check backend source and TypeScript tests                                     |
+| `npm test --workspace be`                   | Run config, HTTP readiness and shutdown tests                                          |
+| `npm run smoke --workspace be`              | Build and exercise the compiled entrypoint, including invalid-config startup           |
 
 With the template port, `GET http://127.0.0.1:3001/api/health` returns `200 {"status":"ready"}` only while the listener and a live PostgreSQL query are ready. It reports `503 {"status":"not_ready"}` on DB failure or while stopping. This checks database connectivity, not schema completion, providers or bookability. All unimplemented routes return JSON 404. SIGINT/SIGTERM stop readiness, close the listener, drain requests and close the connection pool; a deadline bounds stuck connections/cleanup. Native signal delivery differs on Windows; lifecycle cleanup is exercised directly in portable tests. Backend smoke now requires the isolated test admin URL described below.
 
 ### Backend Admin/Owner authentication
 
-Run `npm run db:migrate --workspace be` before starting the updated backend. Startup now also requires `PUBLIC_ORIGIN` and a random backend-only `SESSION_SECRET` of at least 32 bytes. The template's origin is only the local frontend origin; set the approved external HTTPS origin for production (`NODE_ENV=production`). Do not use an arbitrary forwarded Host header as the origin. Configure a locally generated random secret in `.env` or your secret manager; never use the test fixtures as credentials.
+Ensure migrations are applied before starting the updated backend: the development npm command does this automatically, while production uses the separate release step below. Startup also requires `PUBLIC_ORIGIN` and a random backend-only `SESSION_SECRET` of at least 32 bytes. The template's origin is only the local frontend origin; set the approved external HTTPS origin for production (`NODE_ENV=production`). Do not use an arbitrary forwarded Host header as the origin. Configure a locally generated random secret in `.env` or your secret manager; never use the test fixtures as credentials.
 
 The initial Owner is created explicitly, never seeded with a default password:
 
@@ -201,10 +203,43 @@ Next generates `fe/next-env.d.ts` and route types; these are ignored and regener
 ### Database and seeds
 
 - Driver: pinned `pg`; migration framework: pinned `node-pg-migrate` with reviewed SQL files in `be/migrations/`. No ORM is introduced.
-- Provision an empty, dedicated PostgreSQL database and a role permitted to apply migrations there; set its backend-only URI in `DATABASE_URL`. Use TLS according to your database deployment; never disable certificate verification to solve connection errors. The app does not create databases or migrate automatically at startup.
+- Provision an empty, dedicated PostgreSQL database and a role permitted to apply migrations there; set its backend-only URI in `DATABASE_URL`. Use TLS according to your database deployment; never disable certificate verification to solve connection errors. Neither command creates the database. Only the explicit npm development workflow automatically migrates before watch starts; the server entrypoint and production startup never run DDL.
 - Run `npm run db:migrate --workspace be` from the root after setting `.env`. It creates the `lumora` schema and `public.schema_migrations` history. Domain tables and seed data are not present yet; later migrations must qualify application table names with `lumora`.
 - Migration execution uses a transaction and the framework's advisory lock/order checks. Re-running applied migrations is a no-op. Never modify applied migrations; add a forward repair. A failed transaction leaves unapplied SQL/history changes rolled back, so correct an **unapplied** migration and retry. Tests prove failure recovery and empty-schema down/up replay. Foundation down refuses to drop a nonempty schema (no CASCADE); no destructive down command is exposed for normal operation. Production backup/restore and disaster recovery remain in #67.
 - Pool connections set UTC and ISO date style. Scalar DATE/BIGINT/TIMESTAMPTZ results remain strings, preserving local date, whole-rupiah integer and full microseconds. Use parameterized SQL and BigInt for exact internal arithmetic, then explicit validated DTO conversion; never pass these values through Number/Date casually. Public money/timestamp DTO encoding remains a contract decision in #18.
+
+### Automatic development migrations and production release (#78)
+
+`npm run dev --workspace be` runs `predev` exactly once per invocation, validates the backend/auth config, applies reviewed SQL, then starts Node watch. Source reloads restart only the server; they do not repeat `predev`. After adding a migration or changing environment configuration, stop and rerun the npm development command. The watched child loads the optional root `.env` itself (exported variables still win), avoiding Node 22's Linux watcher error for a missing optional env file. Directly launching `src/server.ts`, using `npm start`, importing a module, running unit tests, or calling health/request handlers never applies migrations. Do not bypass npm lifecycle scripts with `--ignore-scripts` when relying on the development hook. The dev hook refuses non-development environments before changing the DB.
+
+Build release artifacts in a build environment with dev dependencies:
+
+```powershell
+npm ci
+npm run build --workspace be
+```
+
+Ship root `package.json`, `package-lock.json`, `.npmrc`, `fe/package.json` (workspace manifest only), `be/package.json`, `be/dist/` and **all of `be/dist-migrations/`** with the same directory structure. The latter contains compiled CLI/runner/config JavaScript and the reviewed SQL copied by the build, independently of source files. Never build or copy SQL from a different revision than the app. A failed build must not be deployed. Missing/empty SQL artifacts make migration fail rather than report a false success.
+
+Install production dependencies on the target or in the deployment image:
+
+```powershell
+npm ci --omit=dev --workspace be --include-workspace-root=false
+```
+
+In a **separate release job**, supply the backend-only migration-role URI as `DATABASE_URL` through the secret manager/environment, then run:
+
+```powershell
+npm run db:migrate:release --workspace be
+```
+
+Only roll out/start backend instances if that command exits zero. Supply each runtime instance its own runtime-role `DATABASE_URL`, `NODE_ENV=production`, approved HTTPS `PUBLIC_ORIGIN`, random `SESSION_SECRET` and other backend config, then run `npm run start --workspace be`. The migration command needs only its DB connection, not the HTTP/auth secrets. It loads root `.env` if present without overriding exported variables; avoid carrying migration credentials in the runtime `.env`. Never place credentials in argv, logs, frontend env or checked-in artifacts. This provides commands/runbook; actual deployment integration, TLS and restore verification remain #67.
+
+Provision a dedicated migration role with ownership/DDL rights on its application schema and migration history; the ordinary runtime role should have only schema USAGE and required SELECT/INSERT/UPDATE/DELETE (and sequence usage where needed), not schema/table ownership or CREATE/ALTER/DROP. After schema changes, the migrator must grant required runtime access; configure default privileges for future objects. The runtime does not need access to `public.schema_migrations`. Roles/database/TLS must be provisioned separately; this issue never creates credentials or grants privileges automatically.
+
+The existing advisory lock is explicitly **fail-fast**: a competing runner exits nonzero immediately; connection establishment is bounded to 2 seconds, SQL statements to 30 seconds and client queries to 35 seconds. These are per-operation bounds, not a whole-release deadline; the deployment job must also have an overall deadline. Pending migrations run in one transaction. A migration/data lock failure stops startup/release; identify the failing reviewed migration/competing job in a trusted operator environment, fix an unapplied migration or add a forward repair, and retry. Do not disable locks, reset data, replay applied files or automatically run down. Release the migration connection before serving traffic. Keep migrations compatible with both old and new app instances during rollout (expand first, contract in a later release after old instances stop); rolling back code does not automatically roll back schema.
+
+`node-pg-migrate` remains pinned at 9.0.0 but is now a production dependency so the compiled release command works with `--omit=dev`. The HTTP server does not import the migrator. Audit currently reports three moderate entries in the migrator/glob/minimatch chain that were previously dev-only; migration file paths/SQL come exclusively from trusted reviewed artifacts. No forced major override/downgrade is applied as part of this workflow change; dependency remediation still needs a compatible reviewed update.
 
 Real PostgreSQL integration tests require `TEST_DATABASE_ADMIN_URL`, a separate test-only admin URI with CREATEDB/own-database drop permission. The harness generates a unique `lumora_test_<uuid>` database for each test and drops only that database; it never migrates or drops the admin URI's database or `DATABASE_URL`. Use a dedicated local/CI instance, never a production target. The setting can live in root `.env` or exported process environment; `.env.example` intentionally leaves it empty.
 
@@ -213,7 +248,7 @@ npm run test:db --workspace be
 npm run smoke --workspace be
 ```
 
-Missing test admin configuration fails explicitly, without silently skipping. Tests use independent PostgreSQL connections and cover migration idempotency/replay, atomic failure recovery, precision round trips, transaction rollback, real DB outage/readiness and pool cleanup. The smoke command builds and exercises the compiled entrypoint against a fresh isolated database. Both commands run in the CI database job; inventory concurrency proof remains #37.
+Missing test admin configuration fails explicitly, without silently skipping. Tests use independent PostgreSQL connections and cover migration idempotency/replay, atomic failure recovery, precision round trips, transaction rollback, real DB outage/readiness and pool cleanup. Development tests launch the actual npm/watch workflow in isolated source copies, including config/SQL/DB/lock failure and restart behavior. Backend smoke builds and tests a separately copied release artifact, performs an offline production-only install from npm's cache (populated by the initial `npm ci`), proves tsx/TypeScript are absent, and tests release migration plus production startup with read-only connections. Both commands run in the CI database job; inventory concurrency proof remains #37.
 
 - Product/unit seeds are owned by #23: **one product** and **two unit codes** (`ROTARY-001`, `ROTARY-002`).
 - Do **not** treat PRD example prices (`Rp850.000`, `Rp200.000` deposit, etc.) as approved commercial values.

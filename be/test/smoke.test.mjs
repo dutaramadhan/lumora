@@ -3,11 +3,216 @@ import { spawn, spawnSync } from 'node:child_process';
 import { once } from 'node:events';
 import { createServer } from 'node:net';
 import { fileURLToPath } from 'node:url';
+import {
+  cp,
+  mkdtemp,
+  mkdir,
+  rm,
+  access,
+  writeFile,
+  readdir,
+} from 'node:fs/promises';
+import { dirname, join, resolve } from 'node:path';
+import { tmpdir } from 'node:os';
+import pg from 'pg';
 import test from 'node:test';
 import { createTestDatabase } from './database-harness.js';
 import { migrate } from '../scripts/migration-runner.js';
 
 const cwd = fileURLToPath(new URL('../', import.meta.url));
+
+test(
+  'release artifact migrates without dev dependencies and production startup performs no DDL',
+  { timeout: 120000 },
+  async () => {
+    const isolated = await createTestDatabase();
+    const root = await mkdtemp(join(tmpdir(), 'lumora-release-'));
+    const backend = join(root, 'be');
+    const client = new pg.Client({ connectionString: isolated.url });
+    let child;
+    let exited;
+    try {
+      await client.connect();
+      await mkdir(backend);
+      await mkdir(join(root, 'fe'));
+      for (const file of ['package.json', 'package-lock.json', '.npmrc'])
+        await cp(resolve(cwd, '..', file), join(root, file));
+      await cp(
+        resolve(cwd, '../fe/package.json'),
+        join(root, 'fe/package.json'),
+      );
+      for (const item of ['package.json', 'dist', 'dist-migrations'])
+        await cp(join(cwd, item), join(backend, item), { recursive: true });
+      assert.ok(process.env.npm_execpath);
+      const npm = (args, env = {}) =>
+        spawnSync(process.execPath, [process.env.npm_execpath, ...args], {
+          cwd: root,
+          env: { ...process.env, ...env },
+          encoding: 'utf8',
+          timeout: 60000,
+        });
+      // Initial CI install populates npm's cache; this independently installs the
+      // deployable workspace without network or development tooling.
+      const install = npm([
+        'ci',
+        '--omit=dev',
+        '--workspace',
+        'be',
+        '--include-workspace-root=false',
+        '--offline',
+        '--ignore-scripts',
+        '--no-audit',
+        '--no-fund',
+      ]);
+      assert.ifError(install.error);
+      assert.equal(install.status, 0, install.stderr);
+      await assert.rejects(access(join(root, 'node_modules/tsx')));
+      await assert.rejects(access(join(root, 'node_modules/typescript')));
+      const probe = createServer();
+      probe.listen(0, '127.0.0.1');
+      await once(probe, 'listening');
+      const address = probe.address();
+      assert.ok(address && typeof address !== 'string');
+      await new Promise((resolve, reject) =>
+        probe.close((error) => (error ? reject(error) : resolve())),
+      );
+      const env = {
+        ...process.env,
+        NODE_ENV: 'production',
+        HOST: '127.0.0.1',
+        PORT: String(address.port),
+        DATABASE_URL: isolated.url,
+        PUBLIC_ORIGIN: 'https://lumora.example.test',
+        SESSION_SECRET: 'release-test-only-secret-at-least-32-bytes',
+      };
+      const missing = spawnSync(process.execPath, ['dist/server.js'], {
+        cwd: backend,
+        env,
+        encoding: 'utf8',
+        timeout: 7000,
+      });
+      assert.equal(missing.status, 1);
+      assert.match(missing.stderr, /startup_failed/);
+      assert.equal(
+        (
+          await client.query(
+            "SELECT to_regclass('public.schema_migrations') AS name",
+          )
+        ).rows[0].name,
+        null,
+      );
+      const migrationCount = (
+        await readdir(join(backend, 'dist-migrations/migrations'))
+      ).filter((file) => file.endsWith('.sql')).length;
+      for (let run = 0; run < 2; run++) {
+        const release = npm(
+          ['run', 'db:migrate:release', '--workspace', 'be'],
+          env,
+        );
+        assert.ifError(release.error);
+        assert.equal(release.status, 0, release.stderr);
+        assert.match(release.stdout, /migrations_applied/);
+        assert.equal(
+          (await client.query('SELECT count(*) FROM public.schema_migrations'))
+            .rows[0].count,
+          String(migrationCount),
+        );
+      }
+      // Only new connections inherit read-only mode: startup must succeed with
+      // SELECT-only DB access, even when an extra migration exists on disk.
+      await writeFile(
+        join(
+          backend,
+          'dist-migrations/migrations/9999999999999_runtime_probe.sql',
+        ),
+        "-- Up Migration\nCREATE TABLE lumora.runtime_probe(id integer);\nSELECT 'sql-private-value'::integer;\n-- Down Migration\nDROP TABLE lumora.runtime_probe;",
+      );
+      await client.query(
+        `ALTER DATABASE "${isolated.name}" SET default_transaction_read_only=on`,
+      );
+      child = spawn(process.execPath, ['dist/server.js'], {
+        cwd: backend,
+        env,
+        stdio: ['ignore', 'pipe', 'pipe'],
+      });
+      exited = once(child, 'exit');
+      let logs = '';
+      child.stdout.on('data', (chunk) => {
+        logs += String(chunk);
+      });
+      child.stderr.on('data', (chunk) => {
+        logs += String(chunk);
+      });
+      const deadline = Date.now() + 7000;
+      while (!logs.includes('server_listening')) {
+        assert.equal(child.exitCode, null, logs);
+        assert.ok(Date.now() < deadline, logs);
+        await new Promise((resolve) => setTimeout(resolve, 50));
+      }
+      assert.equal(
+        (await fetch(`http://127.0.0.1:${address.port}/api/health`)).status,
+        200,
+      );
+      assert.doesNotMatch(logs, /migrations_applied/);
+      assert.equal(
+        (
+          await client.query(
+            "SELECT to_regclass('lumora.runtime_probe') AS name",
+          )
+        ).rows[0].name,
+        null,
+      );
+      child.kill('SIGTERM');
+      await exited;
+      child = undefined;
+      await client.query(
+        `ALTER DATABASE "${isolated.name}" RESET default_transaction_read_only`,
+      );
+      const failure = npm(
+        ['run', 'db:migrate:release', '--workspace', 'be'],
+        env,
+      );
+      assert.equal(failure.status, 1);
+      assert.match(failure.stderr, /migration_failed/);
+      assert.doesNotMatch(
+        failure.stdout + failure.stderr,
+        /sql-private-value|release-test-only-secret|postgresql:\/\//,
+      );
+      assert.equal(
+        (await client.query('SELECT count(*) FROM public.schema_migrations'))
+          .rows[0].count,
+        String(migrationCount),
+      );
+      assert.equal(
+        (
+          await client.query(
+            "SELECT to_regclass('lumora.runtime_probe') AS name",
+          )
+        ).rows[0].name,
+        null,
+      );
+      const sqlDirectory = join(backend, 'dist-migrations/migrations');
+      for (const file of await readdir(sqlDirectory))
+        await rm(join(sqlDirectory, file));
+      const noFiles = npm(
+        ['run', 'db:migrate:release', '--workspace', 'be'],
+        env,
+      );
+      assert.equal(noFiles.status, 1);
+      assert.match(noFiles.stderr, /migration_failed/);
+    } finally {
+      if (child) {
+        child.kill('SIGTERM');
+        await exited;
+      }
+      await client.end();
+      await isolated.drop();
+      assert.equal(dirname(resolve(root)), resolve(tmpdir()));
+      assert.match(root, /lumora-release-/);
+      await rm(root, { recursive: true, force: true });
+    }
+  },
+);
 
 test('compiled entry rejects missing config without logging secret values', () => {
   const result = spawnSync(process.execPath, ['dist/server.js'], {

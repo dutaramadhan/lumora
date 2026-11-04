@@ -1,0 +1,87 @@
+import assert from 'node:assert/strict';
+import { spawn, spawnSync } from 'node:child_process';
+import { once } from 'node:events';
+import { createRequire } from 'node:module';
+import { createServer } from 'node:net';
+import { setTimeout as delay } from 'node:timers/promises';
+import { fileURLToPath } from 'node:url';
+import test from 'node:test';
+
+const require = createRequire(import.meta.url);
+const next = require.resolve('next/dist/bin/next');
+const cwd = fileURLToPath(new URL('../', import.meta.url));
+
+for (const mode of ['start', 'dev']) {
+  test(
+    `${mode} serves customer/admin shells and no business API`,
+    { timeout: 90000 },
+    async () => {
+      const probe = createServer();
+      probe.listen(0, '127.0.0.1');
+      await once(probe, 'listening');
+      const address = probe.address();
+      assert.ok(address && typeof address !== 'string');
+      const port = address.port;
+      await new Promise((resolve, reject) =>
+        probe.close((error) => (error ? reject(error) : resolve(undefined))),
+      );
+      const child = spawn(
+        process.execPath,
+        [next, mode, '--hostname', '127.0.0.1', '--port', String(port)],
+        {
+          cwd,
+          env: {
+            ...process.env,
+            NODE_ENV: mode === 'start' ? 'production' : 'development',
+            NEXT_TELEMETRY_DISABLED: '1',
+          },
+          stdio: ['ignore', 'pipe', 'pipe'],
+        },
+      );
+      let logs = '';
+      child.stdout.on('data', (chunk) => {
+        logs += String(chunk);
+      });
+      child.stderr.on('data', (chunk) => {
+        logs += String(chunk);
+      });
+      const exited = once(child, 'exit');
+      child.on('error', () => {});
+      try {
+        const base = `http://127.0.0.1:${port}`;
+        let home;
+        const deadline = Date.now() + 60000;
+        while (Date.now() < deadline) {
+          if (child.exitCode !== null) assert.fail(logs);
+          try {
+            home = await fetch(base, { signal: AbortSignal.timeout(15000) });
+            break;
+          } catch {
+            await delay(200);
+          }
+        }
+        assert.ok(home, `Frontend did not start: ${logs}`);
+        assert.equal(home.status, 200, logs);
+        const html = await home.text();
+        assert.match(html, /lang="id"/);
+        assert.match(html, /Sewa Standing Rotary Hantaran/);
+        assert.match(html, /Lewati ke konten/);
+        assert.match(html, /noindex/);
+        const admin = await fetch(`${base}/admin`);
+        assert.equal(admin.status, 200, logs);
+        assert.match(await admin.text(), /Akses administrasi belum tersedia/);
+        assert.equal((await fetch(`${base}/api/health`)).status, 404);
+      } finally {
+        if (process.platform === 'win32') {
+          // Next dev can spawn a worker: terminate only this exact child tree.
+          spawnSync('taskkill', ['/PID', String(child.pid), '/T', '/F'], {
+            windowsHide: true,
+          });
+        } else {
+          child.kill('SIGTERM');
+        }
+        await exited;
+      }
+    },
+  );
+}

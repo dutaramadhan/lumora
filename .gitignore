@@ -13,3 +13,4 @@ coverage/
 Thumbs.db
 # Local planning reports and publication helpers; not application source.
 planning-output/
+fe/next-env.d.ts

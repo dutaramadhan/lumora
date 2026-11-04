@@ -1,0 +1,64 @@
+:root {
+  color-scheme: light;
+  background: #fcfaf6;
+  color: #2a2522;
+  font-family: system-ui, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+}
+a {
+  color: #4a3428;
+}
+a:focus-visible {
+  outline: 3px solid #4a3428;
+  outline-offset: 5px;
+}
+.site-header,
+.site-footer {
+  padding: 1.5rem clamp(1rem, 5vw, 4rem);
+}
+.site-header {
+  border-bottom: 1px solid #e5ded5;
+}
+.wordmark {
+  font-family: Georgia, serif;
+  font-size: 2rem;
+  text-decoration: none;
+}
+.page {
+  padding: 4rem clamp(1rem, 5vw, 4rem);
+  min-height: 60vh;
+}
+.page-content {
+  max-width: 50rem;
+  margin-inline: auto;
+  overflow-wrap: anywhere;
+}
+h1 {
+  font-family: Georgia, serif;
+  font-size: clamp(2rem, 5vw, 3rem);
+  font-weight: 500;
+  line-height: 1.15;
+}
+p {
+  line-height: 1.7;
+}
+.site-footer {
+  border-top: 1px solid #e5ded5;
+}
+.skip-link {
+  position: absolute;
+  top: 1rem;
+  left: 1rem;
+  transform: translateY(-200%);
+  padding: 0.75rem 1rem;
+  background: white;
+}
+.skip-link:focus {
+  transform: translateY(0);
+}

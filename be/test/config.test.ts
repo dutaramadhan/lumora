@@ -1,6 +1,29 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { ConfigurationError, loadConfig } from '../src/config/environment.js';
+import { loadDatabaseUrl } from '../src/database/config.js';
+
+test('database URL is required for database entrypoints and errors redact values', () => {
+  for (const value of [
+    '',
+    'https://secret-host/private',
+    'postgresql://secret@host',
+  ]) {
+    assert.throws(
+      () => loadDatabaseUrl({ DATABASE_URL: value }),
+      (error: unknown) => {
+        assert.ok(error instanceof ConfigurationError);
+        assert.deepEqual(error.fields, ['DATABASE_URL']);
+        assert.doesNotMatch(error.message, /secret|private/);
+        return true;
+      },
+    );
+  }
+  assert.equal(
+    loadDatabaseUrl({ DATABASE_URL: 'postgresql://user:pass@127.0.0.1/test' }),
+    'postgresql://user:pass@127.0.0.1/test',
+  );
+});
 
 test('requires an explicit valid port and does not require unused provider secrets', () => {
   assert.throws(() => loadConfig({}), ConfigurationError);

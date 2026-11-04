@@ -9,13 +9,18 @@
     "start": "node --env-file-if-exists=../.env dist/server.js",
     "typecheck": "tsc --project tsconfig.json",
     "test": "node --import tsx --test test/config.test.ts test/app.test.ts test/lifecycle.test.ts",
-    "smoke": "npm run build && node --test test/smoke.test.mjs"
+    "smoke": "npm run build && node --env-file-if-exists=../.env --import tsx --test test/smoke.test.mjs",
+    "db:migrate": "node --env-file-if-exists=../.env --import tsx scripts/migrate.ts",
+    "test:db": "node --env-file-if-exists=../.env --import tsx --test test/database.integration.test.ts"
   },
   "dependencies": {
-    "express": "5.3.0"
+    "express": "5.3.0",
+    "pg": "8.23.1"
   },
   "devDependencies": {
     "@types/express": "5.0.6",
+    "@types/pg": "8.23.1",
+    "node-pg-migrate": "9.0.0",
     "tsx": "4.23.15"
   }
 }

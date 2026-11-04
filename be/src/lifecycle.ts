@@ -6,8 +6,9 @@ import { createHealthService } from './modules/health/health.service.js';
 export async function startServer(
   config: ServerConfig,
   closeResources: () => Promise<void> = async () => {},
+  checkDependency: () => Promise<boolean> = async () => true,
 ) {
-  const health = createHealthService();
+  const health = createHealthService(checkDependency);
   const server = createServer(createApp(health));
   // Bound incomplete requests even before application-level input validation exists.
   server.requestTimeout = 30000;

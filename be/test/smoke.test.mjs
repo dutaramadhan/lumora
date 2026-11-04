@@ -4,6 +4,7 @@ import { once } from 'node:events';
 import { createServer } from 'node:net';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
+import { createTestDatabase } from './database-harness.js';
 
 const cwd = fileURLToPath(new URL('../', import.meta.url));
 
@@ -24,10 +25,33 @@ test('compiled entry rejects missing config without logging secret values', () =
   assert.doesNotMatch(result.stderr + result.stdout, /smoke-secret-do-not-log/);
 });
 
+test('compiled entry fails closed when PostgreSQL is unreachable', () => {
+  const result = spawnSync(process.execPath, ['dist/server.js'], {
+    cwd,
+    env: {
+      ...process.env,
+      PORT: '3001',
+      DATABASE_URL:
+        'postgresql://smoke-secret:private-password@127.0.0.1:1/missing',
+    },
+    encoding: 'utf8',
+    timeout: 7000,
+  });
+  assert.ifError(result.error);
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /startup_failed/);
+  assert.doesNotMatch(
+    result.stderr + result.stdout,
+    /smoke-secret|private-password/,
+  );
+});
+
 test(
   'compiled server entry starts and serves health',
   { timeout: 10000 },
-  async () => {
+  async (context) => {
+    const isolated = await createTestDatabase();
+    context.after(() => isolated.drop());
     const probe = createServer();
     probe.listen(0, '127.0.0.1');
     await once(probe, 'listening');
@@ -44,6 +68,7 @@ test(
         PORT: String(address.port),
         HOST: '127.0.0.1',
         NODE_ENV: 'test',
+        DATABASE_URL: isolated.url,
       },
       stdio: ['ignore', 'pipe', 'pipe'],
     });

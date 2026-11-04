@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "predev": "node --env-file-if-exists=../.env --import tsx scripts/migrate-dev.ts",
-    "dev": "node --env-file-if-exists=../.env --import tsx --watch src/server.ts",
+    "dev": "node --import tsx --watch scripts/dev-server.ts",
     "build": "tsc --project tsconfig.build.json && node scripts/build-migrations.mjs",
     "start": "node --env-file-if-exists=../.env dist/server.js",
     "typecheck": "tsc --project tsconfig.json",

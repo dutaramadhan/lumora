@@ -210,7 +210,7 @@ Next generates `fe/next-env.d.ts` and route types; these are ignored and regener
 
 ### Automatic development migrations and production release (#78)
 
-`npm run dev --workspace be` runs `predev` exactly once per invocation, validates the backend/auth config, applies reviewed SQL, then starts Node watch. Source reloads restart only the server; they do not repeat `predev`. After adding a migration, stop and rerun the npm development command. Directly launching `src/server.ts`, using `npm start`, importing a module, running unit tests, or calling health/request handlers never applies migrations. Do not bypass npm lifecycle scripts with `--ignore-scripts` when relying on the development hook. The dev hook refuses non-development environments before changing the DB.
+`npm run dev --workspace be` runs `predev` exactly once per invocation, validates the backend/auth config, applies reviewed SQL, then starts Node watch. Source reloads restart only the server; they do not repeat `predev`. After adding a migration or changing environment configuration, stop and rerun the npm development command. The watched child loads the optional root `.env` itself (exported variables still win), avoiding Node 22's Linux watcher error for a missing optional env file. Directly launching `src/server.ts`, using `npm start`, importing a module, running unit tests, or calling health/request handlers never applies migrations. Do not bypass npm lifecycle scripts with `--ignore-scripts` when relying on the development hook. The dev hook refuses non-development environments before changing the DB.
 
 Build release artifacts in a build environment with dev dependencies:
 

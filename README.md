@@ -88,7 +88,7 @@ One root `package-lock.json` covers both workspaces. Use `npm ci` for clean inst
 | `npm test`             | Runs Node's built-in tooling tests, then workspace test scripts when present               |
 | `npm run check`        | Runs lint, format check, typecheck and tests in sequence; stops on failure                 |
 
-Root tests prove the linter, strict compiler and formatter reject invalid fixtures and accept valid ones. Both workspaces run real strict typechecks and tests: backend configuration/HTTP/lifecycle tests and frontend API transport/decoder tests. Frontend typecheck first generates Next route types, including on a clean checkout. Node's built-in test runner covers current automated tests; browser interaction evidence for user access is recorded in the implementation PR. Real PostgreSQL tests run separately and are included in CI (see below).
+Root tests prove the linter, strict compiler and formatter reject invalid fixtures and accept valid ones. Both workspaces run real strict typechecks and tests: backend configuration/HTTP/lifecycle tests and frontend API transport/decoder tests. Frontend typecheck first generates Next route types, including on a clean checkout. Node's built-in test runner covers unit/integration tests; Playwright interaction checks run as a frontend smoke subtest in CI. Real PostgreSQL tests run separately and are included in CI (see below).
 
 `tsconfig.base.json` enables strict types, unchecked-index protection and exact optional properties. Application configs must extend it, choosing framework-appropriate module/JSX settings. Root `tsconfig.json` checks the JavaScript tooling with `checkJs`. ESLint provides the recommended TypeScript rules; framework-specific rules are added with the relevant application. Supplied source docs are excluded from bulk formatting to preserve their original layout; planning output and generated files are also ignored.
 
@@ -183,14 +183,25 @@ Local backend startup without auth migrations/config fails safely. The UI shell 
 
 ### Frontend commands
 
-| Command                            | Behavior                                                                              |
-| ---------------------------------- | ------------------------------------------------------------------------------------- |
-| `npm run dev --workspace fe`       | Start Next development at `http://127.0.0.1:3000`                                     |
-| `npm run build --workspace fe`     | Compile and prerender the customer/admin shells into gitignored `fe/.next/`           |
-| `npm run start --workspace fe`     | Serve the production build at `http://127.0.0.1:3000`; build first                    |
-| `npm run typecheck --workspace fe` | Generate Next route types and run strict TypeScript checks                            |
-| `npm test --workspace fe`          | Verify the API transport's decoding, failure and namespace boundaries                 |
-| `npm run smoke --workspace fe`     | Build, then verify `/` and `/admin` through actual production and development servers |
+Shared accessible controls/dialogs/status presentation are documented in [UI_PRIMITIVES.md](docs/UI_PRIMITIVES.md), including proposed tokens, contrast and system-font hosting/rights. The user-access screen consumes them; sign-in/admin shell remains #21.
+
+Frontend smoke now includes real browser interaction checks. After `npm ci`, install the matching test browser once:
+
+```powershell
+npm exec --workspace fe -- playwright install chromium
+npm run smoke --workspace fe
+```
+
+Linux CI uses `playwright install --with-deps chromium`. Alternatively, Windows with installed Edge may set `$env:PLAYWRIGHT_CHANNEL='msedge'` for the smoke command; Chrome uses `chrome`. Missing browsers fail explicitly. Tests use controlled API responses for UI states; Express/PostgreSQL tests remain the authority for persistence/security. No third-party font assets or external font requests are introduced. Full screen-reader/device/real-content QA remains #66.
+
+| Command                            | Behavior                                                                                      |
+| ---------------------------------- | --------------------------------------------------------------------------------------------- |
+| `npm run dev --workspace fe`       | Start Next development at `http://127.0.0.1:3000`                                             |
+| `npm run build --workspace fe`     | Compile and prerender the customer/admin shells into gitignored `fe/.next/`                   |
+| `npm run start --workspace fe`     | Serve the production build at `http://127.0.0.1:3000`; build first                            |
+| `npm run typecheck --workspace fe` | Generate Next route types and run strict TypeScript checks                                    |
+| `npm test --workspace fe`          | Verify the API transport's decoding, failure and namespace boundaries                         |
+| `npm run smoke --workspace fe`     | Build, verify production/development HTTP pages, and test accessible user-access interactions |
 
 Pass `-- --port 3002` to frontend dev/start to change the port. Both bind to loopback by default; a deployment may explicitly override `--hostname`. Next 16 does not run ESLint as part of `next build`, so run `npm run check` separately. Next/React and matching ESLint/types are pinned; no remote fonts or product images are required for the foundation build.
 
@@ -261,7 +272,7 @@ Missing test admin configuration fails explicitly, without silently skipping. Te
 | Check                                      | Commands and coverage                                                                                                                                                                        |
 | ------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `Quality checks`                           | `npm run check`: ESLint (including Next rules), Prettier, strict root/FE/BE typechecks, tooling tests and both workspace unit/HTTP suites                                                    |
-| `Frontend build and smoke`                 | `npm run smoke --workspace fe`: production Next build plus real production and development HTTP startup tests                                                                                |
+| `Frontend build and smoke`                 | `npm run smoke --workspace fe`: production Next build, dev/production HTTP smoke, and Chromium accessibility interactions                                                                    |
 | `PostgreSQL integration and backend smoke` | `npm run test:db --workspace be`, then `npm run smoke --workspace be`: isolated real DB migration/recovery/precision/readiness tests, backend production build and compiled-entrypoint smoke |
 
 The database job provisions disposable PostgreSQL 17.9, waits for its health check and supplies a test-only admin URI. Its passwordless trust authentication is restricted to the ephemeral runner's loopback service port; this is not a deployment/production configuration. The harness creates/drops uniquely named test databases and the runner removes the service at job completion. No real DATABASE_URL, Midtrans key, session secret or repository credential is needed by tests. Never add production secrets to PR workflows or enable shell tracing/environment dumps; existing config/CLI tests assert sensitive values are not logged.

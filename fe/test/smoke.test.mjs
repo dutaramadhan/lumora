@@ -6,6 +6,7 @@ import { createServer } from 'node:net';
 import { setTimeout as delay } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
+import { checkPrimitives } from './primitives.browser.mjs';
 
 const require = createRequire(import.meta.url);
 const next = require.resolve('next/dist/bin/next');
@@ -15,7 +16,7 @@ for (const mode of ['start', 'dev']) {
   test(
     `${mode} serves customer/admin shells and no business API`,
     { timeout: 90000 },
-    async () => {
+    async (context) => {
       const probe = createServer();
       probe.listen(0, '127.0.0.1');
       await once(probe, 'listening');
@@ -80,6 +81,11 @@ for (const mode of ['start', 'dev']) {
           /owner@example|password_hash|csrf_token/,
         );
         assert.equal((await fetch(`${base}/api/health`)).status, 404);
+        if (mode === 'start')
+          await context.test(
+            'accessible primitives: keyboard, dialog, states, contrast and responsive controls',
+            () => checkPrimitives(base),
+          );
       } finally {
         if (process.platform === 'win32') {
           // Next dev can spawn a worker: terminate only this exact child tree.

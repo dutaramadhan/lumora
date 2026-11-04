@@ -2,6 +2,43 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { ConfigurationError, loadConfig } from '../src/config/environment.js';
 import { loadDatabaseUrl } from '../src/database/config.js';
+import { loadAuthConfig } from '../src/modules/auth/auth.config.js';
+
+test('auth configuration requires a strong secret and canonical external origin', () => {
+  const secret = 'test-only-session-secret-at-least-32-bytes';
+  assert.throws(() => loadAuthConfig({}), ConfigurationError);
+  for (const origin of [
+    'ftp://example.test',
+    'https://user:password@example.test',
+    'https://example.test/path',
+    'http://example.test',
+  ]) {
+    assert.throws(
+      () =>
+        loadAuthConfig({
+          SESSION_SECRET: secret,
+          PUBLIC_ORIGIN: origin,
+          NODE_ENV: 'production',
+        }),
+      ConfigurationError,
+    );
+  }
+  assert.equal(
+    loadAuthConfig({
+      SESSION_SECRET: secret,
+      PUBLIC_ORIGIN: 'https://example.test',
+      NODE_ENV: 'production',
+    }).secureCookie,
+    true,
+  );
+  assert.equal(
+    loadAuthConfig({
+      SESSION_SECRET: secret,
+      PUBLIC_ORIGIN: 'http://127.0.0.1:3000',
+    }).secureCookie,
+    false,
+  );
+});
 
 test('database URL is required for database entrypoints and errors redact values', () => {
   for (const value of [

@@ -1,6 +1,6 @@
 # Lumora — PostgreSQL Data Model
 
-> **Status:** Logical schema derived from PRD §9 and invariants in §§5, 8–9. The domain model remains unmigrated. Issue #16 implements only the connection/migration foundation; [issue #18 contract decisions](decisions/0018-mvp-contracts.md) select scalar encoding, session/refund/snapshot support and allocation/locking conventions. Owning domain issues add reviewed physical tables and constraints. No commercial policy is approved by this schema.
+> **Status:** Logical schema derived from PRD §9 and invariants in §§5, 8–9. Issue #16 implements the connection/migration foundation; #19 implements User/Admin-session/quota/auth-audit tables. Other domain tables remain unmigrated. [Issue #18 contract decisions](decisions/0018-mvp-contracts.md) select scalar encoding, session/refund/snapshot support and allocation/locking conventions. Owning domain issues add reviewed physical tables and constraints. No commercial policy is approved by this schema.
 
 ## 1. Storage conventions
 
@@ -143,6 +143,14 @@ The integration harness requires an explicit test-admin URI, creates unique `lum
 Actual money stays BIGINT; business JSON uses canonical integer strings. The pg parser's raw UTC timestamp text is normalized explicitly to ISO-8601 with preserved fractional precision at the API boundary. Never store a derived outstanding balance as the immutable snapshot or collapse verified refunds/deposit movements into a reservation status. Unknown owner scheduling/expiry/transition policy remains blocked as listed in decision §7 and #12.
 
 ## 9. Test-to-schema traceability
+
+### Implemented auth persistence (issue #19)
+
+Migration `202611040002_admin_auth.sql` adds `lumora.users`, `admin_sessions`, `login_rate_limits` and `activity_logs`. Users have normalized unique email, Argon2id password hash, constrained ADMIN/OWNER role and active flag. Sessions store only a unique SHA-256 digest of the 32-random-byte cookie, an independent CSRF token, user FK, absolute eight-hour expiry and revocation. Active user/role and expiry are checked on every authenticated request; the CSRF token is never an independent authentication credential.
+
+The repository serializes successful session creation/rotation with a user row lock, rechecks active/password state after hashing, revokes the prior browser token and inserts the audit in one transaction. Logout revocation/audit is also transactional. First-owner bootstrap uses a transaction advisory lock and refuses a nonempty user store, so concurrent invocations cannot initialize two owners. It has no credential overwrite path.
+
+Login-quota counters use atomic upserts and one statement timestamp per fixed 15-minute window. Keys are HMAC digests of normalized account/socket-source identity; counts saturate at limit+1 and a blocked IP cannot create more account buckets. There is no per-process bypass. Audits store actor/time/action/target only for auth events; no password, email/IP, session cookie or CSRF values are recorded. Cleanup/retention remains a separate explicit launch decision. No booking-session or other domain table is added here. Down migration refuses nonempty auth state or later-domain tables, and never uses CASCADE.
 
 - AC-01–04 → inventory units, maintenance blocks, reservation units, transactional locks.
 - AC-05–08 → payment attempts, event dedup, idempotency, verified refund records, audit.

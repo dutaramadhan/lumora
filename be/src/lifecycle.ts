@@ -1,4 +1,5 @@
 import { createServer } from 'node:http';
+import type { Router } from 'express';
 import { createApp } from './app.js';
 import type { ServerConfig } from './config/environment.js';
 import { createHealthService } from './modules/health/health.service.js';
@@ -7,9 +8,10 @@ export async function startServer(
   config: ServerConfig,
   closeResources: () => Promise<void> = async () => {},
   checkDependency: () => Promise<boolean> = async () => true,
+  adminRouter?: Router,
 ) {
   const health = createHealthService(checkDependency);
-  const server = createServer(createApp(health));
+  const server = createServer(createApp(health, adminRouter));
   // Bound incomplete requests even before application-level input validation exists.
   server.requestTimeout = 30000;
   server.headersTimeout = 10000;

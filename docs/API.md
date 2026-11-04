@@ -1,6 +1,6 @@
 # Lumora — REST API Contract (MVP)
 
-> **Status:** Interface specification derived from PRD §§5–9. Issue #18 selects the common technical contracts in [MVP contract decisions](decisions/0018-mvp-contracts.md). Minimum routes are PRD requirements; common envelopes, scalar encoding, sessions, pagination and the §7 Admin command paths are the implementation baseline. Endpoint-specific examples remain illustrative and need validation in their owning issues. Only the foundation health/404 behavior is implemented; no business endpoint or unapproved commercial policy is implied.
+> **Status:** Interface specification derived from PRD §§5–9. Issue #18 selects the common technical contracts in [MVP contract decisions](decisions/0018-mvp-contracts.md). Minimum routes are PRD requirements; common envelopes, scalar encoding, sessions, pagination and the §7 Admin command paths are the implementation baseline. Endpoint-specific examples remain illustrative and need validation in their owning issues. Foundation health/404 and the Admin authentication endpoints in §12 are implemented. Other domain endpoints and unapproved commercial policy are not implied.
 >
 > **Backend authority:** `be/` Express.js + TypeScript. **Frontend consumer:** `fe/` Next.js + TypeScript. **Business timezone:** `Asia/Jakarta`.
 
@@ -315,4 +315,18 @@ No endpoint in this document should be described as implemented until source cod
 
 Issue #16 extends this endpoint to PostgreSQL connectivity. Invalid/missing DB configuration or initial connection failure prevents startup; a later database failure returns 503 without disclosing details. This does not prove that domain migrations, provider integrations or business workflows are ready. During shutdown new connections are refused once the listener closes. The 503 response describes requests that can still reach the handler while it is not ready.
 
-Unimplemented routes currently return `404 {"error":{"code":"NOT_FOUND"}}`. This minimal foundation response is a compatibility exception; future business implementations adopt §3 and the #18 baseline. No PRD-mandated business endpoint is implemented yet.
+Unimplemented routes currently return `404 {"error":{"code":"NOT_FOUND"}}`. This minimal foundation response is a compatibility exception; future domain implementations adopt §3 and the #18 baseline. Rental/inventory/payment endpoints are not implemented yet; Admin authentication is documented in §12.
+
+## 12. Implemented Admin authentication (issue #19)
+
+All auth responses use the §3 business envelope and `Cache-Control: private, no-store`. Server-generated request IDs accompany responses; no raw password, cookie, CSRF token or submitted identifier is logged. Unexpected internal errors use `500 INTERNAL_ERROR` with generic text. Malformed/oversized (16 KiB) JSON or invalid login fields use `400 INVALID_REQUEST`; secrets/input are not echoed.
+
+| Endpoint | Input / authorization | Success data |
+|---|---|---|
+| `POST /api/admin/auth/login` | JSON only, `email` and `password` only; password 1–128 characters on login; exact configured Origin or Referer-origin fallback; no existing session required | `{user:{id,role},csrf_token}` and new opaque `lumora_admin` cookie |
+| `GET /api/admin/me` | Unexpired/unrevoked session belonging to an active user | `{user:{id,role},csrf_token}`; role reloaded from PostgreSQL |
+| `POST /api/admin/auth/logout` | Active session, matching `X-CSRF-Token`, exact Origin/Referer | `{logged_out:true}` and cleared cookie; session revoked atomically with audit |
+
+Wrong password, inactive account and unknown account share the same `401 AUTHENTICATION_REQUIRED` response. Login quotas use atomic DB counters: 20 attempts per socket-source IP and 5 per normalized email in 15 minutes, counting both successful and failed valid attempts. Exceeded quotas return `429 RATE_LIMITED`, `Retry-After: 900`, and no new cookie. HMAC keys hide raw identities. Forged proxy headers do not change the quota source.
+
+Origin/token failures return `403 CSRF_INVALID`; a missing/forged/duplicate/expired/revoked session returns `401 AUTHENTICATION_REQUIRED`. `requireRoles('OWNER')` denies Admin with `403 ACCESS_DENIED` and never relies on a body/client role. Protected unsafe methods are guarded before future Admin modules. No permissive cross-origin credential CORS is added. The current health/unknown-route exception is unchanged; user management, booking sessions and operational APIs are not implemented here.

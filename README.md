@@ -60,7 +60,7 @@ If documents disagree, the PRD controls business requirements; record a conflict
 
 ## Local development tooling
 
-The npm workspace, Express TypeScript backend, Next.js App Router frontend and PostgreSQL migration harness are initialized. The frontend has customer/admin route shells only. Domain tables/seeds, authentication and business workflows are not implemented yet.
+The npm workspace, Express TypeScript backend, Next.js App Router frontend and PostgreSQL migration harness are initialized. Backend Admin/Owner login, session middleware and first-owner bootstrap are implemented. The frontend still has placeholder shells; user management, login UI, catalog/seeds and rental workflows remain separate issues.
 
 ### Prerequisites
 
@@ -103,7 +103,8 @@ Copy `.env.example` to a gitignored root `.env` for the backend. Backend dev/sta
 | Backend  | `HOST`                            | Bind host, defaults to `127.0.0.1`; use `0.0.0.0` explicitly in containers |
 | Backend  | `NODE_ENV`                        | `development` (default), `test` or `production`                            |
 | Backend  | `SHUTDOWN_TIMEOUT_MS`             | Graceful shutdown deadline, defaults to `10000`; range 1–60000             |
-| Backend  | `SESSION_SECRET`                  | Secure Admin session signing/encryption configuration                      |
+| Backend  | `SESSION_SECRET`                  | Backend HMAC secret for privacy-safe database login-throttle keys          |
+| Backend  | `PUBLIC_ORIGIN`                   | Exact external browser origin for login/CSRF checks; HTTPS in production   |
 | Backend  | `MIDTRANS_SERVER_KEY`             | Sandbox or production server secret (backend only)                         |
 | Backend  | `MIDTRANS_ENVIRONMENT`            | Sandbox vs production                                                      |
 | Backend  | `BUSINESS_TIMEZONE`               | Defaults to `Asia/Jakarta`                                                 |
@@ -120,7 +121,7 @@ Copy-Item .env.example .env
 npm run dev --workspace be
 ```
 
-On other shells, use the equivalent file-copy command. Configure `DATABASE_URL` and migrate the dedicated application database before starting (see below). `PORT` is required (integer 1–65535); the template supplies `3001`. Invalid config stops startup with a nonzero exit and field names only, never configuration values. `BUSINESS_TIMEZONE` must be `Asia/Jakarta`. An unreachable database prevents the listener from starting. Unused session/Midtrans credentials are not required yet.
+On other shells, use the equivalent file-copy command. Configure `DATABASE_URL`, `PUBLIC_ORIGIN` and `SESSION_SECRET`, then migrate the dedicated application database before starting (see below). `PORT` is required (integer 1–65535); the template supplies `3001`. Invalid config stops startup with a nonzero exit and field names only, never configuration values. `BUSINESS_TIMEZONE` must be `Asia/Jakarta`. An unreachable database or missing auth schema prevents the listener from starting. Unused Midtrans credentials are not required yet.
 
 | Command                            | Behavior                                                                     |
 | ---------------------------------- | ---------------------------------------------------------------------------- |
@@ -132,6 +133,41 @@ On other shells, use the equivalent file-copy command. Configure `DATABASE_URL` 
 | `npm run smoke --workspace be`     | Build and exercise the compiled entrypoint, including invalid-config startup |
 
 With the template port, `GET http://127.0.0.1:3001/api/health` returns `200 {"status":"ready"}` only while the listener and a live PostgreSQL query are ready. It reports `503 {"status":"not_ready"}` on DB failure or while stopping. This checks database connectivity, not schema completion, providers or bookability. All unimplemented routes return JSON 404. SIGINT/SIGTERM stop readiness, close the listener, drain requests and close the connection pool; a deadline bounds stuck connections/cleanup. Native signal delivery differs on Windows; lifecycle cleanup is exercised directly in portable tests. Backend smoke now requires the isolated test admin URL described below.
+
+### Backend Admin/Owner authentication
+
+Run `npm run db:migrate --workspace be` before starting the updated backend. Startup now also requires `PUBLIC_ORIGIN` and a random backend-only `SESSION_SECRET` of at least 32 bytes. The template's origin is only the local frontend origin; set the approved external HTTPS origin for production (`NODE_ENV=production`). Do not use an arbitrary forwarded Host header as the origin. Configure a locally generated random secret in `.env` or your secret manager; never use the test fixtures as credentials.
+
+The initial Owner is created explicitly, never seeded with a default password:
+
+1. Migrate a dedicated application database.
+2. Set `BOOTSTRAP_OWNER_EMAIL` for this invocation only.
+3. Pipe a password from a secure prompt/secret manager to `npm run auth:bootstrap-owner --workspace be` through stdin. Do not supply passwords in argv, environment variables or checked-in files. Direct TTY input is refused rather than echoed. Passwords must be 15–128 characters and contain no newline; no trimming/truncation is applied except one final stdin line ending.
+
+PowerShell example (the secret value is never part of command history):
+
+```powershell
+$env:BOOTSTRAP_OWNER_EMAIL = Read-Host 'Owner email'
+$ownerPassword = Read-Host 'Owner password' -AsSecureString
+$ownerPasswordPointer = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($ownerPassword)
+try {
+  [Runtime.InteropServices.Marshal]::PtrToStringBSTR($ownerPasswordPointer) | npm run auth:bootstrap-owner --workspace be
+} finally {
+  [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($ownerPasswordPointer)
+  $ownerPassword.Dispose()
+  Remove-Item Env:\BOOTSTRAP_OWNER_EMAIL
+}
+```
+
+The CLI succeeds only on an empty user store and records `OWNER_BOOTSTRAPPED` atomically. Concurrent/repeated bootstrap cannot create a second initial Owner or reset credentials. User management and any recovery workflow remain in #20; this CLI has no force/overwrite mode. Argon2id stores a salted password hash (19 MiB, two iterations, one lane); password values are not persisted or logged.
+
+Implemented endpoints: `POST /api/admin/auth/login`, `GET /api/admin/me`, and `POST /api/admin/auth/logout`. Login accepts only JSON `{email,password}`, checks exact Origin (Referer-origin fallback), normalizes email, returns a generic failure for unknown/inactive/wrong-password users, and rotates an existing browser session on success. Database-backed quotas count valid login attempts (success and failure): 20 per socket-source IP and 5 per normalized account per 15-minute fixed window. Quota keys are HMAC digests, not raw email/IP; quotas work across instances. Forwarded IP headers are intentionally not trusted. A deployment proxy aggregates source-IP quota until an explicitly trusted-proxy design is configured in #67; never enable blanket proxy trust to bypass this protection.
+
+The `lumora_admin` cookie is host-only, Path=/, HttpOnly, SameSite=Lax, Secure in production and limited to eight hours. Only its SHA-256 digest is stored in PostgreSQL. `/me` returns minimal identity/role and `csrf_token` under the selected business envelope with private no-store caching. Unsafe authenticated requests require `X-CSRF-Token` plus the exact configured Origin/Referer. Logout revokes the stored session and clears the cookie. Each request reloads active user/role and DB expiry, so deactivation/role changes apply without trusting stale client claims. `SESSION_SECRET` protects throttle keys; rotating it does not itself revoke opaque session rows.
+
+`authenticateAdmin`, `protectAdminMutation` and `requireRoles` are reusable backend guards. The admin router runs authentication/CSRF before passing to future Admin modules; owner-only handlers must explicitly require OWNER. No settings/users/finance endpoint is implemented by this issue. Auth bootstrap/login/logout changes have actor/time/target audit records; failed logins have a generic actor-free event. Passwords, raw session IDs, CSRF tokens, email and IP are absent from these audits. Retention/cleanup operations remain an explicit production-readiness decision, not an assumed deletion policy. The auth migration refuses rollback when auth or later-domain data exists; use forward repairs.
+
+Local backend startup without auth migrations/config fails safely. The UI shell at `/admin` remains a placeholder until #21, and the same-origin API proxy is still an integration/deployment concern; backend auth does not make the placeholder an authenticated dashboard.
 
 ### Frontend commands
 

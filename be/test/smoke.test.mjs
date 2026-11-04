@@ -5,6 +5,7 @@ import { createServer } from 'node:net';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 import { createTestDatabase } from './database-harness.js';
+import { migrate } from '../scripts/migration-runner.js';
 
 const cwd = fileURLToPath(new URL('../', import.meta.url));
 
@@ -31,6 +32,8 @@ test('compiled entry fails closed when PostgreSQL is unreachable', () => {
     env: {
       ...process.env,
       PORT: '3001',
+      PUBLIC_ORIGIN: 'http://127.0.0.1:3000',
+      SESSION_SECRET: 'test-only-session-secret-at-least-32-bytes',
       DATABASE_URL:
         'postgresql://smoke-secret:private-password@127.0.0.1:1/missing',
     },
@@ -52,6 +55,7 @@ test(
   async (context) => {
     const isolated = await createTestDatabase();
     context.after(() => isolated.drop());
+    await migrate(isolated.url);
     const probe = createServer();
     probe.listen(0, '127.0.0.1');
     await once(probe, 'listening');
@@ -69,6 +73,8 @@ test(
         HOST: '127.0.0.1',
         NODE_ENV: 'test',
         DATABASE_URL: isolated.url,
+        PUBLIC_ORIGIN: 'http://127.0.0.1:3000',
+        SESSION_SECRET: 'test-only-session-secret-at-least-32-bytes',
       },
       stdio: ['ignore', 'pipe', 'pipe'],
     });

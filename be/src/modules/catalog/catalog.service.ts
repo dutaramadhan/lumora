@@ -2,6 +2,10 @@ import type { Pool } from 'pg';
 import { AuthError, type AdminSession } from '../auth/auth.types.js';
 import { createCatalogRepository } from './catalog.repository.js';
 import type { ProductContent } from './catalog.types.js';
+import {
+  configurationReadiness,
+  type BusinessConfigService,
+} from './business-config.service.js';
 
 function body(value: unknown, allowed: string[]) {
   if (
@@ -56,21 +60,49 @@ function contentDto(content: ProductContent): ProductContent {
       })) ?? null,
   };
 }
-export async function createCatalogService(pool: Pool) {
+export async function createCatalogService(
+  pool: Pool,
+  configuration?: BusinessConfigService,
+) {
   const repository = createCatalogRepository(pool);
   await repository.checkSchema();
   return {
     async publicProduct(slug: string) {
       const row = await repository.publicProduct(slug);
       if (!row) throw new AuthError(404, 'NOT_FOUND');
+      const current = configuration
+        ? await configuration.publicPolicy(slug)
+        : null;
       return {
         slug: row.slug,
         ...contentDto(row.content),
         content_revision: row.revision_id,
         photos: await repository.publicPhotos(),
-        published_rental_policy: null,
-        deposit_policy: null,
-        service_regions: [],
+        published_rental_policy: current
+          ? {
+              version: current.id,
+              basis: 'PER_UNIT_EXACT_DURATION',
+              min_days: current.min_days,
+              max_days: current.max_days,
+              dp_percent: current.dp_percent,
+              rates: current.rates,
+              terms: current.terms.rental,
+            }
+          : null,
+        deposit_policy: current
+          ? {
+              version: current.id,
+              per_unit: current.deposit_per_unit,
+              terms: current.terms.deposit,
+            }
+          : null,
+        service_regions: current?.regions ?? [],
+        ...(configuration
+          ? {
+              terms: current ? { version: current.id, ...current.terms } : null,
+              configuration_readiness: configurationReadiness(current),
+            }
+          : {}),
         is_bookable: false,
       };
     },

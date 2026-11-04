@@ -86,7 +86,7 @@ One root `package-lock.json` covers both workspaces. Use `npm ci` for clean inst
 | `npm test`             | Runs Node's built-in tooling tests, then workspace test scripts when present               |
 | `npm run check`        | Runs lint, format check, typecheck and tests in sequence; stops on failure                 |
 
-Root tests prove the linter, strict compiler and formatter reject invalid fixtures and accept valid ones. Both workspaces run real strict typechecks and tests: backend configuration/HTTP/lifecycle tests and frontend API transport tests. Frontend typecheck first generates Next route types, including on a clean checkout. Node's built-in test runner covers current tests; a component/browser harness can be added with interactive UI features. Database-backed integration testing is owned by #16, and CI by #17.
+Root tests prove the linter, strict compiler and formatter reject invalid fixtures and accept valid ones. Both workspaces run real strict typechecks and tests: backend configuration/HTTP/lifecycle tests and frontend API transport tests. Frontend typecheck first generates Next route types, including on a clean checkout. Node's built-in test runner covers current tests; a component/browser harness can be added with interactive UI features. Real PostgreSQL tests run separately and are included in CI (see below).
 
 `tsconfig.base.json` enables strict types, unchecked-index protection and exact optional properties. Application configs must extend it, choosing framework-appropriate module/JSX settings. Root `tsconfig.json` checks the JavaScript tooling with `checkJs`. ESLint provides the recommended TypeScript rules; framework-specific rules are added with the relevant application. Supplied source docs are excluded from bulk formatting to preserve their original layout; planning output and generated files are also ignored.
 
@@ -165,11 +165,27 @@ npm run test:db --workspace be
 npm run smoke --workspace be
 ```
 
-Missing test admin configuration fails explicitly, without silently skipping. Tests use independent PostgreSQL connections and cover migration idempotency/replay, atomic failure recovery, precision round trips, transaction rollback, real DB outage/readiness and pool cleanup. The smoke command builds and exercises the compiled entrypoint against a fresh isolated database. CI wiring is #17; inventory concurrency proof remains #37.
+Missing test admin configuration fails explicitly, without silently skipping. Tests use independent PostgreSQL connections and cover migration idempotency/replay, atomic failure recovery, precision round trips, transaction rollback, real DB outage/readiness and pool cleanup. The smoke command builds and exercises the compiled entrypoint against a fresh isolated database. Both commands run in the CI database job; inventory concurrency proof remains #37.
 
 - Product/unit seeds are owned by #23: **one product** and **two unit codes** (`ROTARY-001`, `ROTARY-002`).
 - Do **not** treat PRD example prices (`Rp850.000`, `Rp200.000` deposit, etc.) as approved commercial values.
 - Do **not** publish fabricated physical dimensions/photos or accept live payments before business values/policies are approved.
+
+## Continuous integration and review
+
+`.github/workflows/ci.yml` runs on every pull request, push to `main`, and manual dispatch. Three independent Ubuntu jobs each install the pinned Node/npm toolchain and run a clean `npm ci` against the root lockfile:
+
+| Check                                      | Commands and coverage                                                                                                                                                                        |
+| ------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Quality checks`                           | `npm run check`: ESLint (including Next rules), Prettier, strict root/FE/BE typechecks, tooling tests and both workspace unit/HTTP suites                                                    |
+| `Frontend build and smoke`                 | `npm run smoke --workspace fe`: production Next build plus real production and development HTTP startup tests                                                                                |
+| `PostgreSQL integration and backend smoke` | `npm run test:db --workspace be`, then `npm run smoke --workspace be`: isolated real DB migration/recovery/precision/readiness tests, backend production build and compiled-entrypoint smoke |
+
+The database job provisions disposable PostgreSQL 17.9, waits for its health check and supplies a test-only admin URI. Its passwordless trust authentication is restricted to the ephemeral runner's loopback service port; this is not a deployment/production configuration. The harness creates/drops uniquely named test databases and the runner removes the service at job completion. No real DATABASE_URL, Midtrans key, session secret or repository credential is needed by tests. Never add production secrets to PR workflows or enable shell tracing/environment dumps; existing config/CLI tests assert sensitive values are not logged.
+
+Actions are pinned to verified commit SHAs. The token has only `contents: read`, checkout does not persist credentials, and the workflow uses `pull_request` (not `pull_request_target`). Only npm's download cache is reused; node_modules and build output are not restored. New runs cancel older runs for the same ref, and each job has a 15-minute limit. Failed commands/test assertions fail their job; no continue-on-error or skip-on-missing-DB behavior is used. No deployment, publishing or production mutation is performed.
+
+Before merging, obtain PR review and verify all three named checks are green for the current commit. The workflow does not itself enforce branch protection or merge review: repository rules must require these checks/review if enforcement is desired. This issue does not change repository rules or enable auto-merge. A green CI result validates current implemented checks; it does not imply the unimplemented PRD AC-01–AC-10 are complete. Local reproduction uses the commands listed above, with a dedicated test-admin URI for the database commands.
 
 ## Public pages (planned)
 

@@ -149,7 +149,13 @@ Payments and deposits are separate ledgers/models. Derive paid rental receipts *
 - Reverse proxy sends `/api/*` to `be/` and app traffic to `fe/` on one origin.
 - Health check, structured JSON logs with booking/order correlation, provider timeouts, rate limits, task failure alerts and audit search.
 - Production secrets via environment/secret manager, not Git. Backup database routinely and **test restore before go-live**.
-- Image storage provider, ORM/query builder, container host, queue/job scheduler and CI specifics should be selected in foundation issues rather than mistaken for PRD decisions.
+- Image storage, container host and job scheduler remain scoped implementation choices. The implemented database foundation uses `pg`/SQL migrations (no ORM), while CI is defined below; these technical selections do not change product rules.
+
+### 10.1 Implemented CI (issue #17)
+
+GitHub Actions runs `.github/workflows/ci.yml` on PRs, main pushes and manual dispatch. Separate Ubuntu jobs perform clean pinned-toolchain installs for quality checks, frontend build/dev-production smoke, and PostgreSQL integration/backend build-smoke. PostgreSQL 17.9 is a healthy-waited, disposable loopback service; tests use only a synthetic test-admin URI and their existing unique-database harness. No application/production secrets or deployment authority are supplied.
+
+Action dependencies are pinned by commit SHA, token permissions are contents-read only, checkout credentials are not persisted, job deadlines are bounded and superseded runs are cancelled. The workflow does not use privileged pull_request_target execution, suppress failed tests, deploy, or mutate branch protections. README lists the stable check names and mandatory pre-merge review/green-check practice. Actual required-check/review enforcement remains a repository-rule configuration, not something this workflow claims to configure. CI coverage grows with future implemented domain tests rather than claiming the full MVP is already verified.
 
 ## 11. Decisions / risks to resolve
 

@@ -58,7 +58,7 @@ If documents disagree, the PRD controls business requirements; record a conflict
 
 ## Local development tooling
 
-The root npm workspace and Express TypeScript backend are initialized. `fe/` still contains a private package manifest only; Next.js initialization remains in #15. Database migrations/seeds and business APIs are not implemented yet.
+The npm workspace, Express TypeScript backend and Next.js App Router frontend are initialized. The frontend has customer/admin route shells only. Database migrations/seeds, authentication and business workflows are not implemented yet.
 
 ### Prerequisites
 
@@ -86,13 +86,13 @@ One root `package-lock.json` covers both workspaces. Use `npm ci` for clean inst
 | `npm test`             | Runs Node's built-in tooling tests, then workspace test scripts when present               |
 | `npm run check`        | Runs lint, format check, typecheck and tests in sequence; stops on failure                 |
 
-Root tests prove the linter, strict compiler and formatter reject invalid fixtures and accept valid ones. The backend workspace also runs its real strict typecheck and configuration/HTTP/lifecycle tests. The frontend has no scripts yet; `--if-present` permits only that explicit foundation state, and #15 must add actual frontend checks. Node's built-in test runner covers tooling/backend tests; frontend initialization may select a compatible component harness. Database-backed integration testing is owned by #16, and CI by #17.
+Root tests prove the linter, strict compiler and formatter reject invalid fixtures and accept valid ones. Both workspaces run real strict typechecks and tests: backend configuration/HTTP/lifecycle tests and frontend API transport tests. Frontend typecheck first generates Next route types, including on a clean checkout. Node's built-in test runner covers current tests; a component/browser harness can be added with interactive UI features. Database-backed integration testing is owned by #16, and CI by #17.
 
 `tsconfig.base.json` enables strict types, unchecked-index protection and exact optional properties. Application configs must extend it, choosing framework-appropriate module/JSX settings. Root `tsconfig.json` checks the JavaScript tooling with `checkJs`. ESLint provides the recommended TypeScript rules; framework-specific rules are added with the relevant application. Supplied source docs are excluded from bulk formatting to preserve their original layout; planning output and generated files are also ignored.
 
 ### Environment configuration
 
-Copy `.env.example` to a gitignored root `.env`. Backend dev/start load it using Node's native env-file support without overriding exported process variables. The template contains empty secrets and sandbox-only integration defaults; credentials must remain backend-only. Frontend environment loading remains in #15. Current template names:
+Copy `.env.example` to a gitignored root `.env` for the backend. Backend dev/start load it using Node's native env-file support without overriding exported process variables. The template contains empty secrets and sandbox-only integration defaults; credentials must remain backend-only. Next loads only its own standard `fe/.env*` files and process environment; never copy the backend `.env` there. The frontend shell needs no environment values. Current template names:
 
 | Scope    | Suggested variable                | Purpose                                                                    |
 | -------- | --------------------------------- | -------------------------------------------------------------------------- |
@@ -130,6 +130,25 @@ On other shells, use the equivalent file-copy command. `PORT` is required (integ
 | `npm run smoke --workspace be`     | Build and exercise the compiled entrypoint, including invalid-config startup |
 
 With the template port, `GET http://127.0.0.1:3001/api/health` returns `200 {"status":"ready"}` while the listener is ready; before readiness/during shutdown the handler reports `503 {"status":"not_ready"}`. Readiness currently covers only this foundation process, not PostgreSQL/provider availability or booking readiness. All unimplemented routes return JSON 404. SIGINT/SIGTERM trigger idempotent shutdown: stop readiness, close the listener, drain requests and run registered resource cleanup. The deadline bounds stalled connections/cleanup and failure exits nonzero. Native signal delivery differs on Windows; lifecycle cleanup is exercised directly in portable tests, while the compiled smoke test verifies actual startup/HTTP behavior.
+
+### Frontend commands
+
+| Command                            | Behavior                                                                              |
+| ---------------------------------- | ------------------------------------------------------------------------------------- |
+| `npm run dev --workspace fe`       | Start Next development at `http://127.0.0.1:3000`                                     |
+| `npm run build --workspace fe`     | Compile and prerender the customer/admin shells into gitignored `fe/.next/`           |
+| `npm run start --workspace fe`     | Serve the production build at `http://127.0.0.1:3000`; build first                    |
+| `npm run typecheck --workspace fe` | Generate Next route types and run strict TypeScript checks                            |
+| `npm test --workspace fe`          | Verify the API transport's decoding, failure and namespace boundaries                 |
+| `npm run smoke --workspace fe`     | Build, then verify `/` and `/admin` through actual production and development servers |
+
+Pass `-- --port 3002` to frontend dev/start to change the port. Both bind to loopback by default; a deployment may explicitly override `--hostname`. Next 16 does not run ESLint as part of `next build`, so run `npm run check` separately. Next/React and matching ESLint/types are pinned; no remote fonts or product images are required for the foundation build.
+
+The two placeholder pages share an accessible presentation shell with Indonesian language, semantic landmarks, a skip link and fluid spacing. They contain no private data, login, prices, availability or booking actions, and stay `noindex` until real approved content is implemented. `/admin` is a public placeholder, not an authenticated dashboard; #19/#21 implement secure access and the admin experience. Customer content is in #27; design primitives are in #22.
+
+`fe/src/lib/api/client.ts` is a browser GET transport restricted to same-origin `/api/*`, with no-store fetches, same-origin credentials, redirect rejection and explicit response decoders. It does not assume proposed business envelopes or calculate prices/availability/payment status. Mutation/CSRF handling belongs with the relevant authenticated workflows. The shells do not call business APIs yet. No Next route handler, Server Action or API rewrite is added: a shared-origin reverse proxy must route `/api/*` to Express when integration is configured (#67). Running the two dev servers alone does not provide that proxy; backend health is available directly on port 3001.
+
+Next generates `fe/next-env.d.ts` and route types; these are ignored and regenerated by typecheck/dev/build. Detailed responsive/accessibility browser QA remains in #66; current smoke tests verify real HTTP rendering, not visual pixel accuracy. To disable Next's optional anonymous telemetry during local commands, set `NEXT_TELEMETRY_DISABLED=1` in your shell.
 
 ### Database and seeds
 

@@ -72,6 +72,14 @@ Folders are **targets**, not evidence that application code already exists. `be/
 - `lifecycle.ts` returns an idempotent shutdown function: mark not ready, stop accepting connections, drain HTTP and await resource cleanup. A configurable deadline forces lingering HTTP connections closed and rejects failed/stalled shutdown; the entrypoint exits nonzero on failure. SIGINT/SIGTERM invoke this path following [Express shutdown guidance](https://expressjs.com/en/advanced/healthcheck-graceful-shutdown/).
 - Only the health domain is implemented. `src/modules/README.md` defines where future domain controllers/services/repositories belong; no business endpoints, auth, allocation, payments or migrations are scaffolded as working features.
 
+### 3.3 Implemented frontend foundation (issue #15)
+
+- `fe/` uses pinned Next.js 16 App Router/React 19 and extends the shared strict TypeScript base with browser libraries, bundler resolution and generated route types. `next typegen` runs before typecheck so a fresh checkout does not depend on cached `.next` files.
+- `/` and `/admin` are minimal non-indexable placeholders sharing `components/page-shell.tsx`. No authenticated dashboard, customer booking flow, final product content or complete design system is implied. Next's static rendering is presentation only; no Route Handler or Server Action owns business behavior.
+- `lib/api/client.ts` is a browser same-origin `/api/*` GET transport with an explicit caller-supplied response decoder. It disables caching and redirects, preserves browser same-origin credential handling and exposes HTTP failure status without leaking response bodies. Mutations/CSRF and concrete business DTOs remain in their scoped issues.
+- No business request is made by the placeholder pages. No API rewrite is installed. The public-origin reverse proxy continues to own `/api/*` routing to Express; two separately running dev servers do not implement that proxy by themselves. Backend secrets remain outside frontend env files and `NEXT_PUBLIC_*` bundles.
+- Customer/admin shell HTTP smoke tests run against both actual Next production and development servers; API-client tests cover invalid response and failure paths. Interactive UI/browser accessibility coverage will grow with #22/#27 and release QA. Monorepo tracing and Turbopack use the same normalized workspace root.
+
 ## 4. Responsibility boundaries
 
 | FE (presentation) | BE (business authority) |

@@ -1,3 +1,8 @@
+import {
+  AdminApiError as UserApiError,
+  createAdminTransport,
+  createAdminAuthClient,
+} from './admin';
 export interface ManagedUser {
   id: string;
   email: string;
@@ -12,14 +17,7 @@ export interface UserInput {
   is_active?: boolean;
   version?: number;
 }
-export class UserApiError extends Error {
-  constructor(
-    readonly status: number,
-    readonly code: string,
-  ) {
-    super('Permintaan akses pengguna gagal.');
-  }
-}
+export { AdminApiError as UserApiError } from './admin';
 function object(value: unknown): Record<string, unknown> {
   if (!value || typeof value !== 'object' || Array.isArray(value))
     throw new TypeError('Unexpected API response');
@@ -45,57 +43,21 @@ function decodeUser(value: unknown): ManagedUser {
   };
 }
 export function createUserClient(fetcher: typeof fetch = fetch) {
-  async function request(
+  const transport = createAdminTransport(fetcher);
+  function request(
     path: string,
     signal?: AbortSignal,
     mutation?: { method: 'POST' | 'PATCH'; csrf: string; body: UserInput },
   ) {
-    const response = await fetcher(`/api/admin/${path}`, {
-      method: mutation?.method ?? 'GET',
-      credentials: 'same-origin',
-      redirect: 'error',
-      cache: 'no-store',
-      headers: {
-        Accept: 'application/json',
-        ...(mutation
-          ? {
-              'Content-Type': 'application/json',
-              'X-CSRF-Token': mutation.csrf,
-            }
-          : {}),
-      },
+    return transport(`/api/admin/${path}`, {
       ...(signal ? { signal } : {}),
-      ...(mutation ? { body: JSON.stringify(mutation.body) } : {}),
+      ...(mutation
+        ? { method: mutation.method, csrf: mutation.csrf, body: mutation.body }
+        : {}),
     });
-    if (!response.ok) {
-      let code = 'REQUEST_FAILED';
-      try {
-        const error = object(object(await response.json()).error);
-        if (typeof error.code === 'string') code = error.code;
-      } catch {
-        /* Never display raw responses. */
-      }
-      throw new UserApiError(response.status, code);
-    }
-    return object(await response.json());
   }
   return {
-    async me(signal?: AbortSignal) {
-      const data = object((await request('me', signal)).data);
-      const user = object(data.user);
-      if (
-        typeof user.id !== 'string' ||
-        !['ADMIN', 'OWNER'].includes(String(user.role)) ||
-        typeof data.csrf_token !== 'string' ||
-        !/^[a-f0-9]{64}$/.test(data.csrf_token)
-      )
-        throw new TypeError('Unexpected session response');
-      return {
-        id: user.id,
-        role: user.role as ManagedUser['role'],
-        csrf: data.csrf_token,
-      };
-    },
+    me: createAdminAuthClient(fetcher).me,
     async list(page: number, signal?: AbortSignal) {
       if (!Number.isSafeInteger(page) || page < 1 || page > 1000000)
         throw new TypeError('Invalid page');

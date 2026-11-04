@@ -60,7 +60,7 @@ If documents disagree, the PRD controls business requirements; record a conflict
 
 ## Local development tooling
 
-The npm workspace, Express TypeScript backend, Next.js App Router frontend and PostgreSQL migration harness are initialized. Backend Admin/Owner authentication and Owner user-management APIs are implemented, with a focused `/admin/settings/users` screen. The public/admin shells remain placeholders; sign-in UI and the authenticated admin shell belong to #21, while catalog/seeds and rental workflows remain separate issues.
+The npm workspace, Express TypeScript backend, Next.js App Router frontend and PostgreSQL migration harness are initialized. Backend Admin/Owner authentication and Owner user-management APIs are implemented, with a focused `/admin/settings/users` screen. The admin shell/sign-in are implemented; operational pages still show unavailable states until their owning issues implement them. Public content, catalog/seeds and rental workflows remain separate issues.
 
 ### Prerequisites
 
@@ -171,7 +171,7 @@ The `lumora_admin` cookie is host-only, Path=/, HttpOnly, SameSite=Lax, Secure i
 
 ### Owner-managed access and recovery (#20)
 
-After migrating, an authenticated Owner can open `/admin/settings/users` to list, create, edit, deactivate/reactivate and reset passwords for Admin/Owner accounts. The focused page uses native accessible controls, Indonesian loading/error/permission states and paginated cards. It fetches `/api/admin/me` first, keeps CSRF only in component memory, and never puts user data or credentials in static HTML, local storage or URLs. Anonymous/Admin visitors see no management controls; Express independently denies their requests. The sign-in page and admin navigation are still #21. Until then, create a session using the existing login API through your same-origin development proxy; the standalone Next server does not proxy `/api`. Production also requires the documented same-origin TLS proxy (#67).
+After migrating, an authenticated Owner can open `/admin/settings/users` to list, create, edit, deactivate/reactivate and reset passwords for Admin/Owner accounts. The focused page uses native accessible controls, Indonesian loading/error/permission states and paginated cards. Its shared admin session provider verifies `/api/admin/me` first, keeps CSRF only in memory, and never puts user data or credentials in static HTML, local storage or URLs. Anonymous/Admin visitors see no management controls; Express independently denies their requests. Sign in at `/admin/login` or directly open the protected page. Local development can enable the loopback API rewrite below; production requires the same-origin TLS proxy (#67).
 
 Only ADMIN and OWNER are permitted; no permission-grant system or customer accounts are introduced. All successful edits revoke that user's sessions, even for an email/password edit or reactivation; editing yourself therefore requires signing in again. The server serializes access changes, rechecks the acting Owner's live session, and refuses removal/demotion of the last active Owner. Each edit requires the displayed `version`; a stale editor gets `409 USER_VERSION_CONFLICT` and must reload. Database unique email conflicts are `409 EMAIL_ALREADY_EXISTS`. Audits contain actor/target plus redacted role/active changes and email/password-change flags, never their secret/PII values. Password resets require private out-of-band delivery; there is no email/reset-link service.
 
@@ -179,11 +179,11 @@ Prefer recovery by another active Owner through this screen. If every Owner is l
 
 Recovery refuses missing confirmation, invalid/nonexistent IDs, Admin targets and weak passwords. It never creates/promotes accounts or changes email, but atomically sets the existing Owner active, replaces its password, increments its version, revokes all sessions and records `OWNER_RECOVERED_BY_OPERATOR` with a null application actor (the operator is identified in the restricted operations log). Run only from the trusted backend/operator environment with the intended `DATABASE_URL`; this command is not exposed over HTTP. Sign in with the recovered credentials, verify access/audit, and revoke temporary operator access. Actual backup/restore verification remains #67.
 
-Local backend startup without auth migrations/config fails safely. The UI shell at `/admin` remains a placeholder until #21, and the same-origin API proxy is still an integration/deployment concern; backend auth does not make the placeholder an authenticated dashboard.
+Local backend startup without auth migrations/config fails safely. The admin shell now verifies the backend session before private screens mount. Dashboard metrics and other operational sections remain unavailable until their owning issues implement them; the navigation shell does not claim those workflows are done.
 
 ### Frontend commands
 
-Shared accessible controls/dialogs/status presentation are documented in [UI_PRIMITIVES.md](docs/UI_PRIMITIVES.md), including proposed tokens, contrast and system-font hosting/rights. The user-access screen consumes them; sign-in/admin shell remains #21.
+Shared accessible controls/dialogs/status presentation are documented in [UI_PRIMITIVES.md](docs/UI_PRIMITIVES.md), including proposed tokens, contrast and system-font hosting/rights. The user-access and sign-in screens consume them.
 
 Frontend smoke now includes real browser interaction checks. After `npm ci`, install the matching test browser once:
 
@@ -205,9 +205,9 @@ Linux CI uses `playwright install --with-deps chromium`. Alternatively, Windows 
 
 Pass `-- --port 3002` to frontend dev/start to change the port. Both bind to loopback by default; a deployment may explicitly override `--hostname`. Next 16 does not run ESLint as part of `next build`, so run `npm run check` separately. Next/React and matching ESLint/types are pinned; no remote fonts or product images are required for the foundation build.
 
-The two placeholder pages share an accessible presentation shell with Indonesian language, semantic landmarks, a skip link and fluid spacing. They contain no private data, login, prices, availability or booking actions, and stay `noindex` until real approved content is implemented. `/admin` is a public placeholder, not an authenticated dashboard; #19/#21 implement secure access and the admin experience. Customer content is in #27; design primitives are in #22.
+Public `/` is still a non-indexed content placeholder. `/admin` now supplies an authenticated presentation shell with responsive navigation and sign-in; business sections remain explicit unavailable states. Session behavior, privacy boundaries and local setup are recorded in [ADMIN_SESSION.md](docs/ADMIN_SESSION.md).
 
-`fe/src/lib/api/client.ts` is a browser GET transport restricted to same-origin `/api/*`, with no-store fetches, same-origin credentials, redirect rejection and explicit response decoders. It does not assume proposed business envelopes or calculate prices/availability/payment status. Mutation/CSRF handling belongs with the relevant authenticated workflows. The shells do not call business APIs yet. No Next route handler, Server Action or API rewrite is added: a shared-origin reverse proxy must route `/api/*` to Express when integration is configured (#67). Running the two dev servers alone does not provide that proxy; backend health is available directly on port 3001.
+`fe/src/lib/api/client.ts` remains the public same-origin GET boundary. Admin workflows share `lib/api/admin.ts` for typed login/logout/me, bounded no-store requests, safe errors, CSRF and session invalidation; private values stay in memory. No Next business handlers/Server Actions are added. Enable the optional development proxy by placing `LUMORA_DEV_API_ORIGIN=http://127.0.0.1:3001` in `fe/.env.development.local`, with backend `PUBLIC_ORIGIN=http://127.0.0.1:3000`, then start both apps and open `http://127.0.0.1:3000/admin/login`. Only explicit HTTP loopback origins are accepted. Production ignores this setting and uses the deployment same-origin reverse proxy (#67). Without the dev setting or an external proxy, separate dev servers alone do not forward `/api`.
 
 Next generates `fe/next-env.d.ts` and route types; these are ignored and regenerated by typecheck/dev/build. Detailed responsive/accessibility browser QA remains in #66; current smoke tests verify real HTTP rendering, not visual pixel accuracy. To disable Next's optional anonymous telemetry during local commands, set `NEXT_TELEMETRY_DISABLED=1` in your shell.
 

@@ -109,19 +109,22 @@ export async function checkPrimitives(base) {
         const screen = page.getByRole('region', {
           name: 'Pengelolaan akses pengguna',
         });
-        await screen
+        await page
           .getByRole('status')
-          .filter({ hasText: 'Memeriksa akses' })
+          .filter({ hasText: 'Memeriksa sesi administrasi' })
           .waitFor();
         checks++;
         releaseSession();
         if (role !== 'OWNER') {
-          const alert = screen.getByRole('alert');
-          await alert.waitFor();
-          assert.match(
-            await alert.innerText(),
-            role === 'anonymous' ? /masuk kembali/ : /Hanya Owner/,
-          );
+          if (role === 'anonymous')
+            await page
+              .getByRole('heading', { name: 'Masuk administrasi', exact: true })
+              .waitFor();
+          else
+            await page
+              .getByRole('alert')
+              .filter({ hasText: 'hanya dapat diakses oleh Owner' })
+              .waitFor();
           assert.equal(
             await screen
               .getByRole('button', { name: 'Tambah pengguna', exact: true })
@@ -443,8 +446,8 @@ export async function checkPrimitives(base) {
         await edit.click();
         await dialog.waitFor();
         await confirm.click();
-        await screen
-          .getByRole('alert')
+        await page
+          .getByRole('status')
           .filter({ hasText: 'Sesi berakhir' })
           .waitFor();
         assert.equal(

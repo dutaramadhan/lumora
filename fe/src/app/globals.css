@@ -27,6 +27,9 @@
 * {
   box-sizing: border-box;
 }
+[data-admin-hidden='true'] [data-admin-private] {
+  visibility: hidden !important;
+}
 body {
   margin: 0;
 }

@@ -1,0 +1,33 @@
+import { notFound } from 'next/navigation';
+import { adminSection, adminSections } from '../../../../lib/admin-navigation';
+import { Feedback } from '../../../../components/ui/controls';
+type Props = { params: Promise<{ section: string[] }> };
+export function generateStaticParams() {
+  return adminSections
+    .filter(
+      (section) => !['/admin', '/admin/settings/users'].includes(section.href),
+    )
+    .map((section) => ({
+      section: section.href.slice('/admin/'.length).split('/'),
+    }));
+}
+export async function generateMetadata({ params }: Props) {
+  return {
+    title:
+      adminSection('/admin/' + (await params).section.join('/'))?.label ??
+      'Halaman tidak ditemukan',
+  };
+}
+export default async function AdminSectionPage({ params }: Props) {
+  const section = adminSection('/admin/' + (await params).section.join('/'));
+  if (!section) notFound();
+  return (
+    <>
+      <h1>{section.label}</h1>
+      <Feedback kind="empty">
+        Bagian {section.label.toLowerCase()} belum tersedia. Pilih bagian lain
+        melalui navigasi administrasi.
+      </Feedback>
+    </>
+  );
+}

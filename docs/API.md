@@ -329,4 +329,18 @@ All auth responses use the §3 business envelope and `Cache-Control: private, no
 
 Wrong password, inactive account and unknown account share the same `401 AUTHENTICATION_REQUIRED` response. Login quotas use atomic DB counters: 20 attempts per socket-source IP and 5 per normalized email in 15 minutes, counting both successful and failed valid attempts. Exceeded quotas return `429 RATE_LIMITED`, `Retry-After: 900`, and no new cookie. HMAC keys hide raw identities. Forged proxy headers do not change the quota source.
 
-Origin/token failures return `403 CSRF_INVALID`; a missing/forged/duplicate/expired/revoked session returns `401 AUTHENTICATION_REQUIRED`. `requireRoles('OWNER')` denies Admin with `403 ACCESS_DENIED` and never relies on a body/client role. Protected unsafe methods are guarded before future Admin modules. No permissive cross-origin credential CORS is added. The current health/unknown-route exception is unchanged; user management, booking sessions and operational APIs are not implemented here.
+Origin/token failures return `403 CSRF_INVALID`; a missing/forged/duplicate/expired/revoked session returns `401 AUTHENTICATION_REQUIRED`. `requireRoles('OWNER')` denies Admin with `403 ACCESS_DENIED` and never relies on a body/client role. Protected unsafe methods are guarded before future Admin modules. No permissive cross-origin credential CORS is added. The current health/unknown-route exception is unchanged; booking sessions and operational APIs are not implemented here. User management is specified below.
+
+### 12.1 Implemented Owner user management (#20)
+
+All routes below require a live OWNER session; POST/PATCH also require JSON, exact Origin/Referer and `X-CSRF-Token`. They return the common envelope and `Cache-Control: private, no-store`. The server rechecks actor authorization inside the serialized database transaction. Admin gets `403 ACCESS_DENIED`; anonymous/revoked/inactive sessions get 401.
+
+| Route | Request | Response data |
+|---|---|---|
+| `GET /api/admin/users` | `page=1`, `page_size=20` (1–100); page max 1,000,000; unknown/duplicate/invalid parameters rejected | `{items:[user]}` plus `meta.pagination:{page,page_size,total}`; `created_at DESC,id DESC` |
+| `POST /api/admin/users` | Exact `{email,role,password}`; role ADMIN/OWNER, normalized unique email, password 15–128 characters without CR/LF | HTTP 201 `{user}`; initially active |
+| `PATCH /api/admin/users/:id` | UUID; `version` required plus at least one of `email`, `role`, `is_active`, `password`; unknown fields rejected | `{user}` with incremented version; all target sessions revoked |
+
+`user` is exactly `{id,email,role,is_active,version}`; no password hash, cookie, CSRF or other session fields. Omit password on edits to retain it (empty/null password is invalid). Omitted fields retain their current values; `is_active` must be boolean. There is no delete, customer registration or arbitrary permissions API.
+
+409 codes: `EMAIL_ALREADY_EXISTS`, `USER_VERSION_CONFLICT` (reload before retry), `LAST_ACTIVE_OWNER` (cannot deactivate/demote the last active Owner, including simultaneous commands). Missing user returns `404 NOT_FOUND`; malformed inputs return `400 INVALID_REQUEST`. Edits invalidate sessions even if initiated by the target Owner; the UI must request sign-in again after self-edit. Password hashing precedes the short DB transaction; updates/session revocation/redacted audits commit together. Bootstrap and operator recovery are backend CLI only (README), never HTTP endpoints. The focused UI is `/admin/settings/users`; sign-in/admin shell remains #21.

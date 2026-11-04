@@ -70,6 +70,15 @@ for (const mode of ['start', 'dev']) {
         const admin = await fetch(`${base}/admin`);
         assert.equal(admin.status, 200, logs);
         assert.match(await admin.text(), /Akses administrasi belum tersedia/);
+        const users = await fetch(`${base}/admin/settings/users`);
+        assert.equal(users.status, 200, logs);
+        const usersHtml = await users.text();
+        assert.match(usersHtml, /Akses pengguna/);
+        assert.match(usersHtml, /Memeriksa akses/);
+        assert.doesNotMatch(
+          usersHtml,
+          /owner@example|password_hash|csrf_token/,
+        );
         assert.equal((await fetch(`${base}/api/health`)).status, 404);
       } finally {
         if (process.platform === 'win32') {

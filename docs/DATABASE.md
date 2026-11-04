@@ -144,6 +144,14 @@ Actual money stays BIGINT; business JSON uses canonical integer strings. The pg 
 
 ## 9. Test-to-schema traceability
 
+### Implemented user access (#20)
+
+Migration `202611040003_user_access.sql` adds positive integer `users.version` (existing users start at 1) and nullable bounded-object `activity_logs.access_change`. Only role/active states and email/password-change booleans are recorded there, never email/password/token values. Existing auth tables/data remain intact; populated-state down is refused. No seed credentials are added.
+
+Access writers use the existing first-owner advisory transaction lock `190019` before actor/target row locks. The actor's active OWNER session is rechecked after serialization, the target version must match, and the last active Owner cannot be deactivated/demoted. Successful edits increment version, revoke all target sessions and insert actor/target/redacted audit in one transaction; audit failure rolls back the write. Login locks the target user and rechecks its password/active state, so racing edits cannot restore old credentials. Existing sessions reload live state; revocation also prevents reuse after reactivation. Operator recovery uses the same lock, targets an existing OWNER only, reactivates/replaces its password and records an actor-free operator-recovery event. Repository-local direct SQL is an operator privilege, not an application authorization path.
+
+Database-backed tests cover duplicate normalized email, safe pagination/DTOs, role/CSRF denial, stale versions/actors, session invalidation, concurrent last-Owner protection, audit-failure rollback and the recovery CLI.
+
 ### Implemented auth persistence (issue #19)
 
 Migration `202611040002_admin_auth.sql` adds `lumora.users`, `admin_sessions`, `login_rate_limits` and `activity_logs`. Users have normalized unique email, Argon2id password hash, constrained ADMIN/OWNER role and active flag. Sessions store only a unique SHA-256 digest of the 32-random-byte cookie, an independent CSRF token, user FK, absolute eight-hour expiry and revocation. Active user/role and expiry are checked on every authenticated request; the CSRF token is never an independent authentication credential.

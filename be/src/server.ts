@@ -6,6 +6,11 @@ import { loadAuthConfig } from './modules/auth/auth.config.js';
 import { createAuthService } from './modules/auth/auth.service.js';
 import { createAdminRouter } from './modules/auth/auth.controller.js';
 import { createCatalogService } from './modules/catalog/catalog.service.js';
+import { createBusinessConfigService } from './modules/catalog/business-config.service.js';
+import {
+  createBusinessConfigRouter,
+  createPublicQuoteRouter,
+} from './modules/catalog/business-config.controller.js';
 import { createMediaService } from './modules/media/media.service.js';
 import {
   createAdminMediaRouter,
@@ -24,17 +29,21 @@ try {
   database = createDatabase(loadDatabaseUrl(process.env));
   if (!(await database.checkReady())) throw new Error('DATABASE_UNAVAILABLE');
   const auth = await createAuthService(database.pool, authConfig);
-  const catalog = await createCatalogService(database.pool);
+  const businessConfig = await createBusinessConfigService(database.pool);
+  const catalog = await createCatalogService(database.pool, businessConfig);
   const media = await createMediaService(database.pool);
   const admin = createAdminRouter(auth, authConfig);
   admin.use('/products', createAdminCatalogRouter(catalog));
   admin.use('/media', createAdminMediaRouter(media));
+  admin.use('/settings', createBusinessConfigRouter(businessConfig));
+  const publicCatalog = createPublicCatalogRouter(catalog);
+  publicCatalog.use(createPublicQuoteRouter(businessConfig));
   const runtime = await startServer(
     config,
     database.close,
     database.checkReady,
     admin,
-    createPublicCatalogRouter(catalog),
+    publicCatalog,
     createPublicMediaRouter(media),
   );
   console.info(JSON.stringify({ event: 'server_listening' }));

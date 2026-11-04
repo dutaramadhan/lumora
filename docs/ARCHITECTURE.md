@@ -82,6 +82,8 @@ Folders are **targets**, not evidence that application code already exists. `be/
 
 ## 4. Responsibility boundaries
 
+**Database foundation update (#16):** The implemented entrypoint now requires a validated `DATABASE_URL`, verifies connectivity before binding, and injects a live DB readiness check plus idempotent pool cleanup into the existing lifecycle. `/api/health` fails closed on database unavailability and never returns connection details. The generic HTTP lifecycle remains independently testable without a real DB; the production entrypoint always wires the pool. Driver connections are bounded, UTC/ISO configured and use pool-scoped precision-preserving scalar parsers. SQL migrations use `node-pg-migrate` with explicit `public.schema_migrations` history and a `lumora` application schema; they run through an operator command, never implicitly at startup. The earlier #14 listener-only readiness description is superseded by this update. See DATABASE §8 for recovery/test isolation details. Domain persistence remains in its respective issues.
+
 | FE (presentation) | BE (business authority) |
 |---|---|
 | Indonesian responsive pages, forms, status presentation | Availability, transactional unit allocation, holds, pricing and snapshots |

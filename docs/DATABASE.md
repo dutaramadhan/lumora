@@ -126,6 +126,16 @@ Deposit movement invariants (within transaction): positive amounts; cannot refun
 - Pricing snapshot structure and lifecycle of owner policy versions.
 - Exact retention/PII access model, storage service and refund ledger.
 
+### Implemented database foundation (issue #16)
+
+The physical foundation now uses PostgreSQL (verified against 17.9), pinned `pg` and pinned `node-pg-migrate` with SQL migrations. ORM selection is resolved as **no ORM for this foundation**; the domain entity model above remains proposed and is not migrated yet. Application tables will live in schema `lumora`, while migration history is explicitly `public.schema_migrations`.
+
+`npm run db:migrate --workspace be` applies reviewed files from `be/migrations/` transactionally with migration-order/advisory-lock checks. The initial migration creates only the application schema. The existing database must be provisioned separately; neither the app nor the migration command creates an arbitrary database. Applied files are immutable; failed/unapplied migrations may be corrected and retried, while deployed fixes require a new forward migration. Tests verify rollback/replay and transaction failure recovery. The initial down has no CASCADE and refuses to erase a schema containing domain data; routine scripts expose up only. Production backup/restore verification is still #67.
+
+Pool-scoped scalar type parsers return DATE, BIGINT and TIMESTAMPTZ as text, with sessions configured for UTC/ISO. This preserves `YYYY-MM-DD`, integer rupiah beyond JavaScript's safe integer range and timestamp microseconds. Do not globally change pg parsers or convert money to floating point. Current raw timestamp strings are PostgreSQL's UTC textual format; public ISO timestamp/money DTO encoding remains in #18, with no business API implemented here. Array/domain/custom type handling must be reviewed when introduced.
+
+The integration harness requires an explicit test-admin URI, creates unique `lumora_test_<uuid>` databases, and cleans up only databases it created. It does not reset an existing application or admin database. Real PostgreSQL tests prove separate sessions, precision, transaction rollback, safe migration failure/retry and DB-backed readiness. No allocation, payment, auth, financial ledger or production seed functionality is claimed.
+
 ## 9. Test-to-schema traceability
 
 - AC-01–04 → inventory units, maintenance blocks, reservation units, transactional locks.

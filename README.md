@@ -58,14 +58,14 @@ If documents disagree, the PRD controls business requirements; record a conflict
 
 ## Local development tooling
 
-The npm workspace, Express TypeScript backend and Next.js App Router frontend are initialized. The frontend has customer/admin route shells only. Database migrations/seeds, authentication and business workflows are not implemented yet.
+The npm workspace, Express TypeScript backend, Next.js App Router frontend and PostgreSQL migration harness are initialized. The frontend has customer/admin route shells only. Domain tables/seeds, authentication and business workflows are not implemented yet.
 
 ### Prerequisites
 
 - **Node.js 22.23.1** (pinned in `.nvmrc`, `.node-version` and `package.json`).
 - **npm 10.9.8** (pinned in `packageManager` and `engines`). Use the npm version bundled with the pinned Node distribution, or install that exact npm version.
 - `.npmrc` enforces engine versions and exact dependency saves. Change runtime pins together in a reviewed upgrade; [Node 22 reaches end of support on 30 April 2027](https://github.com/nodejs/Release#release-schedule), so upgrade before then.
-- PostgreSQL and Midtrans sandbox credentials will be needed for their implementation issues; the current tooling checks do not require them.
+- PostgreSQL 17 is the verified database baseline. Backend startup/migrations require a dedicated database and `DATABASE_URL`; real DB tests and backend smoke require a separate test admin connection. Routine `npm run check` does not require PostgreSQL. Midtrans remains unused.
 
 ### Install and run quality checks
 
@@ -118,7 +118,7 @@ Copy-Item .env.example .env
 npm run dev --workspace be
 ```
 
-On other shells, use the equivalent file-copy command. `PORT` is required (integer 1–65535); the template supplies `3001`. Invalid config stops startup with a nonzero exit and field names only, never configuration values. `BUSINESS_TIMEZONE` must be `Asia/Jakarta`. Unknown hosts/listener failures also stop startup safely. The foundation server intentionally does not require or connect unused DB/session/Midtrans credentials; their modules will add validation when implemented.
+On other shells, use the equivalent file-copy command. Configure `DATABASE_URL` and migrate the dedicated application database before starting (see below). `PORT` is required (integer 1–65535); the template supplies `3001`. Invalid config stops startup with a nonzero exit and field names only, never configuration values. `BUSINESS_TIMEZONE` must be `Asia/Jakarta`. An unreachable database prevents the listener from starting. Unused session/Midtrans credentials are not required yet.
 
 | Command                            | Behavior                                                                     |
 | ---------------------------------- | ---------------------------------------------------------------------------- |
@@ -129,7 +129,7 @@ On other shells, use the equivalent file-copy command. `PORT` is required (integ
 | `npm test --workspace be`          | Run config, HTTP readiness and shutdown tests                                |
 | `npm run smoke --workspace be`     | Build and exercise the compiled entrypoint, including invalid-config startup |
 
-With the template port, `GET http://127.0.0.1:3001/api/health` returns `200 {"status":"ready"}` while the listener is ready; before readiness/during shutdown the handler reports `503 {"status":"not_ready"}`. Readiness currently covers only this foundation process, not PostgreSQL/provider availability or booking readiness. All unimplemented routes return JSON 404. SIGINT/SIGTERM trigger idempotent shutdown: stop readiness, close the listener, drain requests and run registered resource cleanup. The deadline bounds stalled connections/cleanup and failure exits nonzero. Native signal delivery differs on Windows; lifecycle cleanup is exercised directly in portable tests, while the compiled smoke test verifies actual startup/HTTP behavior.
+With the template port, `GET http://127.0.0.1:3001/api/health` returns `200 {"status":"ready"}` only while the listener and a live PostgreSQL query are ready. It reports `503 {"status":"not_ready"}` on DB failure or while stopping. This checks database connectivity, not schema completion, providers or bookability. All unimplemented routes return JSON 404. SIGINT/SIGTERM stop readiness, close the listener, drain requests and close the connection pool; a deadline bounds stuck connections/cleanup. Native signal delivery differs on Windows; lifecycle cleanup is exercised directly in portable tests. Backend smoke now requires the isolated test admin URL described below.
 
 ### Frontend commands
 
@@ -152,8 +152,22 @@ Next generates `fe/next-env.d.ts` and route types; these are ignored and regener
 
 ### Database and seeds
 
-- Create and run migration scripts as part of implementation tickets; no existing migration framework is assumed.
-- Seed **one product** and **two unit codes** (`ROTARY-001`, `ROTARY-002`).
+- Driver: pinned `pg`; migration framework: pinned `node-pg-migrate` with reviewed SQL files in `be/migrations/`. No ORM is introduced.
+- Provision an empty, dedicated PostgreSQL database and a role permitted to apply migrations there; set its backend-only URI in `DATABASE_URL`. Use TLS according to your database deployment; never disable certificate verification to solve connection errors. The app does not create databases or migrate automatically at startup.
+- Run `npm run db:migrate --workspace be` from the root after setting `.env`. It creates the `lumora` schema and `public.schema_migrations` history. Domain tables and seed data are not present yet; later migrations must qualify application table names with `lumora`.
+- Migration execution uses a transaction and the framework's advisory lock/order checks. Re-running applied migrations is a no-op. Never modify applied migrations; add a forward repair. A failed transaction leaves unapplied SQL/history changes rolled back, so correct an **unapplied** migration and retry. Tests prove failure recovery and empty-schema down/up replay. Foundation down refuses to drop a nonempty schema (no CASCADE); no destructive down command is exposed for normal operation. Production backup/restore and disaster recovery remain in #67.
+- Pool connections set UTC and ISO date style. Scalar DATE/BIGINT/TIMESTAMPTZ results remain strings, preserving local date, whole-rupiah integer and full microseconds. Use parameterized SQL and BigInt for exact internal arithmetic, then explicit validated DTO conversion; never pass these values through Number/Date casually. Public money/timestamp DTO encoding remains a contract decision in #18.
+
+Real PostgreSQL integration tests require `TEST_DATABASE_ADMIN_URL`, a separate test-only admin URI with CREATEDB/own-database drop permission. The harness generates a unique `lumora_test_<uuid>` database for each test and drops only that database; it never migrates or drops the admin URI's database or `DATABASE_URL`. Use a dedicated local/CI instance, never a production target. The setting can live in root `.env` or exported process environment; `.env.example` intentionally leaves it empty.
+
+```bash
+npm run test:db --workspace be
+npm run smoke --workspace be
+```
+
+Missing test admin configuration fails explicitly, without silently skipping. Tests use independent PostgreSQL connections and cover migration idempotency/replay, atomic failure recovery, precision round trips, transaction rollback, real DB outage/readiness and pool cleanup. The smoke command builds and exercises the compiled entrypoint against a fresh isolated database. CI wiring is #17; inventory concurrency proof remains #37.
+
+- Product/unit seeds are owned by #23: **one product** and **two unit codes** (`ROTARY-001`, `ROTARY-002`).
 - Do **not** treat PRD example prices (`Rp850.000`, `Rp200.000` deposit, etc.) as approved commercial values.
 - Do **not** publish fabricated physical dimensions/photos or accept live payments before business values/policies are approved.
 

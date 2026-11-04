@@ -143,6 +143,10 @@ export async function checkPrimitives(base) {
           exact: true,
         });
         await add.waitFor();
+        // The empty state also has an Add button. Wait for refreshed records,
+        // rather than treating that pre-existing button as a completed reload.
+        await screen.getByText('Aktif', { exact: true }).waitFor();
+        await screen.getByText('Nonaktif', { exact: true }).waitFor();
         assert.equal(
           await screen.getByText('Aktif', { exact: true }).count(),
           1,

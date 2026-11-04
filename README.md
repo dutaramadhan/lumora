@@ -56,6 +56,8 @@ Read in this order:
 
 If documents disagree, the PRD controls business requirements; record a conflict rather than changing business policy by assumption.
 
+[MVP contract decisions (#18)](docs/decisions/0018-mvp-contracts.md) select common API envelopes, precision-safe scalar encoding, sessions/CSRF, pagination, command routes, snapshots/refunds and lock/reconciliation ordering. This is a technical implementation baseline, not a claim of business API implementation or owner policy approval. Event notes are optional per the owner's clarification; other owner decisions remain in #12.
+
 ## Local development tooling
 
 The npm workspace, Express TypeScript backend, Next.js App Router frontend and PostgreSQL migration harness are initialized. The frontend has customer/admin route shells only. Domain tables/seeds, authentication and business workflows are not implemented yet.

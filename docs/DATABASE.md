@@ -1,10 +1,10 @@
 # Lumora — PostgreSQL Data Model
 
-> **Status:** **Proposed logical schema**, derived from PRD §9 and invariants in §§5, 8–9. The table/column names, additional support entities and implementation details are proposals, not an existing migration or fully approved physical schema. Review before creating migrations.
+> **Status:** Logical schema derived from PRD §9 and invariants in §§5, 8–9. The domain model remains unmigrated. Issue #16 implements only the connection/migration foundation; [issue #18 contract decisions](decisions/0018-mvp-contracts.md) select scalar encoding, session/refund/snapshot support and allocation/locking conventions. Owning domain issues add reviewed physical tables and constraints. No commercial policy is approved by this schema.
 
 ## 1. Storage conventions
 
-- PostgreSQL; all identifiers proposed as `uuid` (except business codes), referential integrity via FKs.
+- PostgreSQL; entity identifiers are `uuid` (except business codes), with referential integrity via FKs under the #18 baseline.
 - Monetary amounts stored as **`BIGINT` integer rupiah**, `CHECK(amount >= 0)` where appropriate; no float currency.
 - Rental start/end as `DATE` in business timezone `Asia/Jakarta`; all actual event/created/paid timestamps as `TIMESTAMPTZ` UTC.
 - Half-open rental intervals `[rental_start, rental_end)` with `CHECK(rental_start < rental_end)`; overlap test `a.start < b.end AND a.end > b.start`.
@@ -88,7 +88,7 @@ CONFIRMED / PREPARING / READY -> CANCELLED (reason required)
 
 Some operations can skip states for pickup. Those skips must be explicit business commands with audit, not arbitrary enum updates.
 
-**Allocation:** `HELD` while unexpired, `RESERVED` after valid confirmation, `HANDED_OVER`, `RETURNED_PENDING_INSPECTION`, `CLEARED`, `RELEASED` (suggested implementation states). They are **proposed** and are intentionally finer than reservation status so **one of two units** may return earlier.
+**Allocation:** `HELD` while unexpired, `RESERVED` after valid confirmation, `HANDED_OVER`, `RETURNED_PENDING_INSPECTION`, `CLEARED`, `RELEASED` (internal implementation phases selected in #18, not yet migrated). They are intentionally finer than reservation status so **one of two units** may return earlier. They do not bypass the reconciliation/physical eligibility gates in the decision.
 
 **Physical safety:** when item remains out or uninspected after the scheduled end, prevent unsafe handoff in the next booking. Exact interaction between future date booking and delayed return needs an explicit domain test.
 
@@ -117,13 +117,13 @@ Deposit movement invariants (within transaction): positive amounts; cannot refun
 - Use local dev-only admin account bootstrap with secure secret configuration, never hardcoded production credentials.
 - Seed policies and service regions as unapproved/inactive until owner supplies final values.
 
-## 8. Decisions before physical migration
+## 8. Foundation choices and remaining physical-schema decisions
 
-- ORM/query builder and migration framework.
+- ORM/query builder and migration framework: resolved by #16 as pg/SQL and node-pg-migrate, with no ORM.
 - Whether `DATE` range checks are enforced with PostgreSQL date range type plus guard queries.
 - Table names/field types for individual unit handoff vs reservation-level fulfillment.
 - Concurrency proof strategy (transaction locks and cross-process tests).
-- Pricing snapshot structure and lifecycle of owner policy versions.
+- Pricing snapshot/version and refund/session semantics: selected in decision §§4–5; domain issues finalize their physical fields/indexes and add migrations.
 - Exact retention/PII access model, storage service and refund ledger.
 
 ### Implemented database foundation (issue #16)
@@ -132,9 +132,15 @@ The physical foundation now uses PostgreSQL (verified against 17.9), pinned `pg`
 
 `npm run db:migrate --workspace be` applies reviewed files from `be/migrations/` transactionally with migration-order/advisory-lock checks. The initial migration creates only the application schema. The existing database must be provisioned separately; neither the app nor the migration command creates an arbitrary database. Applied files are immutable; failed/unapplied migrations may be corrected and retried, while deployed fixes require a new forward migration. Tests verify rollback/replay and transaction failure recovery. The initial down has no CASCADE and refuses to erase a schema containing domain data; routine scripts expose up only. Production backup/restore verification is still #67.
 
-Pool-scoped scalar type parsers return DATE, BIGINT and TIMESTAMPTZ as text, with sessions configured for UTC/ISO. This preserves `YYYY-MM-DD`, integer rupiah beyond JavaScript's safe integer range and timestamp microseconds. Do not globally change pg parsers or convert money to floating point. Current raw timestamp strings are PostgreSQL's UTC textual format; public ISO timestamp/money DTO encoding remains in #18, with no business API implemented here. Array/domain/custom type handling must be reviewed when introduced.
+Pool-scoped scalar type parsers return DATE, BIGINT and TIMESTAMPTZ as text, with sessions configured for UTC/ISO. This preserves `YYYY-MM-DD`, integer rupiah beyond JavaScript's safe integer range and timestamp microseconds. Do not globally change pg parsers or convert money to floating point. Current raw timestamp strings are PostgreSQL's UTC textual format; the #18 baseline selects explicit ISO timestamp/integer-string money DTO conversion for future business APIs. Array/domain/custom type handling must be reviewed when introduced.
 
 The integration harness requires an explicit test-admin URI, creates unique `lumora_test_<uuid>` databases, and cleans up only databases it created. It does not reset an existing application or admin database. Real PostgreSQL tests prove separate sessions, precision, transaction rollback, safe migration failure/retry and DB-backed readiness. No allocation, payment, auth, financial ledger or production seed functionality is claimed.
+
+### Selected domain contract boundaries (issue #18)
+
+[Decision §§2–7](decisions/0018-mvp-contracts.md) supersede optional/proposed labels above for common scalar encoding, opaque Admin/booking sessions, the six internal allocation phases, immutable versioned pricing/policy snapshots, verified refund ledger and deterministic lock order. No migrations for these records are created by this documentation decision. Concrete entity fields and constraints remain the responsibility of #19/#23/#28/#38 and their dependent issues.
+
+Actual money stays BIGINT; business JSON uses canonical integer strings. The pg parser's raw UTC timestamp text is normalized explicitly to ISO-8601 with preserved fractional precision at the API boundary. Never store a derived outstanding balance as the immutable snapshot or collapse verified refunds/deposit movements into a reservation status. Unknown owner scheduling/expiry/transition policy remains blocked as listed in decision §7 and #12.
 
 ## 9. Test-to-schema traceability
 

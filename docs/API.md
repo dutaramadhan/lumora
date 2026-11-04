@@ -1,6 +1,6 @@
 # Lumora — REST API Contract (MVP)
 
-> **Status:** Proposed interface specification derived from the owner-provided PRD, especially §§5–9. The **minimum route names** in §2 are explicitly specified by the PRD. Detailed JSON payloads, supplementary Admin route names, response envelopes and session-lookup handling are **implementation proposals**, not existing endpoints or approved final contracts. Review them in GitHub Issues before development.
+> **Status:** Interface specification derived from PRD §§5–9. Issue #18 selects the common technical contracts in [MVP contract decisions](decisions/0018-mvp-contracts.md). Minimum routes are PRD requirements; common envelopes, scalar encoding, sessions, pagination and the §7 Admin command paths are the implementation baseline. Endpoint-specific examples remain illustrative and need validation in their owning issues. Only the foundation health/404 behavior is implemented; no business endpoint or unapproved commercial policy is implied.
 >
 > **Backend authority:** `be/` Express.js + TypeScript. **Frontend consumer:** `fe/` Next.js + TypeScript. **Business timezone:** `Asia/Jakarta`.
 
@@ -9,7 +9,7 @@
 - All authoritative business APIs are served by Express.js at `/api/*`. A same-origin reverse proxy routes browser requests to the backend; Next.js does not implement a parallel business API.
 - Request/response encoding: JSON UTF-8, except uploads and the incoming Midtrans provider webhook as required by provider specification.
 - Rental dates are `YYYY-MM-DD` local business dates representing a half-open interval `[start, end)`. All instants use ISO-8601 timestamps with an explicit offset/UTC (`Z`).
-- Monetary amounts are **integer Indonesian rupiah** (e.g., `475000`), never floating-point values or formatted currency strings. Display formatting belongs in the frontend.
+- Monetary amounts are **integer Indonesian rupiah** in PostgreSQL. Business JSON transports canonical decimal strings (e.g., `"475000"`) to avoid JavaScript rounding; floating point and display-formatted currency strings are invalid. Quantities/counts remain JSON integers. See decision §2; display formatting belongs in the frontend.
 - Server recalculates availability, pricing, deposits, DP and status; client-supplied amounts or availability must never be trusted as authoritative.
 - Mutations that affect inventory or money are explicit commands with server validation, atomic persistence, idempotency where appropriate, and activity logging.
 - Authentication/authorization is enforced by Express.js for each protected resource, regardless of frontend controls.
@@ -27,11 +27,11 @@
 | POST | `/api/booking/lookup` | Booking code + normalized WhatsApp; rate-limited | Access one booking's redacted customer-facing status | §9, FR-04 |
 | * | `/api/admin/*` | Admin / Owner | Business administration: reservation, maintenance, payment, operation, deposit, reporting commands | §9, FR-07–12 |
 
-A public booking lookup does **not** mean knowing the URL code alone is sufficient to reveal booking data. Authorize all follow-up booking-specific actions with a protected short-lived scoped context or another verified method. Exact mechanism is a technical design decision.
+A public booking lookup does **not** mean knowing the URL code alone is sufficient to reveal booking data. Follow-up actions use the server-stored opaque booking session selected in decision §4, scoped to the verified reservation and protected against CSRF.
 
-## 3. Proposed response conventions
+## 3. Selected common response conventions
 
-The PRD requires stable machine-readable error codes. The following envelopes are **proposed** for consistency:
+The PRD requires stable machine-readable error codes. Adopt these common business envelopes under issue #18; the current foundation health/404 and provider acknowledgements are compatibility exceptions (decision §2):
 
 ```json
 {
@@ -52,13 +52,13 @@ The PRD requires stable machine-readable error codes. The following envelopes ar
 ```
 
 - `400` — `INVALID_RENTAL_PERIOD`, `INVALID_REQUEST` for malformed inputs.
-- `401` — proposed `AUTHENTICATION_REQUIRED` for missing/invalid Admin session.
+- `401` — `AUTHENTICATION_REQUIRED` for missing/invalid protected session.
 - `403` — `ACCESS_DENIED` or `CSRF_INVALID` for denied protected actions.
 - `404` — `NOT_FOUND`; protect customer lookup against account/booking enumeration using a generic response.
-- `409` — `INVENTORY_NOT_AVAILABLE`, `INVALID_STATUS_TRANSITION`, proposed `IDEMPOTENCY_KEY_REUSED` for same key/different body.
-- `429` — proposed `RATE_LIMITED` on lookup, auth, and abuse-prone endpoints.
-- `502/503` — proposed `PAYMENT_PROVIDER_UNAVAILABLE`, for transient provider issues.
-- `PAYMENT_EXPIRED` — stable business error from PRD; HTTP status depends on command context (proposed `409`).
+- `409` — `INVENTORY_NOT_AVAILABLE`, `INVALID_STATUS_TRANSITION`, `IDEMPOTENCY_KEY_REUSED` for same key/different body, and PRD `PAYMENT_EXPIRED`.
+- `429` — `RATE_LIMITED` on lookup, auth, and abuse-prone endpoints.
+- `502` — `PAYMENT_PROVIDER_UNAVAILABLE` for failed/ambiguous provider initiation.
+- `503` — `BUSINESS_CONFIGURATION_REQUIRED` or `PAYMENT_VERIFICATION_UNAVAILABLE` when the attempted command cannot safely proceed.
 
 Do not expose detailed internal error stacks in public responses. Decide API versioning strategy before broad integration; the PRD specifies the non-versioned `/api/*` route surface for the MVP.
 
@@ -115,7 +115,7 @@ Validation and guarantees:
 
 ### `POST /api/reservations/checkout`
 
-Required header (proposed): `Idempotency-Key: <unique client-generated opaque key>`.
+Required header: `Idempotency-Key: <unique client-generated opaque key>`. Decision §3 defines scope, normalized request matching, retry and retention safety.
 
 Example **request contract proposal**:
 
@@ -144,7 +144,7 @@ Example **request contract proposal**:
 }
 ```
 
-`PICKUP` is also supported; delivery requires an address and preferred time. Exact policy identifier, request nesting and allowed event-date validation require contract approval.
+`PICKUP` is also supported; delivery requires an address and preferred time. The nested shape and `accepted_terms_version` are the issue #18 baseline. Email/notes are optional, including absent or empty notes. Event date must be valid; any extra relationship to the rental range remains an owner decision and must not be invented.
 
 Proposed success response:
 
@@ -174,7 +174,7 @@ Proposed success response:
 }
 ```
 
-This is illustrative only; pricing fields are `null` because the owner has not approved business rates. A **real successful checkout must contain authoritative integer values** and cannot proceed unless the required settings are approved/configured.
+This is illustrative only; pricing fields are `null` because the owner has not approved business rates. A **real successful checkout must contain authoritative integer-rupiah decimal strings** and cannot proceed unless the required settings are approved/configured.
 
 **Backend transaction sequence:** validate request → lock product/allocation domain → recheck inventory/maintenance/physical readiness → assign `quantity` specific units atomically → store hold + immutable price/policy snapshot + request idempotency record → commit → create Snap attempt with expiry aligned to 30-minute hold → return token/redirect. Compensation and reconciliation must safely handle provider creation failure without leaving indefinite holds. Network calls must not hold DB transaction locks open.
 
@@ -191,7 +191,11 @@ Proposed request:
 
 Proposed return: **one booking only**, with public-safe reservation status, rental period, quantity, scoped unit description, paid/outstanding balances, deposit lifecycle summary, and permitted handoff/payment instructions. Never reveal raw sensitive events, other customer profiles or privileged Admin notes. Failed pairing of code and WhatsApp returns the same generic message regardless of which identifier was wrong. Rate-limit repeated attempts.
 
-**Open technical choice:** whether lookup issues a short-lived, booking-scoped session/token for safe subsequent calls to the final-payment endpoint. The token must not be equivalent to code-only access.
+**Selected technical choice:** successful paired lookup establishes the opaque, booking-scoped HttpOnly session in decision §4. It authorizes only that reservation, expires after the specified security lifetime and is not equivalent to code-only access. Required CSRF proof accompanies subsequent mutations.
+
+### `GET /api/booking/:reservationId` (supplementary status refresh)
+
+Issue #18 selects this authenticated read for backend-verified status refresh after lookup/payment callbacks. The booking session must match this reservation; return only the same redacted customer-facing projection and scoped CSRF token with private no-store caching. Missing/expired context returns `401 AUTHENTICATION_REQUIRED`; a different/unknown reservation returns generic `404 NOT_FOUND`. No code-only access or customer account is introduced. This endpoint is not implemented yet.
 
 ## 6. Final payment, Midtrans and reconciliation
 
@@ -225,11 +229,11 @@ Provider implementation must use current official references:
 - Make expiry/release idempotent; avoid assuming the browser or provider callback alone is final payment truth.
 - Gateway refund initiation is separate from reservation cancellation and must be verified before financial reporting reflects it.
 
-## 7. Proposed Admin endpoint groups
+## 7. Selected Admin endpoint groups
 
-The PRD requires `/api/admin/*` functionality but does **not** specify individual paths below. Treat these route names as a **starting proposal** to confirm during implementation.
+The PRD requires `/api/admin/*` functionality but does not name individual commands. Issue #18 adopts the paths below as the common implementation baseline; payload/state details and owner-only grants remain subject to the owning issues and approved policy. This is not implementation evidence.
 
-| Proposed method/path | Role | Purpose / important rule |
+| Method/path | Role | Purpose / important rule |
 |---|---|---|
 | `POST /api/admin/auth/login` | Public credentials | Establish secure session; throttle login attempts |
 | `POST /api/admin/auth/logout` | Admin, Owner | Destroy session |
@@ -267,7 +271,7 @@ The PRD requires `/api/admin/*` functionality but does **not** specify individua
 | Actor | Authentication | Authorization |
 |---|---|---|
 | Guest | No account for public browse/checkout | Cannot view another booking; rate-limit booking creation and lookup |
-| Verified booking customer | Booking code + WhatsApp, then scoped proof/session (proposed) | Only own booking status and permitted final-payment flow |
+| Verified booking customer | Booking code + WhatsApp, then server-stored scoped session (decision §4) | Only own booking status and permitted final-payment flow |
 | Admin | Password login + secure session cookie | Operational commands; pricing/settings/owner-only finance restricted |
 | Owner | Password login + secure session cookie | All Admin features and owner-governed settings |
 | Midtrans provider | Verified signature and/or authoritative status | Only provider event endpoint; never an Admin session |
@@ -296,7 +300,7 @@ For session-authenticated unsafe methods (`POST`, `PATCH`, etc.), apply CSRF pro
 | AC-09 | Admin per-unit return/inspection and deposit settlement; damaged unit remains blocked |
 | AC-10 | Booking lookup and Admin RBAC/CSRF; no leakage and rate limits |
 
-**Open decisions for related GitHub Issues:** provider-specific signatures/response details and currently supported method expiries; exact booking-scoped access token design; pagination and sorting conventions; Admin status-command routes; upload/storage backend; owner-approved pricing and operations policies; recovery workflow for payments without safe inventory.
+**Selected common decisions:** see [issue #18 baseline](decisions/0018-mvp-contracts.md) for booking-scoped sessions, pagination/sorting, Admin command routes, money/time encoding, snapshots/refunds and lock/reconciliation ordering. Provider-specific signatures/response details, method expiries, upload/storage/retention, owner policies and permitted recovery actions remain in their owning issues. The decision's eligibility table explicitly identifies owner-blocked semantics.
 
 No endpoint in this document should be described as implemented until source code, tests and actual runtime behavior confirm it.
 
@@ -311,4 +315,4 @@ No endpoint in this document should be described as implemented until source cod
 
 Issue #16 extends this endpoint to PostgreSQL connectivity. Invalid/missing DB configuration or initial connection failure prevents startup; a later database failure returns 503 without disclosing details. This does not prove that domain migrations, provider integrations or business workflows are ready. During shutdown new connections are refused once the listener closes. The 503 response describes requests that can still reach the handler while it is not ready.
 
-Unimplemented routes return `404 {"error":{"code":"NOT_FOUND"}}`. This minimal foundation response does not finalize the proposed business API envelopes in §3; contract decisions remain in #18. No PRD-mandated business endpoint is implemented yet.
+Unimplemented routes currently return `404 {"error":{"code":"NOT_FOUND"}}`. This minimal foundation response is a compatibility exception; future business implementations adopt §3 and the #18 baseline. No PRD-mandated business endpoint is implemented yet.

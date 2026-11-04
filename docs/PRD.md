@@ -89,7 +89,7 @@ Customer accounts, vouchers/promotions, decoration packages, branches, WhatsApp 
 
 - **FR-01:** Availability returns 0–2 units; rejects invalid period and request above stock. Search is advisory, not a hold.
 - **FR-02:** Owner maintains photos, dimensions, levels, material, rotation, lighting, included decoration, prices, service area and deposit. Never derive physical claims from reference photos.
-- **FR-03:** Require full name, WhatsApp, event date, notes/fulfillment and terms acceptance. Delivery requires address and preferred time; show costs before payment. Email optional.
+- **FR-03:** Require full name, WhatsApp, event date, fulfillment and terms acceptance. Delivery requires address and preferred time; show costs before payment. Email and event notes are optional (owner clarification, 4 November 2026, issue #18).
 - **FR-04:** Public lookup uses booking code **and** normalized WhatsApp, generic mismatches, and rate limiting; only scoped booking data returned.
 - **FR-05:** Indonesian, mobile-first, ivory/cream/warm-white with restrained gold, dark-brown text, serif headings and sans-serif body; navigation Beranda, Produk, Cara Sewa, Galeri, FAQ, Kontak; CTA “Pesan Sekarang”.
 - **FR-06:** Clear empty/pending/error states; never label payment final solely from a browser callback.

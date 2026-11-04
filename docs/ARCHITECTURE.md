@@ -159,6 +159,8 @@ Action dependencies are pinned by commit SHA, token permissions are contents-rea
 
 ## 11. Decisions / risks to resolve
 
+[Issue #18 technical baseline](decisions/0018-mvp-contracts.md) selects response/scalar/session/pagination/command, snapshot/refund and lock/reconciliation contracts without implementing domain features. It explicitly separates future-date allocation from physical handoff and lists blocked owner scheduling, expiry-outage and pickup-transition decisions. Notes are optional per the owner's 4 November 2026 clarification, synchronized in PRD FR-03. The remaining items below are not silently resolved by technical defaults.
+
 1. Exact rental duration, owner-approved pricing/deposit/delivery area and policy.
 2. End-date reuse versus prep/transport buffer and handoff windows.
 3. Admin cancellation/refund approval rules and outstanding balance deadline.

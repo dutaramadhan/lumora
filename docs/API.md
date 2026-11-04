@@ -87,7 +87,11 @@ Implemented by #23. Unpublished/withdrawn or unknown products return `404 NOT_FO
 
 The backend must not present an unapproved price or fabricated size, material, tiers or lighting as real specifications. Owner-managed published data must be explicit.
 
-`specifications` is null or an ordered array of `{label,value}` strings supplied and approved by Owner. The public DTO excludes draft content, user/approval identifiers, internal unit IDs/conditions and audit data. Until media/settings/booking owning issues integrate, `photos`/`service_regions` are empty, policies null and `is_bookable` false. Publication of descriptive content does not approve prices, scheduling, media rights or real payment acceptance.
+`specifications` is null or an ordered array of `{label,value}` strings supplied and approved by Owner. The public DTO excludes draft content, user/approval identifiers, internal unit IDs/conditions and audit data. #24 supplies `photos` as approved `{url,alt,width,height}` projections in upload order, or `[]`. `service_regions` remains empty, policies null and `is_bookable` false pending settings/booking issues. Publication of descriptive content does not approve prices, scheduling, media rights or real payment acceptance; photos have separate explicit Owner approval.
+
+### Implemented media routes (#24)
+
+The binary upload, public/private access and Owner approval/withdraw/archive contracts are in [MEDIA.md](MEDIA.md). Express owns `/api/admin/media/*` and `/api/media/:id`. Supported JPEG/PNG/WebP originals are private, bounded and immutable; only sanitized, explicitly approved product previews may be public. Evidence never becomes public catalog media. Owner archive is a soft removal preserving originals/FK references and audit. No public original URL, path/URL storage or destructive delete is provided.
 
 ### Implemented Owner catalog commands (#23)
 

@@ -8,12 +8,14 @@ export function createApp(
   health: HealthService,
   adminRouter?: Router,
   publicCatalog?: Router,
+  publicMedia?: Router,
 ) {
   const app = express();
   app.disable('x-powered-by');
   const api = express.Router();
   api.get('/health', healthController(health));
   if (publicCatalog) api.use('/products', publicCatalog);
+  if (publicMedia) api.use('/media', publicMedia);
   if (adminRouter) api.use('/admin', adminRouter);
   app.use('/api', api);
   app.use(authErrorHandler);

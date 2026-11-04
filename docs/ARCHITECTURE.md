@@ -22,11 +22,11 @@ flowchart TD
   API --> PG[(PostgreSQL)]
   API --> MT[Midtrans Snap API / status]
   MT -->|Verified webhook over HTTPS| API
-  API --> FS[Configured image / evidence storage]
+  API -->|Private originals / approved previews - bytea| PG
   JOB[Periodic reconciliation / hold cleanup] --> API
 ```
 
-The job runner must share application service logic and idempotency conventions. Image/file storage provider and job scheduling technology are **open implementation choices**, not mandated by PRD.
+The job runner must share application service logic and idempotency conventions. Image storage now uses bounded PostgreSQL binary objects (#24); job scheduling remains an open implementation choice. PRD does not mandate a provider.
 
 ## 3. Suggested directory organization
 
@@ -82,7 +82,7 @@ Folders are **targets**, not evidence that application code already exists. `be/
 
 ## 4. Responsibility boundaries
 
-**Catalog foundation (#23):** Express now wires `catalog` controller/service/repository boundaries for the one public published-product GET and Owner-only editor/read/draft/publish/withdraw commands. Startup checks catalog schema before listening. Service validation owns content/approval/version rules; PostgreSQL operations serialize on the existing product-first locking protocol, recheck actor/session and preserve append-only content/approval evidence with atomic audit. Physical units are stable inactive/unassessed seed identities, not proof of date availability or inspected readiness. Media #24, pricing/config #25, inventory/allocation #29/#31 and UI #26/#27 remain their own slices; no provider call, allocation, payment or Next business authority is added. API §4/DATABASE §9 document exact boundaries.
+**Catalog foundation (#23):** Express now wires `catalog` controller/service/repository boundaries for the one public published-product GET and Owner-only editor/read/draft/publish/withdraw commands. Startup checks catalog schema before listening. Service validation owns content/approval/version rules; PostgreSQL operations serialize on the existing product-first locking protocol, recheck actor/session and preserve append-only content/approval evidence with atomic audit. Physical units are stable inactive/unassessed seed identities, not proof of date availability or inspected readiness. Media is extended below by #24; pricing/config #25, inventory/allocation #29/#31 and UI #26/#27 remain their own slices; no provider call, allocation, payment or Next business authority is added. API §4/DATABASE §9 document exact boundaries.
 
 **Admin shell/session presentation (#21):** [ADMIN_SESSION.md](ADMIN_SESSION.md) records the protected client presentation boundary, typed auth/CSRF transport, role-scoped responsive navigation, lifecycle privacy shield, stale-response guard, logout recovery and token-free cross-tab invalidation. Server/RSC payloads contain no private records; authenticated clients fetch them after verification. The optional development rewrite accepts only an explicit loopback HTTP origin and is disabled in production. Real deployment routing remains #67; no Next business authority is introduced.
 
@@ -141,6 +141,8 @@ Do **not** keep a database lock open across Midtrans network calls. Align Snap e
 
 ## 8. Identity, permissions and privacy
 
+**Media implementation (#24):** `media` controllers/services/repository store bounded immutable originals and derived WebP previews in PostgreSQL `bytea`, keeping binary data/approval/audit atomic within one backup workflow. Sharp validates/decode-limits raster input and strips preview metadata outside DB locks. PRODUCT/EVIDENCE scope is immutable; authenticated roles retrieve originals, while public reads require explicit Owner approval and a published product and return only derived previews. Product-first transactions recheck live authority/session/version before approval/replacement/soft archive. Evidence, approvals and references are retained; legal retention remains #12/#65, production capacity/backup/restore #67. [MEDIA.md](MEDIA.md) defines limits, routes and tests; domain attachment workflows remain with their owning issues.
+
 - Customer: no account. Booking status via code and normalized WhatsApp, generic mismatch message, lookup attempt throttling. Consider scoped short-lived lookup authorization after successful verification (suggested).
 - Admin/Owner: account login and backend-owned secure session with `HttpOnly`, `Secure` in production and appropriately configured `SameSite`. Protect authenticated state-changing routes against CSRF.
 - Roles validated in BE on every protected command, including read access to finance/customer information.
@@ -157,7 +159,7 @@ Payments and deposits are separate ledgers/models. Derive paid rental receipts *
 - Reverse proxy sends `/api/*` to `be/` and app traffic to `fe/` on one origin.
 - Health check, structured JSON logs with booking/order correlation, provider timeouts, rate limits, task failure alerts and audit search.
 - Production secrets via environment/secret manager, not Git. Backup database routinely and **test restore before go-live**.
-- Image storage, container host and job scheduler remain scoped implementation choices. The implemented database foundation uses `pg`/SQL migrations (no ORM), while CI is defined below; these technical selections do not change product rules.
+- Image storage is PostgreSQL bytea (#24); container host and job scheduler remain scoped implementation choices. The implemented database foundation uses `pg`/SQL migrations (no ORM), while CI is defined below; these technical selections do not change product rules.
 
 ### 10.1 Implemented CI (issue #17)
 
@@ -176,7 +178,7 @@ Action dependencies are pinned by commit SHA, token permissions are contents-rea
 3. Admin cancellation/refund approval rules and outstanding balance deadline.
 4. Provider payment methods whose expiry does not align with 30-minute hold.
 5. Whether an inspection-cleared unit can be allocated for a future booking while physically held for an ongoing prior rent (must satisfy handoff safety).
-6. File storage, migration tool, API schema generation and scheduler implementation (technical selections).
+6. API schema generation and scheduler implementation remain technical selections; storage and migration tooling are selected in #24 and #16/#78.
 
 ## 12. Related docs
 

@@ -67,7 +67,7 @@ export async function createCatalogService(pool: Pool) {
         slug: row.slug,
         ...contentDto(row.content),
         content_revision: row.revision_id,
-        photos: [],
+        photos: await repository.publicPhotos(),
         published_rental_policy: null,
         deposit_policy: null,
         service_regions: [],

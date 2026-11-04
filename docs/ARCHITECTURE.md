@@ -56,6 +56,14 @@ lumora/
 
 Folders are **targets**, not evidence that application code already exists. `be/` uses layered `route → controller → service → repository` only when separation meaningfully aids testing; avoid arbitrary extra abstractions.
 
+### 3.1 Foundation tooling decision (issue #13)
+
+- Use a private npm workspace root with separate private `fe/` and `be/` packages and one root lockfile. Workspace manifests reserve the application boundaries; their frameworks are initialized independently in #15 and #14.
+- Pin Node.js 22.23.1 and npm 10.9.8 to the verified development toolchain. Node 22 is [Maintenance LTS until 30 April 2027](https://github.com/nodejs/Release#release-schedule); upgrade the runtime pins together before support ends. `.npmrc` enforces the engines and exact dependency saves.
+- Share ESLint flat configuration, Prettier formatting and strict TypeScript defaults. FE and BE choose module/framework settings in their own initialization issues; the shared base does not mandate browser module resolution for Express.
+- Use Node's built-in test runner for tooling and initial backend tests. Root commands run the root checks and any workspace typecheck/test scripts that exist. The empty workspace manifests intentionally have no application checks yet; #14/#15 must add them, #16 adds PostgreSQL-backed integration tests and #17 adds CI.
+- `.env.example` provides empty secrets and sandbox configuration names only. Application initialization owns actual validated environment loading. Provider/DB/session credentials remain backend-only; `NEXT_PUBLIC_*` values must be safe to expose.
+
 ## 4. Responsibility boundaries
 
 | FE (presentation) | BE (business authority) |

@@ -1,0 +1,17 @@
+node_modules/
+.next/
+dist/
+out/
+build/
+coverage/
+planning-output/
+package-lock.json
+.env
+.env.*
+# Preserve supplied source-document formatting; no policy rewrite in tooling.
+AGENTS.md
+docs/PRD.md
+docs/DESIGN.md
+docs/API.md
+docs/DATABASE.md
+docs/ARCHITECTURE.md

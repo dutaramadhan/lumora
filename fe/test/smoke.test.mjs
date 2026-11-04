@@ -7,6 +7,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 import { checkPrimitives } from './primitives.browser.mjs';
+import { checkAdminSession } from './session.browser.mjs';
 
 const require = createRequire(import.meta.url);
 const next = require.resolve('next/dist/bin/next');
@@ -35,6 +36,7 @@ for (const mode of ['start', 'dev']) {
             ...process.env,
             NODE_ENV: mode === 'start' ? 'production' : 'development',
             NEXT_TELEMETRY_DISABLED: '1',
+            LUMORA_DEV_API_ORIGIN: '',
           },
           stdio: ['ignore', 'pipe', 'pipe'],
         },
@@ -70,12 +72,12 @@ for (const mode of ['start', 'dev']) {
         assert.match(html, /noindex/);
         const admin = await fetch(`${base}/admin`);
         assert.equal(admin.status, 200, logs);
-        assert.match(await admin.text(), /Akses administrasi belum tersedia/);
+        assert.match(await admin.text(), /Memeriksa sesi administrasi/);
         const users = await fetch(`${base}/admin/settings/users`);
         assert.equal(users.status, 200, logs);
         const usersHtml = await users.text();
         assert.match(usersHtml, /Akses pengguna/);
-        assert.match(usersHtml, /Memeriksa akses/);
+        assert.match(usersHtml, /Memeriksa sesi administrasi/);
         assert.doesNotMatch(
           usersHtml,
           /owner@example|password_hash|csrf_token/,
@@ -85,6 +87,11 @@ for (const mode of ['start', 'dev']) {
           await context.test(
             'accessible primitives: keyboard, dialog, states, contrast and responsive controls',
             () => checkPrimitives(base),
+          );
+        if (mode === 'start')
+          await context.test(
+            'admin sign-in, navigation, privacy and session recovery',
+            () => checkAdminSession(base),
           );
       } finally {
         if (process.platform === 'win32') {

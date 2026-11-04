@@ -14,5 +14,7 @@ Follow the repository-root `AGENTS.md` and `docs/` sources of truth. Next.js own
 presentation and API consumption only. All authoritative inventory, pricing,
 payment verification, authorization and persistence belong to the Express
 backend in `be/`. Do not add a second business API through Route Handlers or
-Server Actions. Current `/` and `/admin` pages are placeholders; they do not
-implement customer booking or authenticated administration.
+Server Actions. Public `/` content is still a placeholder. Admin presentation
+uses the backend-verified session provider; Express remains the authority. Keep
+private records out of admin Server Component/HTML payloads; fetch them through
+the authenticated client after verification. See `docs/ADMIN_SESSION.md`.

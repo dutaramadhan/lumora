@@ -18,9 +18,10 @@ import {
   Feedback,
 } from '../components/ui/controls';
 import { Dialog } from '../components/ui/dialog';
+import { useAdminSession } from '../components/admin/session';
 
 const client = createUserClient();
-type Ready = { id: string; csrf: string; items: ManagedUser[]; total: number };
+type Ready = { items: ManagedUser[]; total: number };
 
 function UserForm({
   user,
@@ -172,6 +173,8 @@ function UserForm({
 }
 
 export function UserAccess() {
+  const { state, invalidate } = useAdminSession();
+  const identity = state.kind === 'ready' ? state.identity : null;
   const [page, setPage] = useState(1);
   const [revision, setRevision] = useState(0);
   const [ready, setReady] = useState<Ready | null>(null);
@@ -190,11 +193,10 @@ export function UserAccess() {
     setEditing(undefined);
     void (async () => {
       try {
-        const me = await client.me(abort.signal);
-        if (me.role !== 'OWNER') throw new UserApiError(403, 'ACCESS_DENIED');
+        if (!identity || identity.role !== 'OWNER')
+          throw new UserApiError(403, 'ACCESS_DENIED');
         const list = await client.list(page, abort.signal);
-        if (!abort.signal.aborted)
-          setReady({ id: me.id, csrf: me.csrf, ...list });
+        if (!abort.signal.aborted) setReady(list);
       } catch (failure) {
         if (!abort.signal.aborted) setError(userErrorMessage(failure));
       } finally {
@@ -202,19 +204,19 @@ export function UserAccess() {
       }
     })();
     return () => abort.abort();
-  }, [page, revision]);
+  }, [page, revision, identity?.id, identity?.role]);
   async function save(input: UserInput) {
-    if (!ready || busy) return;
+    if (!ready || !identity || busy) return;
     setBusy(true);
     setError('');
     setNotice('');
     try {
-      const saved = await client.save(input, ready.csrf, editing?.id);
+      const saved = await client.save(input, identity.csrf, editing?.id);
       setEditing(undefined);
-      if (saved.id === ready.id) {
+      if (saved.id === identity.id) {
         setReady(null);
-        setNotice(
-          'Akses tersimpan. Sesi Anda dicabut; silakan masuk kembali melalui halaman administrasi.',
+        invalidate(
+          'Akses tersimpan. Sesi Anda dicabut; silakan masuk kembali.',
         );
       } else {
         setNotice('Akses tersimpan. Sesi lama pengguna telah dicabut.');
@@ -280,7 +282,7 @@ export function UserAccess() {
                       >
                         {user.is_active ? 'Aktif' : 'Nonaktif'}
                       </StatusBadge>
-                      {user.id === ready.id ? ' · Akun Anda' : ''}
+                      {user.id === identity?.id ? ' · Akun Anda' : ''}
                     </p>
                   </div>
                   <Button

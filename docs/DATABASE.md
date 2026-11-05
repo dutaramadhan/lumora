@@ -152,6 +152,8 @@ Actual money stays BIGINT; business JSON uses canonical integer strings. The pg 
 
 ### Implemented reservation persistence (#28)
 
+**Shared allocator #29:** [ALLOCATION.md](ALLOCATION.md) implements Product-first READ COMMITTED transactions over this schema, fresh overlap/maintenance/physical eligibility queries, deterministic concrete assignment and atomic rollback. All future inventory writers must enter that boundary; direct SQL constraints alone still do not prevent cross-booking overlap. No SQL migration or production scheduling default is added. Real cross-connection tests prove last-unit and maintenance contention; production scheduling remains gated by #12.
+
 Additive `202611050001_reservation_persistence.sql` creates five empty domain tables, same-product FKs, indexed half-open DATE periods, independent allocation/inspection phases, immutable pricing/policy/contact snapshots and checkout key/request digests. Generated BIGINT money columns preserve exact agreement aggregates. Deferred triggers serialize per-reservation cardinality checks, requiring exactly quantity unit rows and atomic terminal release. Physical history and idempotency results are protected from rewriting. This does not implement overlap safety: product-first locking and fresh eligibility queries remain #29. Package persistence/version extensions remain #91; no invented package columns or production seed are added. See [RESERVATION_PERSISTENCE.md](RESERVATION_PERSISTENCE.md) for the physical/writer contract, conservative down/forward recovery and real PostgreSQL tests.
 
 ### Implemented catalog and physical identities (#23)

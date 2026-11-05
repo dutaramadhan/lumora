@@ -207,6 +207,12 @@ export async function checkOwnerEditor(base) {
       product.published.content.specifications[0].value,
       'Nilai fixture',
     );
+    assert.equal(
+      await page
+        .getByRole('heading', { name: 'Produk Lumora', exact: true })
+        .evaluate((element) => element === document.activeElement),
+      true,
+    );
     await page.getByLabel('File foto', { exact: true }).setInputFiles({
       name: 'fixture.png',
       mimeType: 'image/png',

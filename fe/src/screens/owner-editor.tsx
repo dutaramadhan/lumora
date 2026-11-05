@@ -745,6 +745,7 @@ export function OwnerEditor({ section }: { section: 'product' | 'settings' }) {
     [error, setError] = useState(''),
     [notice, setNotice] = useState('');
   const inFlight = useRef(false);
+  const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     const abort = new AbortController();
     setLoading(true);
@@ -778,6 +779,7 @@ export function OwnerEditor({ section }: { section: 'product' | 'settings' }) {
     setNotice('');
     try {
       await work();
+      heading.current?.focus();
       setNotice(
         'Tersimpan. Server memperbarui versi; riwayat lama tetap dipertahankan.',
       );
@@ -799,8 +801,11 @@ export function OwnerEditor({ section }: { section: 'product' | 'settings' }) {
   };
   return (
     <section className={styles.panel} aria-label="Editor Owner">
-      <h1>{section === 'product' ? 'Produk Lumora' : 'Pengaturan bisnis'}</h1>
+      <h1 ref={heading} tabIndex={-1}>
+        {section === 'product' ? 'Produk Lumora' : 'Pengaturan bisnis'}
+      </h1>
       {loading && <Feedback kind="loading">Memuat data Owner…</Feedback>}
+      {busy && <Feedback kind="loading">Memproses perintah Owner…</Feedback>}
       {notice && <Feedback kind="notice">{notice}</Feedback>}
       {error && <Feedback kind="error">{error}</Feedback>}
       {!loading && (
@@ -1012,6 +1017,7 @@ function PhotoEditor({
     [busy, setBusy] = useState(false),
     [error, setError] = useState('');
   const locked = useRef(false);
+  const heading = useRef<HTMLHeadingElement>(null);
   const [previewId, setPreviewId] = useState<string | null>(null);
   useDirty(file !== null);
   useEffect(() => {
@@ -1033,6 +1039,7 @@ function PhotoEditor({
     setError('');
     try {
       await work();
+      heading.current?.focus();
       setFile(null);
       setPhotos(null);
       setRevision((v) => v + 1);
@@ -1049,7 +1056,10 @@ function PhotoEditor({
   };
   return (
     <section aria-label="Foto produk">
-      <h2>Foto produk dan alt</h2>
+      <h2 ref={heading} tabIndex={-1}>
+        Foto produk dan alt
+      </h2>
+      {busy && <Feedback kind="loading">Memproses foto…</Feedback>}
       <p>
         JPEG/PNG/WebP hingga 5 MiB, satu frame, maksimal 16 juta piksel. Server
         memeriksa file. Unggah tidak langsung mempublikasikan foto. Foto

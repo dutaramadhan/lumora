@@ -45,6 +45,53 @@ function TextArea({
     </label>
   );
 }
+function EditorSection({
+  id,
+  title,
+  children,
+}: {
+  id: string;
+  title: string;
+  children: ReactNode;
+}) {
+  return (
+    <section
+      id={id}
+      tabIndex={-1}
+      aria-labelledby={`${id}-title`}
+      className="scroll-mt-6 rounded-card border border-solid border-border bg-surface p-5 md:p-7"
+    >
+      <h2 id={`${id}-title`} className="text-2xl font-medium mt-0 mb-6">
+        {title}
+      </h2>
+      {children}
+    </section>
+  );
+}
+function EditorNavigation({
+  items,
+  label,
+}: {
+  items: readonly (readonly [string, string])[];
+  label: string;
+}) {
+  return (
+    <nav
+      aria-label={label}
+      className="my-6 flex flex-wrap gap-x-5 gap-y-2 rounded-card bg-surface-soft p-4 text-sm"
+    >
+      {items.map(([id, text]) => (
+        <a
+          key={id}
+          href={`#${id}`}
+          className="inline-flex items-center min-h-11 underline-offset-4"
+        >
+          {text}
+        </a>
+      ))}
+    </nav>
+  );
+}
 const dirtyForms = new Set<symbol>();
 function useDirty(dirty: boolean) {
   useEffect(() => {
@@ -68,6 +115,14 @@ function useDirty(dirty: boolean) {
         link.target === '_blank' ||
         link.hasAttribute('download') ||
         link.href === window.location.href
+      )
+        return;
+      const destination = new URL(link.href);
+      if (
+        destination.origin === window.location.origin &&
+        destination.pathname === window.location.pathname &&
+        destination.search === window.location.search &&
+        destination.hash
       )
         return;
       if (
@@ -164,6 +219,18 @@ function ProductForm({
           ? 'Konten publik memiliki revisi tersendiri. Mengubah draft tidak langsung mengubah publikasi.'
           : 'Produk belum dipublikasikan.'}
       </Feedback>
+      <p className="text-xs text-text-muted">
+        Versi produk {data.version} · menyimpan draft tidak memublikasikan
+      </p>
+      <EditorNavigation
+        label="Bagian editor produk"
+        items={[
+          ['product-content', '01 / Konten'],
+          ['product-specs', '02 / Spesifikasi'],
+          ['product-review', '03 / Review & simpan'],
+          ['product-photos', '04 / Foto'],
+        ]}
+      />
       <form
         onSubmit={(event) => {
           event.preventDefault();
@@ -171,149 +238,155 @@ function ProductForm({
         }}
       >
         <fieldset
-          className="min-w-0 border border-solid border-control-border p-4 my-4 rounded-card"
+          className="min-w-0 border-0 p-0 my-4 grid gap-5"
           disabled={busy}
         >
           <legend className="font-semibold px-[0.4rem]">
             Konten produk tunggal
           </legend>
-          <TextField
-            label="Nama produk"
-            maxLength={120}
-            value={draft.name ?? ''}
-            onChange={(e) =>
-              setDraft({ ...draft, name: e.target.value || null })
-            }
-          />
-          <TextArea
-            label="Deskripsi"
-            max={4000}
-            value={draft.description ?? ''}
-            onChange={(description) =>
-              setDraft({ ...draft, description: description || null })
-            }
-          />
-          <h2>Spesifikasi nyata</h2>
-          <p>
-            Kosongkan atribut yang belum dikonfirmasi. Jangan menebak dari foto.
-          </p>
-          {specs.map((spec, index) => (
-            <div
-              className="grid grid-cols-[repeat(auto-fit,_minmax(min(100%,_14rem),_1fr))] gap-4 items-end"
-              key={index}
-            >
-              <TextField
-                label={`Atribut ${index + 1}`}
-                required
-                maxLength={80}
-                value={spec.label}
-                onChange={(e) =>
-                  setDraft({
-                    ...draft,
-                    specifications: specs.map((s, i) =>
-                      i === index ? { ...s, label: e.target.value } : s,
-                    ),
-                  })
-                }
-              />
-              <TextField
-                label={`Nilai ${index + 1}`}
-                required
-                maxLength={300}
-                value={spec.value}
-                onChange={(e) =>
-                  setDraft({
-                    ...draft,
-                    specifications: specs.map((s, i) =>
-                      i === index ? { ...s, value: e.target.value } : s,
-                    ),
-                  })
-                }
-              />
+          <EditorSection id="product-content" title="01 / Konten produk">
+            <TextField
+              label="Nama produk"
+              maxLength={120}
+              value={draft.name ?? ''}
+              onChange={(e) =>
+                setDraft({ ...draft, name: e.target.value || null })
+              }
+            />
+            <TextArea
+              label="Deskripsi"
+              max={4000}
+              value={draft.description ?? ''}
+              onChange={(description) =>
+                setDraft({ ...draft, description: description || null })
+              }
+            />
+          </EditorSection>
+          <EditorSection id="product-specs" title="02 / Spesifikasi nyata">
+            <p>
+              Kosongkan atribut yang belum dikonfirmasi. Jangan menebak dari
+              foto.
+            </p>
+            {specs.map((spec, index) => (
+              <div
+                className="grid grid-cols-[repeat(auto-fit,_minmax(min(100%,_14rem),_1fr))] gap-4 items-end"
+                key={index}
+              >
+                <TextField
+                  label={`Atribut ${index + 1}`}
+                  required
+                  maxLength={80}
+                  value={spec.label}
+                  onChange={(e) =>
+                    setDraft({
+                      ...draft,
+                      specifications: specs.map((s, i) =>
+                        i === index ? { ...s, label: e.target.value } : s,
+                      ),
+                    })
+                  }
+                />
+                <TextField
+                  label={`Nilai ${index + 1}`}
+                  required
+                  maxLength={300}
+                  value={spec.value}
+                  onChange={(e) =>
+                    setDraft({
+                      ...draft,
+                      specifications: specs.map((s, i) =>
+                        i === index ? { ...s, value: e.target.value } : s,
+                      ),
+                    })
+                  }
+                />
+                <Button
+                  variant="secondary"
+                  onClick={() =>
+                    setDraft({
+                      ...draft,
+                      specifications: specs.filter((_, i) => i !== index),
+                    })
+                  }
+                >
+                  Hapus spesifikasi {index + 1}
+                </Button>
+              </div>
+            ))}
+            <div className="flex flex-wrap gap-3 my-4">
               <Button
+                disabled={specs.length >= 20}
                 variant="secondary"
                 onClick={() =>
                   setDraft({
                     ...draft,
-                    specifications: specs.filter((_, i) => i !== index),
+                    specifications: [...specs, { label: '', value: '' }],
                   })
                 }
               >
-                Hapus spesifikasi {index + 1}
+                Tambah spesifikasi
+              </Button>
+              <Button type="submit" disabled={!dirty}>
+                Simpan draft produk
               </Button>
             </div>
-          ))}
-          <div className="flex flex-wrap gap-3 my-4">
-            <Button
-              disabled={specs.length >= 20}
-              variant="secondary"
-              onClick={() =>
-                setDraft({
-                  ...draft,
-                  specifications: [...specs, { label: '', value: '' }],
-                })
-              }
-            >
-              Tambah spesifikasi
-            </Button>
-            <Button type="submit" disabled={!dirty}>
-              Simpan draft produk
-            </Button>
-          </div>
-          {dirty && (
-            <Feedback kind="notice">
-              Ada perubahan produk belum tersimpan. Simpan sebelum menyetujui
-              publikasi.
-            </Feedback>
-          )}
-          <div className="flex flex-wrap gap-3 my-4">
-            <Confirmation
-              label="Setujui publikasi produk"
-              disabled={
-                dirty || !data.draft || data.draft.id === data.published?.id
-              }
-              onConfirm={() =>
-                void run(() =>
-                  client.productCommand(
-                    'publish',
-                    data.version,
-                    csrf,
-                    data.draft!.id,
-                  ),
-                )
-              }
-            >
-              <p>Anda menyetujui kebenaran konten draft yang tersimpan.</p>
-              <div className="whitespace-pre-wrap">
-                {data.draft?.content.name}
-                <p>{data.draft?.content.description}</p>
-                <dl>
-                  {data.draft?.content.specifications?.map((spec) => (
-                    <div key={spec.label}>
-                      <dt>{spec.label}</dt>
-                      <dd>{spec.value}</dd>
-                    </div>
-                  ))}
-                </dl>
-              </div>
-            </Confirmation>
-            {data.published && (
+          </EditorSection>
+          <EditorSection id="product-review" title="03 / Review dan simpan">
+            {dirty && (
+              <Feedback kind="notice">
+                Ada perubahan produk belum tersimpan. Simpan sebelum menyetujui
+                publikasi.
+              </Feedback>
+            )}
+            <div className="flex flex-wrap gap-3 my-4">
               <Confirmation
-                label="Tarik publikasi produk"
-                disabled={dirty}
+                label="Setujui publikasi produk"
+                disabled={
+                  dirty || !data.draft || data.draft.id === data.published?.id
+                }
                 onConfirm={() =>
                   void run(() =>
-                    client.productCommand('unpublish', data.version, csrf),
+                    client.productCommand(
+                      'publish',
+                      data.version,
+                      csrf,
+                      data.draft!.id,
+                    ),
                   )
                 }
               >
-                <p>
-                  Produk dan foto publik tidak akan dapat diakses. Riwayat tetap
-                  disimpan.
-                </p>
+                <p>Anda menyetujui kebenaran konten draft yang tersimpan.</p>
+                <div className="whitespace-pre-wrap">
+                  {data.draft?.content.name}
+                  <p>{data.draft?.content.description}</p>
+                  <dl>
+                    {data.draft?.content.specifications?.map((spec) => (
+                      <div key={spec.label}>
+                        <dt>{spec.label}</dt>
+                        <dd>{spec.value}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                </div>
               </Confirmation>
-            )}
-          </div>
+              {data.published && (
+                <Confirmation
+                  label="Tarik publikasi produk"
+                  disabled={dirty}
+                  onConfirm={() =>
+                    void run(() =>
+                      client.productCommand('unpublish', data.version, csrf),
+                    )
+                  }
+                >
+                  <p>
+                    Produk dan foto publik tidak akan dapat diakses. Riwayat
+                    tetap disimpan.
+                  </p>
+                </Confirmation>
+              )}
+            </div>
+          </EditorSection>
         </fieldset>
       </form>
     </>
@@ -407,6 +480,23 @@ function SettingsForm({
           ),
         )}
       </ul>
+      <p className="text-xs text-text-muted">
+        Versi konfigurasi {data.version} ·{' '}
+        {data.draft?.purpose === 'SYNTHETIC'
+          ? 'Draft sintetis untuk pengujian privat'
+          : 'Draft dan publikasi dikelola terpisah'}
+      </p>
+      <EditorNavigation
+        label="Bagian pengaturan bisnis"
+        items={[
+          ['settings-base', '01 / Dasar sewa'],
+          ['settings-deposit', '02 / Deposit & pengambilan'],
+          ['settings-rates', '03 / Tarif'],
+          ['settings-regions', '04 / Pengiriman'],
+          ['settings-terms', '05 / Ketentuan'],
+          ['settings-review', '06 / Review & simpan'],
+        ]}
+      />
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -441,316 +531,341 @@ function SettingsForm({
         }}
       >
         <fieldset
-          className="min-w-0 border border-solid border-control-border p-4 my-4 rounded-card"
+          className="min-w-0 border-0 p-0 my-4 grid gap-5"
           disabled={busy}
         >
           <legend className="font-semibold px-[0.4rem]">
             Konfigurasi bisnis
           </legend>
-          <SelectField
-            label="Tujuan konfigurasi"
-            value={draft.purpose}
-            onChange={(e) =>
-              set(
-                'purpose',
-                e.target.value === 'PRODUCTION' ? 'PRODUCTION' : 'SYNTHETIC',
-              )
-            }
-          >
-            <option value="SYNTHETIC">Sintetis — hanya pengujian privat</option>
-            <option value="PRODUCTION">
-              Produksi — nilai nyata, perlu persetujuan Owner
-            </option>
-          </SelectField>
-          <div className="grid grid-cols-[repeat(auto-fit,_minmax(min(100%,_14rem),_1fr))] gap-4 items-end">
-            {(['min_days', 'max_days'] as const).map((key, i) => (
-              <TextField
-                key={key}
-                label={i ? 'Durasi maksimum (hari)' : 'Durasi minimum (hari)'}
-                type="number"
-                min={1}
-                max={366}
-                value={draft[key] ?? ''}
-                onChange={(e) =>
-                  set(
-                    key,
-                    e.target.value === '' ? null : Number(e.target.value),
-                  )
-                }
-              />
-            ))}
-            <TextField
-              label="Persentase DP"
-              type="number"
-              min={1}
-              max={100}
-              required
-              value={draft.dp_percent}
-              onChange={(e) => set('dp_percent', Number(e.target.value))}
-            />
-          </div>
-          <Money
-            label="Deposit per unit"
-            value={draft.deposit_per_unit ?? ''}
-            onChange={(value) => set('deposit_per_unit', value || null)}
-          />
-          <CheckboxField
-            label="Pengambilan sendiri tersedia"
-            checked={draft.pickup_enabled}
-            onChange={(e) => set('pickup_enabled', e.target.checked)}
-          />
-          <h2>Tarif total per unit menurut durasi</h2>
-          <p>
-            Isi setiap durasi yang diizinkan. Tidak ada tarif perpanjangan
-            otomatis.
-          </p>
-          {draft.rates.map((rate, index) => (
-            <div
-              className="grid grid-cols-[repeat(auto-fit,_minmax(min(100%,_14rem),_1fr))] gap-4 items-end"
-              key={index}
+          <EditorSection id="settings-base" title="01 / Dasar penyewaan">
+            <SelectField
+              label="Tujuan konfigurasi"
+              value={draft.purpose}
+              onChange={(e) =>
+                set(
+                  'purpose',
+                  e.target.value === 'PRODUCTION' ? 'PRODUCTION' : 'SYNTHETIC',
+                )
+              }
             >
-              <TextField
-                label={`Hari tarif ${index + 1}`}
-                type="number"
-                required
-                min={1}
-                max={366}
-                value={rate.days}
-                onChange={(e) =>
-                  set(
-                    'rates',
-                    draft.rates.map((r, i) =>
-                      i === index ? { ...r, days: Number(e.target.value) } : r,
-                    ),
-                  )
-                }
-              />
-              <Money
-                label={`Rupiah tarif ${index + 1}`}
-                required
-                value={rate.amount}
-                onChange={(amount) =>
-                  set(
-                    'rates',
-                    draft.rates.map((r, i) =>
-                      i === index ? { ...r, amount } : r,
-                    ),
-                  )
-                }
-              />
-              <Button
-                variant="secondary"
-                onClick={() =>
-                  set(
-                    'rates',
-                    draft.rates.filter((_, i) => i !== index),
-                  )
-                }
-              >
-                Hapus tarif {index + 1}
-              </Button>
-            </div>
-          ))}
-          <Button
-            variant="secondary"
-            disabled={draft.rates.length >= 366}
-            onClick={() =>
-              set('rates', [
-                ...draft.rates,
-                { days: draft.min_days ?? 1, amount: '' },
-              ])
-            }
-          >
-            Tambah tarif
-          </Button>
-          <h2>Wilayah dan biaya pengiriman per pesanan</h2>
-          {draft.regions.map((region, index) => (
-            <fieldset
-              className="min-w-0 border border-solid border-control-border p-4 my-4 rounded-card"
-              key={index}
-            >
-              <legend className="font-semibold px-[0.4rem]">
-                Wilayah {index + 1}
-              </legend>
-              <div className="grid grid-cols-[repeat(auto-fit,_minmax(min(100%,_14rem),_1fr))] gap-4 items-end">
+              <option value="SYNTHETIC">
+                Sintetis — hanya pengujian privat
+              </option>
+              <option value="PRODUCTION">
+                Produksi — nilai nyata, perlu persetujuan Owner
+              </option>
+            </SelectField>
+            <div className="grid grid-cols-[repeat(auto-fit,_minmax(min(100%,_14rem),_1fr))] gap-4 items-end">
+              {(['min_days', 'max_days'] as const).map((key, i) => (
                 <TextField
-                  label={`Kode wilayah ${index + 1}`}
-                  required
-                  pattern="[a-z0-9][a-z0-9-]{0,39}"
-                  value={region.code}
-                  maxLength={40}
+                  key={key}
+                  label={i ? 'Durasi maksimum (hari)' : 'Durasi minimum (hari)'}
+                  type="number"
+                  min={1}
+                  max={366}
+                  value={draft[key] ?? ''}
                   onChange={(e) =>
                     set(
-                      'regions',
-                      draft.regions.map((r, i) =>
-                        i === index ? { ...r, code: e.target.value } : r,
-                      ),
+                      key,
+                      e.target.value === '' ? null : Number(e.target.value),
                     )
                   }
                 />
+              ))}
+              <TextField
+                label="Persentase DP"
+                type="number"
+                min={1}
+                max={100}
+                required
+                value={draft.dp_percent}
+                onChange={(e) => set('dp_percent', Number(e.target.value))}
+              />
+            </div>
+          </EditorSection>
+          <EditorSection
+            id="settings-deposit"
+            title="02 / Deposit & pengambilan"
+          >
+            <Money
+              label="Deposit per unit"
+              value={draft.deposit_per_unit ?? ''}
+              onChange={(value) => set('deposit_per_unit', value || null)}
+            />
+            <CheckboxField
+              label="Pengambilan sendiri tersedia"
+              checked={draft.pickup_enabled}
+              onChange={(e) => set('pickup_enabled', e.target.checked)}
+            />
+          </EditorSection>
+          <EditorSection
+            id="settings-rates"
+            title="03 / Tarif total per unit menurut durasi"
+          >
+            <p>
+              Isi setiap durasi yang diizinkan. Tidak ada tarif perpanjangan
+              otomatis.
+            </p>
+            {draft.rates.map((rate, index) => (
+              <div
+                className="grid grid-cols-[repeat(auto-fit,_minmax(min(100%,_14rem),_1fr))] gap-4 items-end"
+                key={index}
+              >
                 <TextField
-                  label={`Nama wilayah ${index + 1}`}
+                  label={`Hari tarif ${index + 1}`}
+                  type="number"
                   required
-                  maxLength={100}
-                  value={region.label}
+                  min={1}
+                  max={366}
+                  value={rate.days}
                   onChange={(e) =>
                     set(
-                      'regions',
-                      draft.regions.map((r, i) =>
-                        i === index ? { ...r, label: e.target.value } : r,
+                      'rates',
+                      draft.rates.map((r, i) =>
+                        i === index
+                          ? { ...r, days: Number(e.target.value) }
+                          : r,
                       ),
                     )
                   }
                 />
                 <Money
-                  label={`Biaya wilayah ${index + 1}`}
+                  label={`Rupiah tarif ${index + 1}`}
                   required
-                  value={region.fee}
-                  onChange={(fee) =>
+                  value={rate.amount}
+                  onChange={(amount) =>
                     set(
-                      'regions',
-                      draft.regions.map((r, i) =>
-                        i === index ? { ...r, fee } : r,
+                      'rates',
+                      draft.rates.map((r, i) =>
+                        i === index ? { ...r, amount } : r,
                       ),
                     )
                   }
                 />
+                <Button
+                  variant="secondary"
+                  onClick={() =>
+                    set(
+                      'rates',
+                      draft.rates.filter((_, i) => i !== index),
+                    )
+                  }
+                >
+                  Hapus tarif {index + 1}
+                </Button>
               </div>
-              <Button
-                variant="secondary"
-                onClick={() =>
-                  set(
-                    'regions',
-                    draft.regions.filter((_, i) => i !== index),
-                  )
-                }
-              >
-                Hapus wilayah {index + 1}
-              </Button>
-            </fieldset>
-          ))}
-          <Button
-            variant="secondary"
-            disabled={draft.regions.length >= 50}
-            onClick={() =>
-              set('regions', [
-                ...draft.regions,
-                { code: '', label: '', fee: '' },
-              ])
-            }
-          >
-            Tambah wilayah
-          </Button>
-          <h2>Ketentuan yang disetujui Owner</h2>
-          {(['rental', 'deposit', 'cancellation', 'privacy'] as const).map(
-            (key, i) => (
-              <TextArea
-                key={key}
-                label={
-                  [
-                    'Ketentuan sewa',
-                    'Ketentuan deposit',
-                    'Ketentuan pembatalan',
-                    'Kebijakan privasi',
-                  ][i]!
-                }
-                value={draft.terms[key] ?? ''}
-                onChange={(value) =>
-                  set('terms', { ...draft.terms, [key]: value || null })
-                }
-              />
-            ),
-          )}
-          {dirty && (
-            <Feedback kind="notice">
-              Ada perubahan pengaturan belum tersimpan. Draft tidak langsung
-              berlaku publik.
-            </Feedback>
-          )}
-          <div className="flex flex-wrap gap-3 my-4">
-            <Button type="submit" disabled={!dirty}>
-              Simpan draft pengaturan
-            </Button>
-            <Confirmation
-              label="Setujui konfigurasi tersimpan"
-              disabled={
-                dirty ||
-                !data.draft ||
-                data.draft.id === data.published?.id ||
-                data.draft_missing.length > 0
-              }
-              onConfirm={() =>
-                void run(() =>
-                  client.settingsCommand(
-                    'approve',
-                    data.version,
-                    csrf,
-                    data.draft!.id,
-                  ),
-                )
+            ))}
+            <Button
+              variant="secondary"
+              disabled={draft.rates.length >= 366}
+              onClick={() =>
+                set('rates', [
+                  ...draft.rates,
+                  { days: draft.min_days ?? 1, amount: '' },
+                ])
               }
             >
-              <p>
-                Tujuan:{' '}
-                {data.draft?.purpose === 'PRODUCTION'
-                  ? 'Produksi — konfirmasi nilai dan terms nyata'
-                  : 'Sintetis — tidak menjadi harga publik'}
-                . Tinjau semua isian tersimpan di formulir. Persetujuan harga
-                tidak mengaktifkan checkout.
-              </p>
-              <p>
-                Durasi {data.draft?.min_days}–{data.draft?.max_days} hari. DP{' '}
-                {data.draft?.dp_percent}%. Deposit per unit Rp
-                {data.draft?.deposit_per_unit ?? 'belum diisi'}.
-              </p>
-              <ul>
-                {data.draft?.rates.map((rate) => (
-                  <li key={rate.days}>
-                    {rate.days} hari: Rp{rate.amount} per unit
-                  </li>
-                ))}
-              </ul>
-              <ul>
-                {data.draft?.regions.map((region) => (
-                  <li key={region.code}>
-                    {region.label}: Rp{region.fee} per pesanan
-                  </li>
-                ))}
-              </ul>
-              {data.draft &&
-                Object.entries(data.draft.terms).map(([key, text]) => (
-                  <p className="whitespace-pre-wrap" key={key}>
-                    {
-                      (
-                        {
-                          rental: 'Sewa',
-                          deposit: 'Deposit',
-                          cancellation: 'Pembatalan',
-                          privacy: 'Privasi',
-                        } as Record<string, string>
-                      )[key]
+              Tambah tarif
+            </Button>
+          </EditorSection>
+          <EditorSection
+            id="settings-regions"
+            title="04 / Wilayah dan biaya pengiriman"
+          >
+            {draft.regions.map((region, index) => (
+              <fieldset
+                className="min-w-0 border border-solid border-border bg-surface p-5 my-5 rounded-card"
+                key={index}
+              >
+                <legend className="font-semibold px-[0.4rem]">
+                  Wilayah {index + 1}
+                </legend>
+                <div className="grid grid-cols-[repeat(auto-fit,_minmax(min(100%,_14rem),_1fr))] gap-4 items-end">
+                  <TextField
+                    label={`Kode wilayah ${index + 1}`}
+                    required
+                    pattern="[a-z0-9][a-z0-9-]{0,39}"
+                    value={region.code}
+                    maxLength={40}
+                    onChange={(e) =>
+                      set(
+                        'regions',
+                        draft.regions.map((r, i) =>
+                          i === index ? { ...r, code: e.target.value } : r,
+                        ),
+                      )
                     }
-                    : {text}
-                  </p>
-                ))}
-            </Confirmation>
-            {data.published && (
+                  />
+                  <TextField
+                    label={`Nama wilayah ${index + 1}`}
+                    required
+                    maxLength={100}
+                    value={region.label}
+                    onChange={(e) =>
+                      set(
+                        'regions',
+                        draft.regions.map((r, i) =>
+                          i === index ? { ...r, label: e.target.value } : r,
+                        ),
+                      )
+                    }
+                  />
+                  <Money
+                    label={`Biaya wilayah ${index + 1}`}
+                    required
+                    value={region.fee}
+                    onChange={(fee) =>
+                      set(
+                        'regions',
+                        draft.regions.map((r, i) =>
+                          i === index ? { ...r, fee } : r,
+                        ),
+                      )
+                    }
+                  />
+                </div>
+                <Button
+                  variant="secondary"
+                  onClick={() =>
+                    set(
+                      'regions',
+                      draft.regions.filter((_, i) => i !== index),
+                    )
+                  }
+                >
+                  Hapus wilayah {index + 1}
+                </Button>
+              </fieldset>
+            ))}
+            <Button
+              variant="secondary"
+              disabled={draft.regions.length >= 50}
+              onClick={() =>
+                set('regions', [
+                  ...draft.regions,
+                  { code: '', label: '', fee: '' },
+                ])
+              }
+            >
+              Tambah wilayah
+            </Button>
+          </EditorSection>
+          <EditorSection
+            id="settings-terms"
+            title="05 / Ketentuan yang disetujui Owner"
+          >
+            {(['rental', 'deposit', 'cancellation', 'privacy'] as const).map(
+              (key, i) => (
+                <TextArea
+                  key={key}
+                  label={
+                    [
+                      'Ketentuan sewa',
+                      'Ketentuan deposit',
+                      'Ketentuan pembatalan',
+                      'Kebijakan privasi',
+                    ][i]!
+                  }
+                  value={draft.terms[key] ?? ''}
+                  onChange={(value) =>
+                    set('terms', { ...draft.terms, [key]: value || null })
+                  }
+                />
+              ),
+            )}
+          </EditorSection>
+          <EditorSection id="settings-review" title="06 / Review dan simpan">
+            {dirty && (
+              <Feedback kind="notice">
+                Ada perubahan pengaturan belum tersimpan. Draft tidak langsung
+                berlaku publik.
+              </Feedback>
+            )}
+            <div className="flex flex-wrap gap-3 my-4">
+              <Button type="submit" disabled={!dirty}>
+                Simpan draft pengaturan
+              </Button>
               <Confirmation
-                label="Tarik konfigurasi aktif"
-                disabled={dirty}
+                label="Setujui konfigurasi tersimpan"
+                disabled={
+                  dirty ||
+                  !data.draft ||
+                  data.draft.id === data.published?.id ||
+                  data.draft_missing.length > 0
+                }
                 onConfirm={() =>
                   void run(() =>
-                    client.settingsCommand('withdraw', data.version, csrf),
+                    client.settingsCommand(
+                      'approve',
+                      data.version,
+                      csrf,
+                      data.draft!.id,
+                    ),
                   )
                 }
               >
                 <p>
-                  Harga dan terms aktif ditarik; versi lama dan snapshot tetap
-                  disimpan.
+                  Tujuan:{' '}
+                  {data.draft?.purpose === 'PRODUCTION'
+                    ? 'Produksi — konfirmasi nilai dan terms nyata'
+                    : 'Sintetis — tidak menjadi harga publik'}
+                  . Tinjau semua isian tersimpan di formulir. Persetujuan harga
+                  tidak mengaktifkan checkout.
                 </p>
+                <p>
+                  Durasi {data.draft?.min_days}–{data.draft?.max_days} hari. DP{' '}
+                  {data.draft?.dp_percent}%. Deposit per unit Rp
+                  {data.draft?.deposit_per_unit ?? 'belum diisi'}.
+                </p>
+                <ul>
+                  {data.draft?.rates.map((rate) => (
+                    <li key={rate.days}>
+                      {rate.days} hari: Rp{rate.amount} per unit
+                    </li>
+                  ))}
+                </ul>
+                <ul>
+                  {data.draft?.regions.map((region) => (
+                    <li key={region.code}>
+                      {region.label}: Rp{region.fee} per pesanan
+                    </li>
+                  ))}
+                </ul>
+                {data.draft &&
+                  Object.entries(data.draft.terms).map(([key, text]) => (
+                    <p className="whitespace-pre-wrap" key={key}>
+                      {
+                        (
+                          {
+                            rental: 'Sewa',
+                            deposit: 'Deposit',
+                            cancellation: 'Pembatalan',
+                            privacy: 'Privasi',
+                          } as Record<string, string>
+                        )[key]
+                      }
+                      : {text}
+                    </p>
+                  ))}
               </Confirmation>
-            )}
-          </div>
+              {data.published && (
+                <Confirmation
+                  label="Tarik konfigurasi aktif"
+                  disabled={dirty}
+                  onConfirm={() =>
+                    void run(() =>
+                      client.settingsCommand('withdraw', data.version, csrf),
+                    )
+                  }
+                >
+                  <p>
+                    Harga dan terms aktif ditarik; versi lama dan snapshot tetap
+                    disimpan.
+                  </p>
+                </Confirmation>
+              )}
+            </div>
+          </EditorSection>
         </fieldset>
       </form>
     </>
@@ -924,7 +1039,7 @@ function PhotoCard({
   }, [photo.id, refresh, preview]);
   return (
     <fieldset
-      className="min-w-0 border border-solid border-control-border p-4 my-4 rounded-card"
+      className="min-w-0 border border-solid border-border bg-surface p-5 my-5 rounded-card"
       disabled={busy}
     >
       <legend className="font-semibold px-[0.4rem]">
@@ -1079,7 +1194,7 @@ function PhotoEditor({
     }
   };
   return (
-    <section aria-label="Foto produk">
+    <section id="product-photos" tabIndex={-1} aria-label="Foto produk">
       <h2 ref={heading} tabIndex={-1}>
         Foto produk dan alt
       </h2>
@@ -1098,7 +1213,7 @@ function PhotoEditor({
         }}
       >
         <fieldset
-          className="min-w-0 border border-solid border-control-border p-4 my-4 rounded-card"
+          className="min-w-0 border border-solid border-border bg-surface p-5 my-5 rounded-card"
           disabled={busy}
         >
           <legend className="font-semibold px-[0.4rem]">

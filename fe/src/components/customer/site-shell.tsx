@@ -30,13 +30,16 @@ export function CustomerShell({ children }: { children: ReactNode }) {
         Lewati ke konten
       </a>
       <header className="border-b [border-bottom-style:solid] border-b-border bg-surface">
-        <div className="max-w-336 m-auto p-[1.1rem_clamp(1.25rem,_4vw,_3rem)] flex justify-between items-center gap-4">
+        <div className="max-w-300 mx-auto px-5 md:px-10 py-5 flex justify-between items-center gap-4">
           <Link
             href="/"
             className="[font:2rem_var(--font-heading)] no-underline tracking-[0.02em]"
             aria-label="Lumora — Beranda"
           >
             Lumora
+            <span className="hidden md:block mt-1 text-[10px] uppercase tracking-[0.2em] [font-family:var(--font-body)]">
+              Standing rotary hantaran
+            </span>
           </Link>
           <nav
             className="hidden items-center gap-[1.1rem] text-[0.9375rem] [&_a]:no-underline [&_a]:py-[0.7rem] [&_a:hover]:underline [&_a:hover]:underline-offset-[0.3rem] lg:flex"
@@ -90,29 +93,68 @@ export function CustomerShell({ children }: { children: ReactNode }) {
         </Button>
       </Dialog>
       <main
-        className="max-w-336 m-auto px-[clamp(1.25rem,_5vw,_4rem)]"
+        className="max-w-300 mx-auto px-5 md:px-10"
         id="main-content"
         tabIndex={-1}
       >
         {children}
       </main>
-      <footer className="bg-surface-soft border-t [border-top-style:solid] border-t-border mt-12">
-        <div className="max-w-336 m-auto px-[clamp(1.25rem,_4vw,_3rem)] py-8 flex justify-between items-start flex-wrap gap-4">
+      <footer className="bg-primary text-surface mt-16">
+        <div className="max-w-300 mx-auto px-5 md:px-10 py-10 md:py-14 grid md:grid-cols-[1.4fr_0.8fr_1fr] gap-10">
           <div>
-            <div className="[font:2rem_var(--font-heading)] no-underline tracking-[0.02em]">
-              Lumora
-            </div>
-            <p>Standing rotary hantaran</p>
+            <div className="font-heading text-3xl">Lumora</div>
+            <p className="font-heading italic text-lg mt-1">
+              Standing rotary hantaran
+            </p>
+            <p className="text-sm leading-relaxed max-w-80">
+              Kenali produk dan ketentuan sewa sebelum merencanakan momen Anda.
+            </p>
           </div>
-          <nav aria-label="Informasi legal" className="flex flex-wrap gap-5">
-            <Link href="/terms" className="py-3 min-h-[44px]">
+          <nav
+            aria-label="Informasi legal"
+            className="grid content-start gap-2 text-sm"
+          >
+            <h2 className="[font-family:var(--font-body)] text-xs font-semibold uppercase tracking-widest m-0 mb-2">
+              Informasi
+            </h2>
+            <Link
+              href="/#cara-sewa"
+              className="text-surface min-h-11 inline-flex items-center"
+            >
+              Cara Sewa
+            </Link>
+            <Link
+              href="/#faq"
+              className="text-surface min-h-11 inline-flex items-center"
+            >
+              Pertanyaan Umum
+            </Link>
+            <Link
+              href="/terms"
+              className="text-surface min-h-11 inline-flex items-center"
+            >
               Syarat dan Ketentuan
             </Link>
-            <Link href="/privacy" className="py-3 min-h-[44px]">
+            <Link
+              href="/privacy"
+              className="text-surface min-h-11 inline-flex items-center"
+            >
               Kebijakan Privasi
             </Link>
           </nav>
+          <div>
+            <h2 className="[font-family:var(--font-body)] text-xs font-semibold uppercase tracking-widest m-0 mb-5">
+              Hubungi kami
+            </h2>
+            <p className="text-sm leading-relaxed">
+              Kontak resmi belum tersedia. Informasi akan ditampilkan setelah
+              dikonfirmasi.
+            </p>
+          </div>
         </div>
+        <p className="border-t border-t-control-border [border-top-style:solid] py-5 px-5 text-center text-xs m-0">
+          Lumora · Standing rotary hantaran
+        </p>
       </footer>
     </div>
   );

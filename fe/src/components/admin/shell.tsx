@@ -89,9 +89,9 @@ export function AdminShell({ children }: { children: ReactNode }) {
             </Button>
           </div>
         </header>
-        <div className="grid grid-cols-[15rem_minmax(0,_1fr)] min-h-[70vh] [@media(width<=55rem)]:block">
+        <div className="grid grid-cols-[14rem_minmax(0,_1fr)] min-h-[80vh] [@media(width<=55rem)]:block">
           <aside
-            className="p-4 border-r [border-right-style:solid] border-r-border bg-surface-soft [@media(width<=55rem)]:[border-right:0] [@media(width<=55rem)]:border-b [@media(width<=55rem)]:[border-bottom-style:solid] [@media(width<=55rem)]:border-b-border"
+            className="p-4 border-r [border-right-style:solid] border-r-primary bg-primary text-surface [@media(width<=55rem)]:[border-right:0] [@media(width<=55rem)]:border-b [@media(width<=55rem)]:[border-bottom-style:solid] [@media(width<=55rem)]:border-b-border"
             onKeyDown={(event) => {
               if (event.key === 'Escape' && open) {
                 setOpen(false);
@@ -126,7 +126,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
                       <Link
                         href={section.href}
                         prefetch={false}
-                        className="flex items-center min-h-[44px] px-[0.8rem] py-[0.65rem] rounded-control no-underline aria-[current=page]:text-surface aria-[current=page]:bg-primary aria-[current=page]:font-semibold hover:not-aria-[current=page]:bg-surface hover:not-aria-[current=page]:underline"
+                        className="flex items-center min-h-[44px] px-[0.8rem] py-[0.65rem] rounded-control no-underline text-surface aria-[current=page]:text-primary aria-[current=page]:bg-surface-soft aria-[current=page]:font-semibold hover:not-aria-[current=page]:bg-primary-hover hover:not-aria-[current=page]:underline focus-visible:[outline-color:var(--color-surface)]"
                         aria-current={
                           path === section.href ? 'page' : undefined
                         }
@@ -142,7 +142,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
           <main
             ref={main}
             id="admin-content"
-            className="min-w-0 p-[clamp(1.25rem,_4vw,_3rem)] wrap-anywhere [&>:not([data-breadcrumb])]:max-w-240"
+            className="min-w-0 p-5 md:p-8 wrap-anywhere [&>:not([data-breadcrumb])]:max-w-256 [&_h1]:text-[clamp(2rem,3vw,2.5rem)] [&_h1]:font-medium focus-visible:outline-2 focus-visible:outline-offset-[-2px]"
             tabIndex={-1}
             key={path}
           >

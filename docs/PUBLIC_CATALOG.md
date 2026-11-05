@@ -1,5 +1,9 @@
 # Customer landing, product and legal pages (#27)
 
+Follow-up #87 applies the reviewed warm/clean direction: stronger responsive hero, honest curved empty-photo placeholder, availability teaser, information cards, four readable rental steps, structured footer and a bounded legal reading panel. Existing product names, approved photos/specifications, policy versions and precision-safe monetary values still come from the same client/API. No price or contact is invented. See [UI_POLISH.md](UI_POLISH.md).
+
+The date/quantity teaser is intentionally disabled and sends no availability request or hold. It describes future one-day/inclusive-range selection without simulating stock or enabling checkout. Functional selection/search remains #30/#34, and packages remain #91/#92 plus the mapped booking issues.
+
 Routes `/`, `/products/standing-rotary-premium`, `/terms` and `/privacy` now provide Indonesian customer presentation. Existing serif/system fonts and ivory/brown/gold tokens are reused; no stock/reference/generated inventory images, fabricated testimonials, physical specifications, example prices or contact details are shipped.
 
 ## Published source and transport

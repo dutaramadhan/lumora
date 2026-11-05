@@ -1,8 +1,8 @@
 # #87 — Audit UI dan proposal visual Lumora
 
-Status: **PROPOSAL, belum disetujui Owner**. Disiapkan 5 November 2026 setelah
+Status: **arah dilanjutkan oleh Owner, implementasi menunggu review hasil akhir**. Disiapkan 5 November 2026 setelah
 PR #88/#89 merged. Ini tahap audit/proposal issue [#87](https://github.com/dutaramadhan/lumora/issues/87),
-bukan implementasi tampilan aplikasi dan bukan penyelesaian seluruh AC issue.
+Dokumen ini menyimpan audit/proposal awal; implementasi aplikasi dilanjutkan melalui PR terpisah setelah proposal #90 merged dan Owner meminta “buat sekalian lanjut”. Ini belum menyatakan seluruh AC selesai atau hasil akhir disetujui.
 
 Owner menilai UI sekarang terlalu polos dan simpel. Arah di bawah merespons
 masukan itu dengan komposisi, tipografi dan perbedaan permukaan yang lebih
@@ -21,9 +21,7 @@ Owner mengonfirmasi tanggal terakhir masih dipakai: 5–8 November berarti empat
 hari. Konversi ke interval API tetap `[5,9)`, dan satu hari pada tanggal 5 menjadi
 `[5,6)`. Paket pilihan juga direncanakan berbagi stok standing; aksesori belum
 membatasi ketersediaan. Lihat [rencana backlog lanjutan](../../PACKAGE_AVAILABILITY_PLAN.md)
-untuk keputusan yang sudah dikonfirmasi, draft issue baru dan perubahan AC
-issue yang direkomendasikan. Tidak ada issue GitHub yang dibuat/diubah oleh
-rencana lokal ini.
+untuk keputusan yang sudah dikonfirmasi, issue paket #91/#92 yang telah dibuat, dan klarifikasi AC pada sembilan issue Open.
 
 Owner juga menegaskan UI harus **tetap clean**. Ini batas proposal, bukan
 persetujuan visual: gunakan satu fokus utama per bagian, spacing yang konsisten,
@@ -44,8 +42,8 @@ data sintetis hanya mengizinkan engineering berlanjut. Dependensi #87
 3. Terapkan arah yang disetujui pada halaman yang sudah ada, dalam PR terfokus.
 4. Jalankan pemeriksaan browser, review sebelum/sesudah, lalu review Owner.
 
-Tidak memulai #34/#35/#36 atau pekerjaan backend independen dalam sesi ini.
-Tidak ada issue baru, perubahan status #12, atau penutupan #87.
+Tidak memulai implementasi #34/#35/#36 atau pekerjaan backend independen dalam sesi ini.
+Issue paket #91/#92 kini sudah dibuat atas permintaan Owner. Tidak ada perubahan status #12 atau penutupan #87 sebelum review/merge.
 
 ## Sumber dan cara audit
 
@@ -184,7 +182,8 @@ dan toolbar yang menutupi konten pada iterasi awal diperbaiki sebelum proposal
 ini diajukan. Ini bukan bukti UI aplikasi sudah diimplementasikan, audit WCAG
 lengkap, tes transaksi, atau persetujuan desain.
 
-**Masih perlu keputusan Owner:** setujui atau revisi arah pelanggan dan admin
-di atas, termasuk komposisi hero/placeholder, sidebar/panel, serta navigasi bagian
-form. Tautkan keputusan pada issue/PR sebelum implementasi visual dimulai.
-Persetujuan arah visual tidak menyetujui foto, harga, kebijakan atau launch.
+**Catatan kelanjutan Owner:** setelah referensi tambahan, keputusan tanggal dan
+pool stok, serta permintaan UI tetap clean dicatat, Owner meminta “buat sekalian
+lanjut”. Implementasi visual dilanjutkan mengikuti arah dan batas tersebut.
+Review hasil aktual desktop/mobile tetap diperlukan sebelum merge/penutupan #87.
+Ini bukan persetujuan foto, harga, paket final, kebijakan lain atau launch.

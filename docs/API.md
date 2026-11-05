@@ -6,6 +6,8 @@
 
 ## 1. Interface principles
 
+**Internal allocator #29:** [ALLOCATION.md](ALLOCATION.md) defines the shared Product-locked transaction and fresh eligibility checks for subsequent booking/maintenance/reschedule commands. Conflicts use `409 INVENTORY_NOT_AVAILABLE`; scheduling without recorded policy fails closed with `503 BUSINESS_CONFIGURATION_REQUIRED`. This adds no HTTP endpoint or public inventory hold. Synthetic scheduling fixtures cannot enable production behavior; #30/#31/#32 own route integration and #12 still blocks unresolved operational policy.
+
 **Persistence milestone #28:** reservation/customer/allocation/maintenance/idempotency tables are now defined by [RESERVATION_PERSISTENCE.md](RESERVATION_PERSISTENCE.md). This adds no endpoint or implemented checkout/availability/lookup behavior. #29/#30/#32/#33 remain the owners of locking, eligibility, commands, replay, public-safe projection and authorization. Paired lookup must use immutable booking-time WhatsApp, not a later mutable customer profile. No internal snapshots or customer tables are automatically exposed over HTTP.
 
 - All authoritative business APIs are served by Express.js at `/api/*`. A same-origin reverse proxy routes browser requests to the backend; Next.js does not implement a parallel business API.

@@ -88,6 +88,12 @@ end-day reuse, a tariff or maximum rental duration.
 
 ## Writer integration for later issues
 
+#29 now supplies the shared Product-locked transaction and allocator described in
+[ALLOCATION.md](ALLOCATION.md). Use that entry point rather than copying its SQL
+into a public/Admin command. The remaining references below describe the
+responsibilities of upcoming writers; they do not enable routes or production
+scheduling policy.
+
 Within the product-first transaction, #32 can choose the reservation UUID and
 insert its idempotency reference before the reservation: that FK is deferred.
 Insert the agreement plus all requested unit rows before commit; any error must

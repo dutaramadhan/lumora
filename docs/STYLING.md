@@ -37,10 +37,18 @@ running it, then restart the local app.
 
 ## Authoring conventions
 
-Use utilities directly in JSX for layout, spacing and individual elements.
-Do not create a companion `styles.ts` for every component or screen. The five
-style maps from the initial migration have been removed in the follow-up
-refactor requested by the Owner.
+Owner-confirmed convention (5 November 2026): use utility classes directly in
+JSX/TSX as the primary approach for layout, spacing and individual elements.
+Prioritize simplicity, readability, consistency and maintainability. Do not
+create a companion `styles.ts` for every component or screen.
+
+A `styles.ts` file is allowed when managing variants or complex styling provides
+a concrete benefit, such as making a substantial shared treatment easier to
+understand and maintain. Keep simple variants near their consuming component.
+Choose based on the component's actual complexity; neither extracting every
+class list nor eliminating every `styles.ts` file is a goal. The five style maps
+from the initial migration were removed because those cases did not need the
+extra separation, not because separate styling files are prohibited.
 
 Keep small variant maps next to their consuming component: `Button` variants and
 status tones live in `controls.tsx`. The input/select class string is local to
@@ -50,8 +58,9 @@ instead of copying whole button/field/dialog class lists into screens.
 Extract a component when it centralizes a repeated treatment with a clear
 purpose. `ActionLink` shares customer CTA styling between navigation and content;
 the screen-local `ContentSection` shares repeated section spacing and heading
-hierarchy. Simple wrappers and short utility lists can remain inline. Do not
-add generic layout frameworks or variant libraries without a concrete need.
+hierarchy. Simple wrappers and short utility lists can remain inline. Avoid
+unnecessary abstraction and over-engineering; do not add generic layout
+frameworks or variant libraries without a concrete need.
 
 ```tsx
 <section className="grid gap-4 rounded-card bg-surface p-4 text-text">

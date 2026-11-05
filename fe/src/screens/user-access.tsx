@@ -8,7 +8,6 @@ import {
   type ManagedUser,
   type UserInput,
 } from '../lib/api/users';
-import styles from './user-access.styles';
 import {
   Button,
   TextField,
@@ -59,12 +58,16 @@ function UserForm({
     void onSave(input);
   }
   return (
-    <form onSubmit={submit} className={styles.form} aria-busy={busy}>
+    <form
+      onSubmit={submit}
+      className="mt-8 py-4 border-t-2 [border-top-style:solid] border-t-[#d4c8bc]"
+      aria-busy={busy}
+    >
       <h2 ref={heading} tabIndex={-1}>
         {user ? 'Ubah akses pengguna' : 'Tambah pengguna'}
       </h2>
-      <fieldset disabled={busy}>
-        <legend>Identitas dan izin</legend>
+      <fieldset className="min-w-0 border-0 p-0" disabled={busy}>
+        <legend className="py-3">Identitas dan izin</legend>
         <TextField
           label="Email"
           name="email"
@@ -116,7 +119,7 @@ function UserForm({
           Setiap perubahan mencabut seluruh sesi pengguna yang diubah, termasuk
           sesi Anda jika mengubah akun sendiri.
         </p>
-        <div className={styles.actions}>
+        <div className="flex gap-3 items-center flex-wrap my-4">
           <Button type="submit" pending={busy} pendingLabel="Menyimpan…">
             {user ? 'Simpan perubahan akses' : 'Buat pengguna'}
           </Button>
@@ -138,19 +141,21 @@ function UserForm({
       >
         {draft && (
           <>
-            <dl className={styles.summary}>
-              <dt>Email</dt>
-              <dd>{draft.email}</dd>
-              <dt>Peran</dt>
-              <dd>
+            <dl className="grid gap-2 my-6">
+              <dt className="font-semibold">Email</dt>
+              <dd className="m-[0_0_0.5rem] wrap-anywhere">{draft.email}</dd>
+              <dt className="font-semibold">Peran</dt>
+              <dd className="m-[0_0_0.5rem] wrap-anywhere">
                 {draft.role === 'OWNER'
                   ? 'Owner — akses penuh termasuk pengguna dan pengaturan'
                   : 'Admin'}
               </dd>
-              <dt>Status</dt>
-              <dd>{draft.is_active === false ? 'Nonaktif' : 'Aktif'}</dd>
+              <dt className="font-semibold">Status</dt>
+              <dd className="m-[0_0_0.5rem] wrap-anywhere">
+                {draft.is_active === false ? 'Nonaktif' : 'Aktif'}
+              </dd>
             </dl>
-            <div className={styles.actions}>
+            <div className="flex gap-3 items-center flex-wrap my-4">
               <Button variant="secondary" onClick={() => setDraft(null)}>
                 Kembali ke formulir
               </Button>
@@ -236,7 +241,7 @@ export function UserAccess() {
     }
   }
   return (
-    <section aria-label="Pengelolaan akses pengguna" className={styles.panel}>
+    <section aria-label="Pengelolaan akses pengguna" className="wrap-anywhere">
       <p>Kelola akses Admin dan Owner. Tidak ada akun pelanggan.</p>
       {loading && <p role="status">Memeriksa akses dan memuat pengguna…</p>}
       {notice && <Feedback kind="notice">{notice}</Feedback>}
@@ -253,7 +258,7 @@ export function UserAccess() {
       )}
       {ready && (
         <>
-          <div className={styles.heading}>
+          <div className="flex gap-3 items-center flex-wrap my-4 justify-between">
             <h2>Pengguna ({ready.total})</h2>
             <Button
               type="button"
@@ -270,12 +275,15 @@ export function UserAccess() {
           {ready.items.length === 0 ? (
             <Feedback kind="empty">Belum ada pengguna di halaman ini.</Feedback>
           ) : (
-            <ul className={styles.list}>
+            <ul className="p-0 list-none">
               {ready.items.map((user) => (
-                <li key={user.id}>
-                  <div>
+                <li
+                  key={user.id}
+                  className="flex justify-between items-center flex-wrap gap-4 border-t [border-top-style:solid] border-t-[#d4c8bc] py-4"
+                >
+                  <div className="min-w-0 flex-[1_1_14rem]">
                     <strong>{user.email}</strong>
-                    <p>
+                    <p className="my-[0.4rem] mx-0">
                       {user.role === 'OWNER' ? 'Owner' : 'Admin'} ·{' '}
                       <StatusBadge
                         tone={user.is_active ? 'success' : 'neutral'}
@@ -302,7 +310,10 @@ export function UserAccess() {
               ))}
             </ul>
           )}
-          <nav aria-label="Halaman pengguna" className={styles.actions}>
+          <nav
+            aria-label="Halaman pengguna"
+            className="flex gap-3 items-center flex-wrap my-4"
+          >
             <Button
               type="button"
               variant="secondary"

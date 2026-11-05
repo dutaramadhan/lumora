@@ -18,7 +18,7 @@ export function PageShell({
       </a>
       <header className="px-[clamp(1rem,5vw,4rem)] py-6 [border-bottom:1px_solid_var(--color-border)]">
         <Link
-          className="font-heading [font-size:2rem] no-underline"
+          className="font-heading text-[2rem] no-underline"
           href="/"
           aria-label="Lumora — Beranda"
         >

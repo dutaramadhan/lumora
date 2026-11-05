@@ -188,7 +188,7 @@ Action dependencies are pinned by commit SHA, token permissions are contents-rea
 
 ### Frontend presentation tooling (#87, preparatory slice)
 
-At the Owner's request, frontend styling uses Tailwind CSS 4 through Next.js's PostCSS pipeline. CSS Modules are replaced by literal utilities and component-local style maps; `globals.css` owns shared theme tokens and base defaults. Preflight is omitted to preserve native defaults. No business logic moves into Next.js and no API/schema contracts change. The broader visual redesign and Owner review in #87 remain pending. Configuration and conventions: [STYLING.md](STYLING.md).
+At the Owner's request, frontend styling uses Tailwind CSS 4 through Next.js's PostCSS pipeline. Utilities live directly in JSX, with small local maps for component variants and a shared input/select treatment. Companion `styles.ts` maps from the first migration are removed; repeated customer CTA/section treatments use focused components. `globals.css` owns shared theme tokens and base defaults. Preflight is omitted to preserve native defaults. No business logic moves into Next.js and no API/schema contracts change. The broader visual redesign and Owner review in #87 remain pending. Configuration and conventions: [STYLING.md](STYLING.md).
 
 ## 12. Related docs
 

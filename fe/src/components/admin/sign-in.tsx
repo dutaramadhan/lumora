@@ -6,7 +6,6 @@ import { PageShell } from '../page-shell';
 import { Button, Feedback, TextField } from '../ui/controls';
 import { AdminApiError } from '../../lib/api/admin';
 import { useAdminSession } from './session';
-import styles from './shell.styles';
 
 export function SignIn() {
   const { state, login, refresh } = useAdminSession();
@@ -55,7 +54,7 @@ export function SignIn() {
     );
   return (
     <PageShell title="Masuk administrasi">
-      <div className={styles.signIn}>
+      <div className="max-w-120">
         <p>
           Gunakan akun Admin atau Owner untuk mengakses administrasi Lumora.
         </p>
@@ -64,8 +63,8 @@ export function SignIn() {
         )}
         {error && <Feedback kind="error">{error}</Feedback>}
         <form onSubmit={(event) => void submit(event)} aria-busy={pending}>
-          <fieldset disabled={pending}>
-            <legend>Identitas akun</legend>
+          <fieldset className="min-w-0 p-0 border-0 my-6" disabled={pending}>
+            <legend className="font-semibold">Identitas akun</legend>
             <TextField
               label="Email"
               name="email"

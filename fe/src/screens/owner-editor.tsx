@@ -20,7 +20,6 @@ import {
   type Photo,
 } from '../lib/api/catalog-admin';
 import { AdminApiError } from '../lib/api/admin';
-import styles from './owner-editor.styles';
 const client = createCatalogAdminClient();
 type Run = (work: () => Promise<unknown>) => Promise<boolean>;
 function TextArea({
@@ -35,9 +34,10 @@ function TextArea({
   max?: number;
 }) {
   return (
-    <label className={styles.text}>
+    <label className="grid gap-2 my-5 font-semibold">
       {label}
       <textarea
+        className="w-full min-h-32 p-3 bg-surface text-text border border-solid border-control-border rounded-control [font-family:inherit] text-[length:inherit] font-normal resize-y focus-visible:[outline:3px_solid_var(--color-primary)] focus-visible:outline-offset-3"
         maxLength={max}
         value={value}
         onChange={(event) => onChange(event.target.value)}
@@ -120,7 +120,7 @@ function Confirmation({
         onDismiss={() => setOpen(false)}
       >
         {children}
-        <div className={styles.actions}>
+        <div className="flex flex-wrap gap-3 my-4">
           <Button variant="secondary" onClick={() => setOpen(false)}>
             Batal
           </Button>
@@ -170,8 +170,13 @@ function ProductForm({
           void run(() => client.saveProduct(data.version, draft, csrf));
         }}
       >
-        <fieldset disabled={busy}>
-          <legend>Konten produk tunggal</legend>
+        <fieldset
+          className="min-w-0 border border-solid border-control-border p-4 my-4 rounded-card"
+          disabled={busy}
+        >
+          <legend className="font-semibold px-[0.4rem]">
+            Konten produk tunggal
+          </legend>
           <TextField
             label="Nama produk"
             maxLength={120}
@@ -193,7 +198,10 @@ function ProductForm({
             Kosongkan atribut yang belum dikonfirmasi. Jangan menebak dari foto.
           </p>
           {specs.map((spec, index) => (
-            <div className={styles.rows} key={index}>
+            <div
+              className="grid grid-cols-[repeat(auto-fit,_minmax(min(100%,_14rem),_1fr))] gap-4 items-end"
+              key={index}
+            >
               <TextField
                 label={`Atribut ${index + 1}`}
                 required
@@ -235,7 +243,7 @@ function ProductForm({
               </Button>
             </div>
           ))}
-          <div className={styles.actions}>
+          <div className="flex flex-wrap gap-3 my-4">
             <Button
               disabled={specs.length >= 20}
               variant="secondary"
@@ -258,7 +266,7 @@ function ProductForm({
               publikasi.
             </Feedback>
           )}
-          <div className={styles.actions}>
+          <div className="flex flex-wrap gap-3 my-4">
             <Confirmation
               label="Setujui publikasi produk"
               disabled={
@@ -276,7 +284,7 @@ function ProductForm({
               }
             >
               <p>Anda menyetujui kebenaran konten draft yang tersimpan.</p>
-              <div className={styles.preview}>
+              <div className="whitespace-pre-wrap">
                 {data.draft?.content.name}
                 <p>{data.draft?.content.description}</p>
                 <dl>
@@ -432,8 +440,13 @@ function SettingsForm({
           );
         }}
       >
-        <fieldset disabled={busy}>
-          <legend>Konfigurasi bisnis</legend>
+        <fieldset
+          className="min-w-0 border border-solid border-control-border p-4 my-4 rounded-card"
+          disabled={busy}
+        >
+          <legend className="font-semibold px-[0.4rem]">
+            Konfigurasi bisnis
+          </legend>
           <SelectField
             label="Tujuan konfigurasi"
             value={draft.purpose}
@@ -449,7 +462,7 @@ function SettingsForm({
               Produksi — nilai nyata, perlu persetujuan Owner
             </option>
           </SelectField>
-          <div className={styles.rows}>
+          <div className="grid grid-cols-[repeat(auto-fit,_minmax(min(100%,_14rem),_1fr))] gap-4 items-end">
             {(['min_days', 'max_days'] as const).map((key, i) => (
               <TextField
                 key={key}
@@ -492,7 +505,10 @@ function SettingsForm({
             otomatis.
           </p>
           {draft.rates.map((rate, index) => (
-            <div className={styles.rows} key={index}>
+            <div
+              className="grid grid-cols-[repeat(auto-fit,_minmax(min(100%,_14rem),_1fr))] gap-4 items-end"
+              key={index}
+            >
               <TextField
                 label={`Hari tarif ${index + 1}`}
                 type="number"
@@ -549,9 +565,14 @@ function SettingsForm({
           </Button>
           <h2>Wilayah dan biaya pengiriman per pesanan</h2>
           {draft.regions.map((region, index) => (
-            <fieldset key={index}>
-              <legend>Wilayah {index + 1}</legend>
-              <div className={styles.rows}>
+            <fieldset
+              className="min-w-0 border border-solid border-control-border p-4 my-4 rounded-card"
+              key={index}
+            >
+              <legend className="font-semibold px-[0.4rem]">
+                Wilayah {index + 1}
+              </legend>
+              <div className="grid grid-cols-[repeat(auto-fit,_minmax(min(100%,_14rem),_1fr))] gap-4 items-end">
                 <TextField
                   label={`Kode wilayah ${index + 1}`}
                   required
@@ -646,7 +667,7 @@ function SettingsForm({
               berlaku publik.
             </Feedback>
           )}
-          <div className={styles.actions}>
+          <div className="flex flex-wrap gap-3 my-4">
             <Button type="submit" disabled={!dirty}>
               Simpan draft pengaturan
             </Button>
@@ -698,7 +719,7 @@ function SettingsForm({
               </ul>
               {data.draft &&
                 Object.entries(data.draft.terms).map(([key, text]) => (
-                  <p className={styles.preview} key={key}>
+                  <p className="whitespace-pre-wrap" key={key}>
                     {
                       (
                         {
@@ -800,7 +821,7 @@ export function OwnerEditor({ section }: { section: 'product' | 'settings' }) {
     }
   };
   return (
-    <section className={styles.panel} aria-label="Editor Owner">
+    <section className="max-w-256 wrap-anywhere" aria-label="Editor Owner">
       <h1 ref={heading} tabIndex={-1}>
         {section === 'product' ? 'Produk Lumora' : 'Pengaturan bisnis'}
       </h1>
@@ -902,8 +923,11 @@ function PhotoCard({
     };
   }, [photo.id, refresh, preview]);
   return (
-    <fieldset disabled={busy}>
-      <legend>
+    <fieldset
+      className="min-w-0 border border-solid border-control-border p-4 my-4 rounded-card"
+      disabled={busy}
+    >
+      <legend className="font-semibold px-[0.4rem]">
         Foto{' '}
         {photo.published ? 'publik' : photo.archived ? 'diarsipkan' : 'draft'}
       </legend>
@@ -915,7 +939,7 @@ function PhotoCard({
           unoptimized
           width={photo.width}
           height={photo.height}
-          className={styles.image}
+          className="block w-[min(100%,_20rem)] h-auto max-h-80 object-contain"
           src={image}
           alt={photo.alt ?? 'Pratinjau privat foto yang belum disetujui'}
         />
@@ -952,7 +976,7 @@ function PhotoCard({
                 ))}
             </SelectField>
           )}
-          <div className={styles.actions}>
+          <div className="flex flex-wrap gap-3 my-4">
             {photo.published ? (
               <Confirmation
                 label="Tarik foto"
@@ -1073,13 +1097,19 @@ function PhotoEditor({
           if (file) void run(() => client.upload(file, csrf));
         }}
       >
-        <fieldset disabled={busy}>
-          <legend>Unggah foto produk</legend>
+        <fieldset
+          className="min-w-0 border border-solid border-control-border p-4 my-4 rounded-card"
+          disabled={busy}
+        >
+          <legend className="font-semibold px-[0.4rem]">
+            Unggah foto produk
+          </legend>
           <label htmlFor="product-photo">File foto</label>
           <input
             key={revision}
             id="product-photo"
             type="file"
+            className="max-w-full min-h-[44px] [font-family:inherit] text-[length:inherit] focus-visible:[outline:3px_solid_var(--color-primary)] focus-visible:outline-offset-3"
             accept="image/jpeg,image/png,image/webp"
             onChange={(e) => {
               const next = e.target.files?.[0] ?? null;
@@ -1099,7 +1129,7 @@ function PhotoEditor({
               }
             }}
           />
-          <div className={styles.actions}>
+          <div className="flex flex-wrap gap-3 my-4">
             <Button type="submit" disabled={!file}>
               Unggah foto
             </Button>

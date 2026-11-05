@@ -37,10 +37,21 @@ running it, then restart the local app.
 
 ## Authoring conventions
 
-Use utilities directly for simple markup. Repeated component-family styles live
-in adjacent `*.styles.ts` files as complete literal class strings. These are plain
-maps, not a runtime styling framework. Reuse shared controls instead of copying a
-whole button/field/dialog utility list into screens.
+Use utilities directly in JSX for layout, spacing and individual elements.
+Do not create a companion `styles.ts` for every component or screen. The five
+style maps from the initial migration have been removed in the follow-up
+refactor requested by the Owner.
+
+Keep small variant maps next to their consuming component: `Button` variants and
+status tones live in `controls.tsx`. The input/select class string is local to
+that file because both controls share the same treatment. Reuse shared controls
+instead of copying whole button/field/dialog class lists into screens.
+
+Extract a component when it centralizes a repeated treatment with a clear
+purpose. `ActionLink` shares customer CTA styling between navigation and content;
+the screen-local `ContentSection` shares repeated section spacing and heading
+hierarchy. Simple wrappers and short utility lists can remain inline. Do not
+add generic layout frameworks or variant libraries without a concrete need.
 
 ```tsx
 <section className="grid gap-4 rounded-card bg-surface p-4 text-text">
@@ -56,6 +67,11 @@ whole button/field/dialog utility list into screens.
   spacing; do not round dimensions merely to fit a scale.
 - Keep classes complete and literal. Select complete variants from a map; never
   construct `bg-${tone}`. No safelist or browser-side style generation is needed.
+- Put classes on the element they style when its markup is owned locally.
+  Descendant selectors remain appropriate for deliberate shared boundaries,
+  such as section typography or focus inside a dialog with caller-owned content.
+  Prefer built-in variants (`disabled:`, `focus-visible:`, `aria-invalid:`,
+  `aria-pressed:`) over equivalent arbitrary selectors.
 - Class string order does not determine the CSS cascade. Avoid competing
   shorthand/longhand declarations: `font: inherit` can override font weight and
   `border` can override variant border colors. Without Preflight, use
@@ -78,6 +94,11 @@ Run browser journeys covering controls, keyboard/modal focus, session privacy,
 Owner drafts/approval and precise rupiah, gallery/mobile navigation and recovery
 states. Responsive checks cover 375/390/430/768/1024/1440 px. Inspect screenshots
 too: interaction tests alone do not prove visual equivalence or Owner approval.
+The upload journey checks inherited font size, minimum target height and visible
+focus to guard the malformed upload class found after the initial migration.
+Build success alone is insufficient: Tailwind can silently ignore invalid class
+names. Review bracket/variant syntax and generated/computed styles when changing
+arbitrary utilities; frontend lint/type checks do not validate every utility.
 
 References: [Tailwind Next.js installation](https://tailwindcss.com/docs/installation/framework-guides/nextjs),
 [omitting Preflight](https://tailwindcss.com/docs/preflight#disabling-preflight),

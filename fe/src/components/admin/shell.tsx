@@ -12,7 +12,6 @@ import {
 } from '../../lib/admin-navigation';
 import { useAdminSession } from './session';
 import { SignIn } from './sign-in';
-import styles from './shell.styles';
 
 export function AdminShell({ children }: { children: ReactNode }) {
   const { state, refresh, logout } = useAdminSession();
@@ -75,24 +74,24 @@ export function AdminShell({ children }: { children: ReactNode }) {
         >
           Lewati ke konten administrasi
         </a>
-        <header className={styles.header}>
+        <header className="flex items-center justify-between gap-4 flex-wrap p-[1.25rem_clamp(1rem,_4vw,_2rem)] border-b [border-bottom-style:solid] border-b-border bg-surface">
           <Link
-            className="font-heading [font-size:2rem] no-underline"
+            className="font-heading text-[2rem] no-underline"
             href="/"
             aria-label="Lumora — Beranda"
           >
             Lumora
           </Link>
-          <div className={styles.identity}>
+          <div className="flex items-center gap-4">
             <span>{state.identity.role === 'OWNER' ? 'Owner' : 'Admin'}</span>
             <Button variant="secondary" onClick={() => void logout()}>
               Keluar
             </Button>
           </div>
         </header>
-        <div className={styles.frame}>
+        <div className="grid grid-cols-[15rem_minmax(0,_1fr)] min-h-[70vh] [@media(width<=55rem)]:block">
           <aside
-            className={styles.sidebar}
+            className="p-4 border-r [border-right-style:solid] border-r-border bg-surface-soft [@media(width<=55rem)]:[border-right:0] [@media(width<=55rem)]:border-b [@media(width<=55rem)]:[border-bottom-style:solid] [@media(width<=55rem)]:border-b-border"
             onKeyDown={(event) => {
               if (event.key === 'Escape' && open) {
                 setOpen(false);
@@ -102,7 +101,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
           >
             <button
               ref={toggle}
-              className={styles.toggle}
+              className="hidden min-h-[44px] w-full [font-family:inherit] text-[length:inherit] font-semibold text-start p-3 bg-surface text-primary border border-solid border-control-border rounded-control [@media(width<=55rem)]:block"
               type="button"
               aria-expanded={open}
               aria-controls="admin-navigation"
@@ -113,10 +112,10 @@ export function AdminShell({ children }: { children: ReactNode }) {
             <nav
               id="admin-navigation"
               aria-label="Navigasi administrasi"
-              className={styles.navigation}
+              className="sticky top-4 [@media(width<=55rem)]:hidden [@media(width<=55rem)]:static [@media(width<=55rem)]:mt-3 [@media(width<=55rem)]:data-[open=true]:block"
               data-open={open}
             >
-              <ul>
+              <ul className="list-none m-0 p-0">
                 {adminSections
                   .filter(
                     (section) =>
@@ -127,6 +126,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
                       <Link
                         href={section.href}
                         prefetch={false}
+                        className="flex items-center min-h-[44px] px-[0.8rem] py-[0.65rem] rounded-control no-underline aria-[current=page]:text-surface aria-[current=page]:bg-primary aria-[current=page]:font-semibold hover:not-aria-[current=page]:bg-surface hover:not-aria-[current=page]:underline"
                         aria-current={
                           path === section.href ? 'page' : undefined
                         }
@@ -142,11 +142,14 @@ export function AdminShell({ children }: { children: ReactNode }) {
           <main
             ref={main}
             id="admin-content"
-            className={styles.content}
+            className="min-w-0 p-[clamp(1.25rem,_4vw,_3rem)] wrap-anywhere [&>:not([data-breadcrumb])]:max-w-240"
             tabIndex={-1}
             key={path}
           >
-            <p data-breadcrumb className={styles.breadcrumb}>
+            <p
+              data-breadcrumb
+              className="text-text-muted text-[0.9375rem] my-[0_1.5rem]"
+            >
               Administrasi / {adminSection(path)?.label ?? 'Halaman'}
             </p>
             {allowed ? (
@@ -162,7 +165,9 @@ export function AdminShell({ children }: { children: ReactNode }) {
             )}
           </main>
         </div>
-        <footer className={styles.footer}>Lumora · Administrasi</footer>
+        <footer className="p-[1.5rem_2rem] border-t [border-top-style:solid] border-t-border">
+          Lumora · Administrasi
+        </footer>
       </div>
     </>
   );

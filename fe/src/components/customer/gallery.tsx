@@ -4,7 +4,6 @@ import { useState } from 'react';
 import { Button } from '../ui/controls';
 import { Dialog } from '../ui/dialog';
 import type { PublicPhoto } from '../../lib/api/public-catalog';
-import styles from './site.styles';
 export function Gallery({ photos }: { photos: PublicPhoto[] }) {
   const [index, setIndex] = useState(0),
     [open, setOpen] = useState(false),
@@ -21,7 +20,14 @@ export function Gallery({ photos }: { photos: PublicPhoto[] }) {
     );
   const image = (large = false) =>
     failed.includes(selected.url) ? (
-      <span role="status">
+      <span
+        role="status"
+        className={
+          large
+            ? undefined
+            : 'block p-8 [font:1rem/1.7_var(--font-body)] text-text text-left'
+        }
+      >
         Foto belum dapat dimuat. Pilih foto lain atau muat ulang informasi
         produk.
       </span>
@@ -32,7 +38,11 @@ export function Gallery({ photos }: { photos: PublicPhoto[] }) {
         alt={selected.alt}
         width={selected.width}
         height={selected.height}
-        className={large ? styles.lightbox : styles.photo}
+        className={
+          large
+            ? 'block w-full h-auto max-h-[60vh] object-contain'
+            : 'rounded-card bg-surface-soft w-full aspect-[4/5] object-contain block h-auto max-h-136'
+        }
         onError={() =>
           setFailed((value) =>
             value.includes(selected.url) ? value : [...value, selected.url],
@@ -44,7 +54,7 @@ export function Gallery({ photos }: { photos: PublicPhoto[] }) {
     <>
       <button
         type="button"
-        className={styles.galleryButton}
+        className="block w-full p-0 border-0 bg-surface-soft cursor-zoom-in rounded-card"
         aria-label={`Perbesar foto: ${selected.alt}`}
         onClick={() => setOpen(true)}
       >
@@ -56,7 +66,7 @@ export function Gallery({ photos }: { photos: PublicPhoto[] }) {
         </Button>
       )}
       <div
-        className={styles.thumbnails}
+        className="flex gap-[0.65rem] overflow-x-auto p-[0.6rem_3px]"
         role="group"
         aria-label="Pilih foto produk"
       >
@@ -64,7 +74,7 @@ export function Gallery({ photos }: { photos: PublicPhoto[] }) {
           <button
             type="button"
             key={photo.url}
-            className={styles.thumb}
+            className="flex-[0_0_5rem] p-[3px] min-h-[54px] border-2 border-solid border-transparent rounded-control bg-surface-soft cursor-pointer aria-pressed:border-primary"
             aria-label={`Foto ${i + 1}: ${photo.alt}`}
             aria-pressed={index === i}
             onClick={() => setIndex(i)}
@@ -96,11 +106,12 @@ export function Gallery({ photos }: { photos: PublicPhoto[] }) {
               width={80}
               height={64}
               loading="lazy"
+              className="w-full h-16 object-contain block"
             />
           </button>
         ))}
       </div>
-      <div className={styles.galleryNav}>
+      <div className="flex flex-wrap gap-3 items-center justify-between mt-4">
         <Button
           variant="secondary"
           disabled={photos.length < 2}
@@ -126,7 +137,7 @@ export function Gallery({ photos }: { photos: PublicPhoto[] }) {
         onDismiss={() => setOpen(false)}
       >
         {image(true)}
-        <div className={styles.actions}>
+        <div className="flex flex-wrap gap-[0.85rem] my-6">
           {failed.includes(selected.url) && (
             <Button variant="secondary" onClick={() => setFailed([])}>
               Muat ulang foto

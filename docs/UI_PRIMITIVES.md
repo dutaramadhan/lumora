@@ -4,7 +4,7 @@ Implementation record for PRD FR-05/FR-06 and DESIGN §§2, 7.2–7.4. Exact col
 
 ## Scope and use
 
-`fe/src/components/ui/controls.tsx` provides `Button`, `TextField`, `SelectField`, `CheckboxField`, `StatusBadge` and `Feedback`. `dialog.tsx` provides a controlled native `Dialog`; shared Tailwind utility strings are in `ui.styles.ts`, with reusable `@theme` tokens in `app/globals.css`. See [STYLING.md](STYLING.md) for configuration, conventions and migration scope.
+`fe/src/components/ui/controls.tsx` provides `Button`, `TextField`, `SelectField`, `CheckboxField`, `StatusBadge` and `Feedback`. `dialog.tsx` provides a controlled native `Dialog`. Tailwind utilities live beside their markup; small button/tone variant maps and the shared input/select class string are local to `controls.tsx`. Reusable `@theme` tokens remain in `app/globals.css`. See [STYLING.md](STYLING.md) for configuration, conventions and migration scope.
 
 The existing `/admin/settings/users` screen consumes these components. It asks for confirmation before sending an access command, showing email, role, active state and the session-revocation warning. Cancel/Escape retains form input and sends no command. Passwords never appear in the confirmation. Saving, authorization and audit remain in the existing Express API. No demo/gallery route or additional product workflow is shipped.
 

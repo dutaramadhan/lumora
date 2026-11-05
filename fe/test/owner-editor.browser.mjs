@@ -213,7 +213,25 @@ export async function checkOwnerEditor(base) {
         .evaluate((element) => element === document.activeElement),
       true,
     );
-    await page.getByLabel('File foto', { exact: true }).setInputFiles({
+    const upload = page.getByLabel('File foto', { exact: true });
+    const uploadStyle = await upload.evaluate((element) => {
+      const css = getComputedStyle(element);
+      return {
+        fontSize: css.fontSize,
+        surroundingFontSize: getComputedStyle(element.parentElement).fontSize,
+        height: element.getBoundingClientRect().height,
+      };
+    });
+    assert.equal(uploadStyle.fontSize, uploadStyle.surroundingFontSize);
+    assert.ok(uploadStyle.height >= 44, 'upload target remains accessible');
+    await upload.focus();
+    assert.equal(
+      await upload.evaluate(
+        (element) => getComputedStyle(element).outlineWidth,
+      ),
+      '3px',
+    );
+    await upload.setInputFiles({
       name: 'fixture.png',
       mimeType: 'image/png',
       buffer: Buffer.from('synthetic-upload'),

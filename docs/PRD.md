@@ -56,6 +56,7 @@ Customer accounts, vouchers/promotions, decoration packages, branches, WhatsApp 
 ### Inventory and period rules (BR-01 to BR-08)
 
 - **BR-01:** Rental period is a local-date half-open interval **`[rental_start, rental_end)`**. End must be after start; minimum/maximum duration configurable. Persist technical instants in UTC.
+- **Owner clarification — 5 November 2026:** Customers can select a single usage day or an inclusive range of usage days. A 5 November-only rental is one day, encoded as `[2026-11-05,2026-11-06)`; usage from 5 through 8 November is four days, encoded as `[2026-11-05,2026-11-09)`. UI labels must distinguish the last day used from the exclusive API end date. This does not approve return/handoff hours, turnaround buffers, a maximum duration or actual duration rates.
 - **BR-02:** Overlap iff `requested_start < existing_end AND requested_end > existing_start`. Active holds block; cancelled/expired reservations do not block.
 - **BR-03:** Inactive/damaged units and overlapping maintenance are unavailable. A unit's global condition alone is insufficient for date availability.
 - **BR-04:** A unit not returned **and inspected** remains unavailable for subsequent handoff, even after its scheduled rental end. Schedule changes and early returns re-evaluate eligibility in a transaction.

@@ -218,17 +218,181 @@
             </div>
           </section>
           <section
-            class="grid md:grid-cols-3 border-y border-y-border [border-top-style:solid] [border-bottom-style:solid] py-6 gap-6 text-sm"
+            id="home-availability"
+            data-availability
+            class="scroll-mt-8 rounded-card border border-solid border-border bg-surface p-5 md:p-7 my-5"
           >
-            <p class="m-0">
-              <span class="text-text-muted">01 /</span> Kenali produk
+            <div class="flex flex-wrap justify-between gap-3 items-start">
+              <div>
+                <p
+                  class="text-xs font-semibold uppercase tracking-[0.16em] text-primary m-0"
+                >
+                  Rencanakan sewa
+                </p>
+                <h2 class="text-2xl md:text-3xl font-medium mt-2 mb-5">
+                  Cek tanggal acara Anda
+                </h2>
+              </div>
+              <span class="text-xs rounded-full bg-surface-soft px-3 py-2"
+                >Contoh UI · belum terhubung ke stok</span
+              >
+            </div>
+            <fieldset class="border-0 p-0 m-0 min-w-0">
+              <legend class="text-sm font-semibold mb-3">Lama pemakaian</legend>
+              <div class="flex flex-wrap gap-5 mb-5 text-sm">
+                <label class="flex items-center gap-2 min-h-11"
+                  ><input
+                    type="radio"
+                    name="home-period"
+                    value="single"
+                    checked
+                    class="w-4 h-4 accent-primary"
+                  />Satu hari</label
+                ><label class="flex items-center gap-2 min-h-11"
+                  ><input
+                    type="radio"
+                    name="home-period"
+                    value="range"
+                    class="w-4 h-4 accent-primary"
+                  />Beberapa hari</label
+                >
+              </div>
+              <div
+                data-period-fields
+                class="grid md:grid-cols-2 xl:grid-cols-[1fr_1fr_0.7fr_auto] items-end gap-4"
+              >
+                <label class="grid gap-2 text-sm font-semibold"
+                  >Produk<input
+                    readonly
+                    value="Standing rotary Lumora"
+                    class="min-w-0 w-full min-h-11 rounded-control border border-solid border-control-border bg-background px-3 py-3 [font-family:inherit] text-sm text-text" /></label
+                ><label class="grid gap-2 text-sm font-semibold"
+                  ><span data-start-label>Tanggal acara</span
+                  ><input
+                    data-start
+                    readonly
+                    type="date"
+                    value="2026-11-05"
+                    aria-describedby="home-period-help"
+                    class="min-w-0 w-full min-h-11 rounded-control border border-solid border-control-border bg-background px-3 py-3 [font-family:inherit] text-sm text-text" /></label
+                ><label
+                  data-end-label
+                  hidden
+                  class="grid gap-2 text-sm font-semibold"
+                  >Tanggal terakhir dipakai<input
+                    data-end
+                    readonly
+                    type="date"
+                    value="2026-11-08"
+                    aria-describedby="home-period-help"
+                    class="min-w-0 w-full min-h-11 rounded-control border border-solid border-control-border bg-background px-3 py-3 [font-family:inherit] text-sm text-text" /></label
+                ><label class="grid gap-2 text-sm font-semibold"
+                  >Jumlah unit<select
+                    class="min-w-0 w-full min-h-11 rounded-control border border-solid border-control-border bg-background px-3 py-3 [font-family:inherit] text-sm text-text"
+                  >
+                    <option>1 unit</option>
+                    <option>2 unit</option>
+                  </select></label
+                ><button
+                  type="button"
+                  disabled
+                  class="min-h-11 rounded-control border border-solid border-control-border bg-surface-soft text-text-muted px-5 py-3 font-semibold text-sm"
+                >
+                  Cek Ketersediaan
+                </button>
+              </div>
+            </fieldset>
+            <p
+              id="home-period-help"
+              data-period-summary
+              class="text-sm text-primary mt-5 mb-2"
+            >
+              5 November 2026 · 1 hari pemakaian.
             </p>
-            <p class="m-0">
-              <span class="text-text-muted">02 /</span> Pahami ketentuan
+            <p class="text-xs text-text-muted m-0 leading-relaxed">
+              Tanggal terakhir masih termasuk pemakaian. Prototype tidak
+              memeriksa atau menahan unit; API ketersediaan belum
+              diimplementasikan.
             </p>
-            <p class="m-0">
-              <span class="text-text-muted">03 /</span> Rencanakan sewa
+          </section>
+          <section class="bg-surface-soft rounded-card p-5 md:p-8 mt-10">
+            <p
+              class="text-xs font-semibold uppercase tracking-[0.16em] text-primary"
+            >
+              Sewa tanpa ragu
             </p>
+            <h2 class="text-3xl md:text-4xl font-medium max-w-120">
+              Setiap langkah dibuat jelas.
+            </h2>
+            <div class="grid md:grid-cols-3 gap-5 mt-7">
+              <article
+                class="rounded-card border border-solid border-border bg-surface p-6"
+              >
+                <svg
+                  aria-hidden="true"
+                  width="24"
+                  height="24"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.7"
+                  class="text-[#9b6b2c]"
+                >
+                  <rect x="4" y="5" width="16" height="16" rx="2" />
+                  <path d="M8 3v4m8-4v4M4 11h16m-11 5 2 2 4-4" />
+                </svg>
+                <h3 class="text-xl mt-5 mb-3 font-medium">
+                  Tanggal transparan
+                </h3>
+                <p class="text-sm text-text-muted m-0 leading-relaxed">
+                  Pilih satu hari atau beberapa hari. Hasil pengecekan tidak
+                  menahan unit.
+                </p>
+              </article>
+              <article
+                class="rounded-card border border-solid border-border bg-surface p-6"
+              >
+                <svg
+                  aria-hidden="true"
+                  width="24"
+                  height="24"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.7"
+                  class="text-[#9b6b2c]"
+                >
+                  <path d="M12 3 4 7v6c0 4 8 8 8 8s8-4 8-8V7Z" />
+                  <path d="m8 12 3 3 5-5" />
+                </svg>
+                <h3 class="text-xl mt-5 mb-3 font-medium">Harga terpisah</h3>
+                <p class="text-sm text-text-muted m-0 leading-relaxed">
+                  Sewa, pengiriman, pembayaran, dan deposit ditampilkan terpisah
+                  saat transaksi tersedia.
+                </p>
+              </article>
+              <article
+                class="rounded-card border border-solid border-border bg-surface p-6"
+              >
+                <svg
+                  aria-hidden="true"
+                  width="24"
+                  height="24"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.7"
+                  class="text-[#9b6b2c]"
+                >
+                  <path d="M20 10a8 8 0 1 0-1 8M20 4v6h-6" />
+                </svg>
+                <h3 class="text-xl mt-5 mb-3 font-medium">Unit terkelola</h3>
+                <p class="text-sm text-text-muted m-0 leading-relaxed">
+                  Informasi unit dan perjalanan sewa ditampilkan setelah
+                  pemesanan tersedia.
+                </p>
+              </article>
+            </div>
           </section>
           <section class="grid md:grid-cols-[0.7fr_1.3fr] gap-8 py-14">
             <div>
@@ -275,124 +439,60 @@
           </section>
           <section
             id="home-steps"
-            class="py-10 border-t border-t-border [border-top-style:solid]"
+            class="grid lg:grid-cols-[0.8fr_1.2fr] gap-8 lg:gap-16 py-14"
           >
-            <div class="md:flex justify-between items-end">
+            <div>
               <p
-                class="text-xs uppercase tracking-[0.16em] font-semibold text-primary"
+                class="text-xs font-semibold uppercase tracking-[0.16em] text-primary"
               >
-                Dari rencana hingga pengembalian
+                Cara sewa
               </p>
-              <p class="text-sm text-text-muted max-w-80">
-                Alur untuk membantu Anda memahami proses. Fitur transaksi tetap
-                mengikuti tahapan development.
-              </p>
+              <h2 class="text-3xl md:text-4xl font-medium max-w-96">
+                Dari pilih tanggal sampai kembali.
+              </h2>
             </div>
-            <h2 class="text-4xl font-medium">
-              Cara sewa yang <em>mudah diikuti.</em>
-            </h2>
-            <ol class="grid md:grid-cols-2 gap-x-10 list-none p-0">
+            <ol class="list-none p-0 m-0 grid md:grid-cols-2 gap-7">
               <li
-                class="flex gap-4 border-t border-t-border [border-top-style:solid] py-5"
+                class="border-t border-t-border [border-top-style:solid] pt-5"
               >
-                <span
-                  class="shrink-0 w-11 h-11 rounded-full bg-surface-soft flex items-center justify-center font-heading text-xl"
-                  aria-hidden="true"
-                  >01</span
-                >
-                <div>
-                  <h3 class="text-lg font-medium mt-2 mb-2">
-                    Pilih periode dan jumlah
-                  </h3>
-                  <p class="text-sm text-text-muted m-0">
-                    Rincian mengikuti ketentuan yang disetujui.
-                  </p>
-                </div>
+                <span class="text-sm font-semibold text-[#9b6b2c]">01</span>
+                <h3 class="text-xl mt-3 mb-2 font-medium">Pilih periode</h3>
+                <p class="text-sm text-text-muted leading-relaxed">
+                  Tentukan tanggal pemakaian dan jumlah unit; cek ketersediaan
+                  terlebih dahulu.
+                </p>
               </li>
               <li
-                class="flex gap-4 border-t border-t-border [border-top-style:solid] py-5"
+                class="border-t border-t-border [border-top-style:solid] pt-5"
               >
-                <span
-                  class="shrink-0 w-11 h-11 rounded-full bg-surface-soft flex items-center justify-center font-heading text-xl"
-                  aria-hidden="true"
-                  >02</span
-                >
-                <div>
-                  <h3 class="text-lg font-medium mt-2 mb-2">
-                    Lengkapi detail acara
-                  </h3>
-                  <p class="text-sm text-text-muted m-0">
-                    Rincian mengikuti ketentuan yang disetujui.
-                  </p>
-                </div>
+                <span class="text-sm font-semibold text-[#9b6b2c]">02</span>
+                <h3 class="text-xl mt-3 mb-2 font-medium">Lengkapi pesanan</h3>
+                <p class="text-sm text-text-muted leading-relaxed">
+                  Isi data acara, cara penerimaan, dan alamat bila diantar saat
+                  checkout tersedia.
+                </p>
               </li>
               <li
-                class="flex gap-4 border-t border-t-border [border-top-style:solid] py-5"
+                class="border-t border-t-border [border-top-style:solid] pt-5"
               >
-                <span
-                  class="shrink-0 w-11 h-11 rounded-full bg-surface-soft flex items-center justify-center font-heading text-xl"
-                  aria-hidden="true"
-                  >03</span
-                >
-                <div>
-                  <h3 class="text-lg font-medium mt-2 mb-2">
-                    Tinjau sewa dan deposit
-                  </h3>
-                  <p class="text-sm text-text-muted m-0">
-                    Rincian mengikuti ketentuan yang disetujui.
-                  </p>
-                </div>
+                <span class="text-sm font-semibold text-[#9b6b2c]">03</span>
+                <h3 class="text-xl mt-3 mb-2 font-medium">Tinjau dan bayar</h3>
+                <p class="text-sm text-text-muted leading-relaxed">
+                  Tinjau rincian sewa serta deposit terpisah. Pembayaran
+                  mengikuti opsi yang disetujui.
+                </p>
               </li>
               <li
-                class="flex gap-4 border-t border-t-border [border-top-style:solid] py-5"
+                class="border-t border-t-border [border-top-style:solid] pt-5"
               >
-                <span
-                  class="shrink-0 w-11 h-11 rounded-full bg-surface-soft flex items-center justify-center font-heading text-xl"
-                  aria-hidden="true"
-                  >04</span
-                >
-                <div>
-                  <h3 class="text-lg font-medium mt-2 mb-2">
-                    Bayar melalui kanal tersedia
-                  </h3>
-                  <p class="text-sm text-text-muted m-0">
-                    Rincian mengikuti ketentuan yang disetujui.
-                  </p>
-                </div>
-              </li>
-              <li
-                class="flex gap-4 border-t border-t-border [border-top-style:solid] py-5"
-              >
-                <span
-                  class="shrink-0 w-11 h-11 rounded-full bg-surface-soft flex items-center justify-center font-heading text-xl"
-                  aria-hidden="true"
-                  >05</span
-                >
-                <div>
-                  <h3 class="text-lg font-medium mt-2 mb-2">
-                    Serah terima dan inspeksi
-                  </h3>
-                  <p class="text-sm text-text-muted m-0">
-                    Rincian mengikuti ketentuan yang disetujui.
-                  </p>
-                </div>
-              </li>
-              <li
-                class="flex gap-4 border-t border-t-border [border-top-style:solid] py-5"
-              >
-                <span
-                  class="shrink-0 w-11 h-11 rounded-full bg-surface-soft flex items-center justify-center font-heading text-xl"
-                  aria-hidden="true"
-                  >06</span
-                >
-                <div>
-                  <h3 class="text-lg font-medium mt-2 mb-2">
-                    Selesaikan deposit
-                  </h3>
-                  <p class="text-sm text-text-muted m-0">
-                    Rincian mengikuti ketentuan yang disetujui.
-                  </p>
-                </div>
+                <span class="text-sm font-semibold text-[#9b6b2c]">04</span>
+                <h3 class="text-xl mt-3 mb-2 font-medium">
+                  Pantau perjalanan sewa
+                </h3>
+                <p class="text-sm text-text-muted leading-relaxed">
+                  Ikuti status, serah terima, pengembalian, dan penyelesaian
+                  deposit saat fitur tersedia.
+                </p>
               </li>
             </ol>
           </section>
@@ -451,25 +551,63 @@
           </section>
         </main>
         <footer data-contact-section class="bg-primary text-surface mt-16">
-          <div class="max-w-300 mx-auto px-5 md:px-10 py-12">
-            <p class="font-heading text-3xl md:text-4xl m-0">
-              Persiapkan momen<br /><em>yang ingin dikenang.</em>
-            </p>
-            <div
-              class="grid md:grid-cols-2 gap-8 mt-8 pt-8 border-t border-t-[#8b7a6b] [border-top-style:solid]"
+          <div
+            class="max-w-300 mx-auto px-5 md:px-10 py-10 md:py-14 grid md:grid-cols-[1.4fr_0.8fr_1fr] gap-10"
+          >
+            <div>
+              <span class="font-heading text-3xl">Lumora</span>
+              <p class="font-heading italic text-lg mt-1">
+                Standing rotary hantaran
+              </p>
+              <p class="text-sm leading-relaxed max-w-80">
+                Kenali produk dan ketentuan sewa sebelum merencanakan momen
+                Anda.
+              </p>
+            </div>
+            <nav
+              aria-label="Informasi footer"
+              class="grid content-start gap-3 text-sm"
             >
-              <div>
-                <span class="font-heading text-3xl">Lumora</span>
-                <p class="text-sm">
-                  Kontak resmi akan ditampilkan setelah dikonfirmasi.
-                </p>
-              </div>
-              <nav class="flex flex-wrap gap-5 items-start text-sm">
-                <a class="text-surface" href="#legal">Syarat dan Ketentuan</a
-                ><a class="text-surface" href="#legal">Kebijakan Privasi</a>
-              </nav>
+              <h2
+                class="[font-family:var(--font-body)] text-xs font-semibold uppercase tracking-widest m-0 mb-2"
+              >
+                Informasi
+              </h2>
+              <a
+                class="text-surface no-underline hover:underline"
+                href="#home-steps"
+                >Cara Sewa</a
+              ><a
+                class="text-surface no-underline hover:underline"
+                href="#home-faq"
+                >Pertanyaan Umum</a
+              ><a
+                class="text-surface no-underline hover:underline"
+                href="#legal"
+                >Syarat Sewa</a
+              ><a
+                class="text-surface no-underline hover:underline"
+                href="#legal"
+                >Kebijakan Privasi</a
+              >
+            </nav>
+            <div>
+              <h2
+                class="[font-family:var(--font-body)] text-xs font-semibold uppercase tracking-widest m-0 mb-5"
+              >
+                Hubungi kami
+              </h2>
+              <p class="text-sm leading-relaxed">
+                Kontak resmi belum tersedia.<br />Akan ditampilkan setelah
+                dikonfigurasi dan disetujui.
+              </p>
             </div>
           </div>
+          <p
+            class="border-t border-t-[#8b7a6b] [border-top-style:solid] py-5 px-5 text-center text-xs m-0"
+          >
+            © 2026 Lumora · Proposal visual, bukan situs transaksi
+          </p>
         </footer>
       </div>
       <div data-view="product" hidden>
@@ -644,6 +782,104 @@
               </div>
             </div>
           </section>
+          <section
+            id="product-availability"
+            data-availability
+            class="scroll-mt-8 rounded-card border border-solid border-border bg-surface p-5 md:p-7 my-5"
+          >
+            <div class="flex flex-wrap justify-between gap-3 items-start">
+              <div>
+                <p
+                  class="text-xs font-semibold uppercase tracking-[0.16em] text-primary m-0"
+                >
+                  Rencanakan sewa
+                </p>
+                <h2 class="text-2xl md:text-3xl font-medium mt-2 mb-5">
+                  Cek tanggal acara Anda
+                </h2>
+              </div>
+              <span class="text-xs rounded-full bg-surface-soft px-3 py-2"
+                >Contoh UI · belum terhubung ke stok</span
+              >
+            </div>
+            <fieldset class="border-0 p-0 m-0 min-w-0">
+              <legend class="text-sm font-semibold mb-3">Lama pemakaian</legend>
+              <div class="flex flex-wrap gap-5 mb-5 text-sm">
+                <label class="flex items-center gap-2 min-h-11"
+                  ><input
+                    type="radio"
+                    name="product-period"
+                    value="single"
+                    checked
+                    class="w-4 h-4 accent-primary"
+                  />Satu hari</label
+                ><label class="flex items-center gap-2 min-h-11"
+                  ><input
+                    type="radio"
+                    name="product-period"
+                    value="range"
+                    class="w-4 h-4 accent-primary"
+                  />Beberapa hari</label
+                >
+              </div>
+              <div
+                data-period-fields
+                class="grid md:grid-cols-2 xl:grid-cols-[1fr_1fr_0.7fr_auto] items-end gap-4"
+              >
+                <label class="grid gap-2 text-sm font-semibold"
+                  >Produk<input
+                    readonly
+                    value="Standing rotary Lumora"
+                    class="min-w-0 w-full min-h-11 rounded-control border border-solid border-control-border bg-background px-3 py-3 [font-family:inherit] text-sm text-text" /></label
+                ><label class="grid gap-2 text-sm font-semibold"
+                  ><span data-start-label>Tanggal acara</span
+                  ><input
+                    data-start
+                    readonly
+                    type="date"
+                    value="2026-11-05"
+                    aria-describedby="product-period-help"
+                    class="min-w-0 w-full min-h-11 rounded-control border border-solid border-control-border bg-background px-3 py-3 [font-family:inherit] text-sm text-text" /></label
+                ><label
+                  data-end-label
+                  hidden
+                  class="grid gap-2 text-sm font-semibold"
+                  >Tanggal terakhir dipakai<input
+                    data-end
+                    readonly
+                    type="date"
+                    value="2026-11-08"
+                    aria-describedby="product-period-help"
+                    class="min-w-0 w-full min-h-11 rounded-control border border-solid border-control-border bg-background px-3 py-3 [font-family:inherit] text-sm text-text" /></label
+                ><label class="grid gap-2 text-sm font-semibold"
+                  >Jumlah unit<select
+                    class="min-w-0 w-full min-h-11 rounded-control border border-solid border-control-border bg-background px-3 py-3 [font-family:inherit] text-sm text-text"
+                  >
+                    <option>1 unit</option>
+                    <option>2 unit</option>
+                  </select></label
+                ><button
+                  type="button"
+                  disabled
+                  class="min-h-11 rounded-control border border-solid border-control-border bg-surface-soft text-text-muted px-5 py-3 font-semibold text-sm"
+                >
+                  Cek Ketersediaan
+                </button>
+              </div>
+            </fieldset>
+            <p
+              id="product-period-help"
+              data-period-summary
+              class="text-sm text-primary mt-5 mb-2"
+            >
+              5 November 2026 · 1 hari pemakaian.
+            </p>
+            <p class="text-xs text-text-muted m-0 leading-relaxed">
+              Tanggal terakhir masih termasuk pemakaian. Prototype tidak
+              memeriksa atau menahan unit; API ketersediaan belum
+              diimplementasikan.
+            </p>
+          </section>
           <div class="grid md:grid-cols-2 gap-5 my-10">
             <section
               class="scroll-mt-8 rounded-card border border-solid border-border bg-surface p-5 md:p-7"
@@ -671,25 +907,63 @@
           </div>
         </main>
         <footer data-contact-section class="bg-primary text-surface mt-16">
-          <div class="max-w-300 mx-auto px-5 md:px-10 py-12">
-            <p class="font-heading text-3xl md:text-4xl m-0">
-              Persiapkan momen<br /><em>yang ingin dikenang.</em>
-            </p>
-            <div
-              class="grid md:grid-cols-2 gap-8 mt-8 pt-8 border-t border-t-[#8b7a6b] [border-top-style:solid]"
+          <div
+            class="max-w-300 mx-auto px-5 md:px-10 py-10 md:py-14 grid md:grid-cols-[1.4fr_0.8fr_1fr] gap-10"
+          >
+            <div>
+              <span class="font-heading text-3xl">Lumora</span>
+              <p class="font-heading italic text-lg mt-1">
+                Standing rotary hantaran
+              </p>
+              <p class="text-sm leading-relaxed max-w-80">
+                Kenali produk dan ketentuan sewa sebelum merencanakan momen
+                Anda.
+              </p>
+            </div>
+            <nav
+              aria-label="Informasi footer"
+              class="grid content-start gap-3 text-sm"
             >
-              <div>
-                <span class="font-heading text-3xl">Lumora</span>
-                <p class="text-sm">
-                  Kontak resmi akan ditampilkan setelah dikonfirmasi.
-                </p>
-              </div>
-              <nav class="flex flex-wrap gap-5 items-start text-sm">
-                <a class="text-surface" href="#legal">Syarat dan Ketentuan</a
-                ><a class="text-surface" href="#legal">Kebijakan Privasi</a>
-              </nav>
+              <h2
+                class="[font-family:var(--font-body)] text-xs font-semibold uppercase tracking-widest m-0 mb-2"
+              >
+                Informasi
+              </h2>
+              <a
+                class="text-surface no-underline hover:underline"
+                href="#home-steps"
+                >Cara Sewa</a
+              ><a
+                class="text-surface no-underline hover:underline"
+                href="#home-faq"
+                >Pertanyaan Umum</a
+              ><a
+                class="text-surface no-underline hover:underline"
+                href="#legal"
+                >Syarat Sewa</a
+              ><a
+                class="text-surface no-underline hover:underline"
+                href="#legal"
+                >Kebijakan Privasi</a
+              >
+            </nav>
+            <div>
+              <h2
+                class="[font-family:var(--font-body)] text-xs font-semibold uppercase tracking-widest m-0 mb-5"
+              >
+                Hubungi kami
+              </h2>
+              <p class="text-sm leading-relaxed">
+                Kontak resmi belum tersedia.<br />Akan ditampilkan setelah
+                dikonfigurasi dan disetujui.
+              </p>
             </div>
           </div>
+          <p
+            class="border-t border-t-[#8b7a6b] [border-top-style:solid] py-5 px-5 text-center text-xs m-0"
+          >
+            © 2026 Lumora · Proposal visual, bukan situs transaksi
+          </p>
         </footer>
       </div>
       <div data-view="settings" hidden>
@@ -1579,25 +1853,63 @@ Contoh konten untuk menilai tata letak; bukan klaim produk.</textarea>
           </section>
         </main>
         <footer data-contact-section class="bg-primary text-surface mt-16">
-          <div class="max-w-300 mx-auto px-5 md:px-10 py-12">
-            <p class="font-heading text-3xl md:text-4xl m-0">
-              Persiapkan momen<br /><em>yang ingin dikenang.</em>
-            </p>
-            <div
-              class="grid md:grid-cols-2 gap-8 mt-8 pt-8 border-t border-t-[#8b7a6b] [border-top-style:solid]"
+          <div
+            class="max-w-300 mx-auto px-5 md:px-10 py-10 md:py-14 grid md:grid-cols-[1.4fr_0.8fr_1fr] gap-10"
+          >
+            <div>
+              <span class="font-heading text-3xl">Lumora</span>
+              <p class="font-heading italic text-lg mt-1">
+                Standing rotary hantaran
+              </p>
+              <p class="text-sm leading-relaxed max-w-80">
+                Kenali produk dan ketentuan sewa sebelum merencanakan momen
+                Anda.
+              </p>
+            </div>
+            <nav
+              aria-label="Informasi footer"
+              class="grid content-start gap-3 text-sm"
             >
-              <div>
-                <span class="font-heading text-3xl">Lumora</span>
-                <p class="text-sm">
-                  Kontak resmi akan ditampilkan setelah dikonfirmasi.
-                </p>
-              </div>
-              <nav class="flex flex-wrap gap-5 items-start text-sm">
-                <a class="text-surface" href="#legal">Syarat dan Ketentuan</a
-                ><a class="text-surface" href="#legal">Kebijakan Privasi</a>
-              </nav>
+              <h2
+                class="[font-family:var(--font-body)] text-xs font-semibold uppercase tracking-widest m-0 mb-2"
+              >
+                Informasi
+              </h2>
+              <a
+                class="text-surface no-underline hover:underline"
+                href="#home-steps"
+                >Cara Sewa</a
+              ><a
+                class="text-surface no-underline hover:underline"
+                href="#home-faq"
+                >Pertanyaan Umum</a
+              ><a
+                class="text-surface no-underline hover:underline"
+                href="#legal"
+                >Syarat Sewa</a
+              ><a
+                class="text-surface no-underline hover:underline"
+                href="#legal"
+                >Kebijakan Privasi</a
+              >
+            </nav>
+            <div>
+              <h2
+                class="[font-family:var(--font-body)] text-xs font-semibold uppercase tracking-widest m-0 mb-5"
+              >
+                Hubungi kami
+              </h2>
+              <p class="text-sm leading-relaxed">
+                Kontak resmi belum tersedia.<br />Akan ditampilkan setelah
+                dikonfigurasi dan disetujui.
+              </p>
             </div>
           </div>
+          <p
+            class="border-t border-t-[#8b7a6b] [border-top-style:solid] py-5 px-5 text-center text-xs m-0"
+          >
+            © 2026 Lumora · Proposal visual, bukan situs transaksi
+          </p>
         </footer>
       </div>
     </div>
@@ -1607,9 +1919,11 @@ Contoh konten untuk menilai tata letak; bukan klaim produk.</textarea>
         const key = location.hash.slice(1) || 'home';
         const active = views.some((view) => view.dataset.view === key)
           ? key
-          : key.startsWith('settings-')
-            ? 'settings'
-            : 'home';
+          : key.startsWith('product-')
+            ? 'product'
+            : key.startsWith('settings-')
+              ? 'settings'
+              : 'home';
         for (const view of views) {
           view.hidden = view.dataset.view !== active;
           const contact = view.querySelector('[data-contact-section]');
@@ -1637,6 +1951,28 @@ Contoh konten untuk menilai tata letak; bukan klaim produk.</textarea>
           menu.hidden = !menu.hidden;
           button.setAttribute('aria-expanded', String(!menu.hidden));
         });
+
+      for (const checker of document.querySelectorAll('[data-availability]')) {
+        function updatePeriod() {
+          const range = checker.querySelector('input[value="range"]').checked;
+          const fields = checker.querySelector('[data-period-fields]');
+          fields.classList.toggle(
+            'xl:grid-cols-[1fr_1fr_1fr_0.7fr_auto]',
+            range,
+          );
+          fields.classList.toggle('xl:grid-cols-[1fr_1fr_0.7fr_auto]', !range);
+          checker.querySelector('[data-end-label]').hidden = !range;
+          checker.querySelector('[data-start-label]').textContent = range
+            ? 'Tanggal mulai'
+            : 'Tanggal acara';
+          checker.querySelector('[data-period-summary]').textContent = range
+            ? 'Contoh 5–8 November 2026 · 4 hari pemakaian (5, 6, 7, dan 8).'
+            : 'Contoh 5 November 2026 · 1 hari pemakaian.';
+        }
+        for (const radio of checker.querySelectorAll('input[type="radio"]'))
+          radio.addEventListener('change', updatePeriod);
+        updatePeriod();
+      }
       showView();
     </script>
   </body>

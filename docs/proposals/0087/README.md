@@ -7,7 +7,23 @@ bukan implementasi tampilan aplikasi dan bukan penyelesaian seluruh AC issue.
 Owner menilai UI sekarang terlalu polos dan simpel. Arah di bawah merespons
 masukan itu dengan komposisi, tipografi dan perbedaan permukaan yang lebih
 berkarakter. Palet hangat dan font lokal tetap dipakai. Tidak ada keputusan
-harga, spesifikasi fisik, kebijakan, kontak, foto atau transaksi baru.
+harga, spesifikasi fisik, kebijakan pembayaran, kontak, foto atau transaksi baru.
+
+Referensi tambahan dari Owner (5 November 2026) mengarahkan area cek tanggal,
+kartu informasi, alur sewa empat langkah dan footer tiga kolom. Identitas tetap
+Lumora; nama merek lain, harga, kontak dan klaim pada referensi tidak disalin.
+Preview kini memiliki pilihan **satu hari / beberapa hari** pada beranda dan
+detail produk. Hasil stok tidak disimulasikan: tombol cek dinonaktifkan sampai
+API/UI #30/#34 diimplementasikan. Radio hanya mendemonstrasikan perbedaan form;
+tanggal contoh readonly dan ringkasan diberi label contoh.
+
+Owner mengonfirmasi tanggal terakhir masih dipakai: 5–8 November berarti empat
+hari. Konversi ke interval API tetap `[5,9)`, dan satu hari pada tanggal 5 menjadi
+`[5,6)`. Paket pilihan juga direncanakan berbagi stok standing; aksesori belum
+membatasi ketersediaan. Lihat [rencana backlog lanjutan](../../PACKAGE_AVAILABILITY_PLAN.md)
+untuk keputusan yang sudah dikonfirmasi, draft issue baru dan perubahan AC
+issue yang direkomendasikan. Tidak ada issue GitHub yang dibuat/diubah oleh
+rencana lokal ini.
 
 Owner juga menegaskan UI harus **tetap clean**. Ini batas proposal, bukan
 persetujuan visual: gunakan satu fokus utama per bagian, spacing yang konsisten,
@@ -156,7 +172,12 @@ CSS disertakan agar preview bisa dibuka offline.
 ## Verifikasi tahap proposal dan keputusan Owner
 
 Preview diperiksa dengan Edge pada 375/390/430/768/1024/1440 px untuk tujuh
-halaman: **42 pemeriksaan tanpa overflow horizontal**. Hash view, menu mobile,
+halaman dan tambahan mode rentang pada beranda/detail: **54 pemeriksaan tanpa
+overflow horizontal**. Mode satu hari/rentang dan navigasi radio lewat keyboard
+diuji; contoh rentang menampilkan empat hari, bukan tiga. Tidak ada request
+availability atau hasil stok rekaan. [Checker beranda](assets/proposal-home-availability-range.png)
+dan [checker detail](assets/proposal-product-availability-range.png) memperlihatkan
+mode rentang. Hash view, menu mobile,
 anchor ketentuan, keunikan ID, console error dan request eksternal juga diperiksa;
 tidak ada console error atau request HTTP eksternal. Screenshot aktual ditinjau
 dan toolbar yang menutupi konten pada iterasi awal diperbaiki sebelum proposal

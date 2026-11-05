@@ -4,7 +4,7 @@ import { useState, type ReactNode } from 'react';
 import { Button } from '../ui/controls';
 import { Dialog } from '../ui/dialog';
 import { PRODUCT_URL } from '../../lib/api/public-catalog';
-import styles from './site.module.css';
+import styles from './site.styles';
 const navigation = [
   ['Beranda', '/'],
   ['Produk', PRODUCT_URL],
@@ -23,7 +23,10 @@ export function CustomerShell({ children }: { children: ReactNode }) {
   }
   return (
     <div className={styles.site}>
-      <a className="skip-link" href="#main-content">
+      <a
+        className="absolute top-4 left-4 -translate-y-[200%] px-4 py-3 bg-white focus:translate-y-0"
+        href="#main-content"
+      >
         Lewati ke konten
       </a>
       <header className={styles.header}>

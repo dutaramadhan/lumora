@@ -12,7 +12,7 @@ import {
   rupiah,
   type PublicProduct,
 } from '../lib/api/public-catalog';
-import styles from '../components/customer/site.module.css';
+import styles from '../components/customer/site.styles';
 const client = createPublicCatalogClient();
 function useProduct() {
   const [state, setState] = useState<{

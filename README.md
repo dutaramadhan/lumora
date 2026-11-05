@@ -334,6 +334,10 @@ No live payment acceptance or unqualified public product assertions until these 
 
 ## External documentation
 
+Frontend styling uses Tailwind CSS 4 via PostCSS. See [STYLING.md](docs/STYLING.md)
+for setup, tokens, utility conventions, the deliberate omission of Preflight and
+verification commands. Install development dependencies before frontend builds.
+
 - [Next.js](https://nextjs.org/docs)
 - [Express.js](https://expressjs.com/)
 - [PostgreSQL](https://www.postgresql.org/docs/)

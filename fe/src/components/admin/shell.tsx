@@ -12,7 +12,7 @@ import {
 } from '../../lib/admin-navigation';
 import { useAdminSession } from './session';
 import { SignIn } from './sign-in';
-import styles from './shell.module.css';
+import styles from './shell.styles';
 
 export function AdminShell({ children }: { children: ReactNode }) {
   const { state, refresh, logout } = useAdminSession();
@@ -69,11 +69,18 @@ export function AdminShell({ children }: { children: ReactNode }) {
         data-admin-private="true"
         hidden={state.validating}
       >
-        <a className="skip-link" href="#admin-content">
+        <a
+          className="absolute top-4 left-4 -translate-y-[200%] px-4 py-3 bg-white focus:translate-y-0"
+          href="#admin-content"
+        >
           Lewati ke konten administrasi
         </a>
         <header className={styles.header}>
-          <Link className="wordmark" href="/" aria-label="Lumora — Beranda">
+          <Link
+            className="font-heading [font-size:2rem] no-underline"
+            href="/"
+            aria-label="Lumora — Beranda"
+          >
             Lumora
           </Link>
           <div className={styles.identity}>
@@ -139,7 +146,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
             tabIndex={-1}
             key={path}
           >
-            <p className={styles.breadcrumb}>
+            <p data-breadcrumb className={styles.breadcrumb}>
               Administrasi / {adminSection(path)?.label ?? 'Halaman'}
             </p>
             {allowed ? (

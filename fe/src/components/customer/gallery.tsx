@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { Button } from '../ui/controls';
 import { Dialog } from '../ui/dialog';
 import type { PublicPhoto } from '../../lib/api/public-catalog';
-import styles from './site.module.css';
+import styles from './site.styles';
 export function Gallery({ photos }: { photos: PublicPhoto[] }) {
   const [index, setIndex] = useState(0),
     [open, setOpen] = useState(false),

@@ -6,7 +6,7 @@ import { PageShell } from '../page-shell';
 import { Button, Feedback, TextField } from '../ui/controls';
 import { AdminApiError } from '../../lib/api/admin';
 import { useAdminSession } from './session';
-import styles from './shell.module.css';
+import styles from './shell.styles';
 
 export function SignIn() {
   const { state, login, refresh } = useAdminSession();

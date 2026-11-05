@@ -18,3 +18,7 @@ Server Actions. Public `/` content is still a placeholder. Admin presentation
 uses the backend-verified session provider; Express remains the authority. Keep
 private records out of admin Server Component/HTML payloads; fetch them through
 the authenticated client after verification. See `docs/ADMIN_SESSION.md`.
+
+Use Tailwind utilities for presentation; follow `docs/STYLING.md` for theme,
+literal class variants, base styles and visual verification. Reuse shared UI
+controls. Preserve the global admin privacy shield and native accessibility.

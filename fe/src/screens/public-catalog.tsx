@@ -1,6 +1,11 @@
 'use client';
 import Image from 'next/image';
-import { useEffect, useState, type ComponentPropsWithoutRef } from 'react';
+import {
+  useEffect,
+  useId,
+  useState,
+  type ComponentPropsWithoutRef,
+} from 'react';
 import { ActionLink } from '../components/customer/action-link';
 import { CustomerShell } from '../components/customer/site-shell';
 import { Gallery } from '../components/customer/gallery';
@@ -19,7 +24,7 @@ function ContentSection(
   return (
     <section
       {...props}
-      className="py-[clamp(2.5rem,_6vw,_4.5rem)] border-t [border-top-style:solid] border-t-border scroll-mt-4 [&_h2]:text-[clamp(1.75rem,_3.5vw,_2.7rem)] [&_h2]:font-medium [&_h2]:my-[0_1.3rem] [&_h3]:text-[1.25rem]"
+      className="py-10 md:py-14 border-t [border-top-style:solid] border-t-border scroll-mt-6 [&_h2]:text-[clamp(1.75rem,_3.5vw,_2.7rem)] [&_h2]:font-medium [&_h2]:my-[0_1.3rem] [&_h3]:text-[1.25rem]"
     />
   );
 }
@@ -78,22 +83,115 @@ function LoadState({ kind, retry }: { kind: string; retry: () => void }) {
   );
 }
 function Booking() {
+  const id = useId();
   return (
     <ContentSection id="pemesanan" tabIndex={-1}>
-      <p className="uppercase tracking-[0.16em] text-[0.75rem] font-semibold text-primary">
-        Pesan Sekarang
-      </p>
-      <h2>Rencanakan penyewaan Anda</h2>
-      <Feedback kind="notice">
-        Pemesanan online belum dibuka. Ketersediaan tanggal dan rincian
-        pembayaran belum dapat dikonfirmasi melalui halaman ini.
-      </Feedback>
-      <p>
-        Informasi harga bukan jaminan ketersediaan. Kontak resmi akan
-        ditampilkan setelah tersedia.
-      </p>
-      <Button disabled>Periksa ketersediaan — belum tersedia</Button>
+      <div className="rounded-card border border-solid border-border bg-surface p-5 md:p-7">
+        <p className="text-xs uppercase tracking-[0.16em] font-semibold text-primary">
+          Rencanakan sewa
+        </p>
+        <h2>Cek tanggal acara Anda</h2>
+        <Feedback kind="notice">
+          Pemesanan online belum dibuka. Ketersediaan tanggal dan rincian
+          pembayaran belum dapat dikonfirmasi melalui halaman ini.
+        </Feedback>
+        <fieldset
+          disabled
+          aria-describedby={`${id}-help`}
+          className="m-0 p-0 border-0 min-w-0"
+        >
+          <legend className="text-sm font-semibold mb-3">Lama pemakaian</legend>
+          <div className="flex flex-wrap gap-5 mb-5 text-sm">
+            <label className="flex gap-2 items-center min-h-11">
+              <input type="radio" name={`${id}-mode`} defaultChecked />
+              Satu hari
+            </label>
+            <label className="flex gap-2 items-center min-h-11">
+              <input type="radio" name={`${id}-mode`} />
+              Beberapa hari
+            </label>
+          </div>
+          <div className="grid md:grid-cols-2 gap-4">
+            <div className="grid gap-2 text-sm font-semibold">
+              <label htmlFor={`${id}-date`}> Tanggal acara</label>
+              <input
+                id={`${id}-date`}
+                type="date"
+                className="min-w-0 w-full min-h-11 p-3 border border-solid border-control-border rounded-control bg-surface-soft text-text-muted [font-family:inherit] text-sm"
+              />
+            </div>
+            <div className="grid gap-2 text-sm font-semibold">
+              <label htmlFor={`${id}-quantity`}> Jumlah unit</label>
+              <select
+                id={`${id}-quantity`}
+                className="min-w-0 w-full min-h-11 p-3 border border-solid border-control-border rounded-control bg-surface-soft text-text-muted [font-family:inherit] text-sm"
+              >
+                <option>1 unit</option>
+                <option>2 unit</option>
+              </select>
+            </div>
+          </div>
+        </fieldset>
+        <p id={`${id}-help`} className="text-sm text-text-muted">
+          Pilih satu hari atau beberapa hari saat pengecekan tanggal tersedia.
+          Tanggal terakhir termasuk hari pemakaian. Pengecekan tidak menahan
+          unit.
+        </p>
+        <Button disabled>Periksa ketersediaan — belum tersedia</Button>
+        <p className="text-xs text-text-muted">
+          Informasi harga bukan jaminan ketersediaan. Kontak resmi akan
+          ditampilkan setelah tersedia.
+        </p>
+      </div>
     </ContentSection>
+  );
+}
+function RentalGuidance() {
+  return (
+    <section
+      aria-label="Informasi perencanaan sewa"
+      className="rounded-card bg-surface-soft p-5 md:p-8 my-8"
+    >
+      <p className="text-xs uppercase tracking-[0.16em] font-semibold text-primary">
+        Sewa tanpa ragu
+      </p>
+      <h2 className="text-3xl md:text-4xl font-medium max-w-120">
+        Setiap langkah dibuat jelas.
+      </h2>
+      <div className="grid md:grid-cols-3 gap-5 mt-7">
+        {[
+          [
+            '01',
+            'Tanggal transparan',
+            'Satu hari atau beberapa hari. Pengecekan tanggal tidak menahan unit.',
+          ],
+          [
+            '02',
+            'Harga terpisah',
+            'Informasi sewa, pengiriman dan deposit ditampilkan sesuai ketentuan yang disetujui.',
+          ],
+          [
+            '03',
+            'Persiapan yang jelas',
+            'Kenali produk dan ketentuan sebelum merencanakan serah terima serta pengembalian.',
+          ],
+        ].map(([number, title, text]) => (
+          <article
+            key={number}
+            className="rounded-card border border-solid border-border bg-surface p-6 min-w-0"
+          >
+            <span
+              aria-hidden="true"
+              className="text-primary text-xs font-semibold"
+            >
+              {number}
+            </span>
+            <h3 className="text-xl font-medium mt-5 mb-3">{title}</h3>
+            <p className="text-sm text-text-muted m-0">{text}</p>
+          </article>
+        ))}
+      </div>
+    </section>
   );
 }
 function Prices({ product }: { product: PublicProduct | null }) {
@@ -186,7 +284,7 @@ export function PublicCatalog({ detail = false }: { detail?: boolean }) {
   const hero = product?.photos[0];
   return (
     <CustomerShell>
-      <section className="grid gap-10 items-center py-[clamp(3rem,_8vw,_7rem)] md:grid-cols-[minmax(0,_1.05fr)_minmax(0,_0.95fr)]">
+      <section className="grid gap-10 md:gap-16 items-center py-10 md:py-16 md:grid-cols-[minmax(0,_1.05fr)_minmax(0,_0.95fr)]">
         {detail && (
           <div>
             <Gallery
@@ -199,10 +297,15 @@ export function PublicCatalog({ detail = false }: { detail?: boolean }) {
           <p className="uppercase tracking-[0.16em] text-[0.75rem] font-semibold text-primary">
             Lumora · Standing rotary hantaran
           </p>
-          <h1 className="text-[clamp(2.5rem,_5.5vw,_5rem)] max-w-[16ch] mt-4 mb-6">
+          <h1 className="text-[clamp(2.5rem,_5vw,_4.5rem)] leading-[1.08] font-medium max-w-[16ch] mt-5 mb-6">
             {product?.name ??
               (detail ? 'Produk Lumora' : 'Sewa Standing Rotary Hantaran')}
           </h1>
+          {!detail && (
+            <p className="font-heading italic text-2xl md:text-3xl text-primary mt-0 mb-6">
+              Untuk momen yang berkesan.
+            </p>
+          )}
           {product?.description ? (
             <p className="text-[1.1rem] leading-[1.8] max-w-152 whitespace-pre-wrap">
               {product.description}
@@ -264,7 +367,7 @@ export function PublicCatalog({ detail = false }: { detail?: boolean }) {
                 onError={() => setFailedHero(hero.url)}
               />
             ) : (
-              <div className="rounded-card bg-surface-soft w-full aspect-[4/5] object-contain border border-solid border-border grid content-center justify-items-center p-8 text-center text-text-muted">
+              <div className="rounded-t-[999px] rounded-b-card bg-surface-soft w-full min-h-[360px] md:min-h-[480px] border border-solid border-border grid content-center justify-items-center p-8 text-center text-text-muted">
                 <span
                   aria-hidden="true"
                   className="[font:clamp(2.5rem,_8vw,_5rem)_var(--font-heading)] tracking-[0.1em] text-primary"
@@ -289,6 +392,8 @@ export function PublicCatalog({ detail = false }: { detail?: boolean }) {
           </div>
         )}
       </section>
+      <Booking />
+      {!detail && <RentalGuidance />}
       {detail ? (
         <>
           <ContentSection id="spesifikasi" tabIndex={-1}>
@@ -336,40 +441,105 @@ export function PublicCatalog({ detail = false }: { detail?: boolean }) {
       ) : (
         <>
           <ContentSection id="produk" tabIndex={-1}>
-            <p className="uppercase tracking-[0.16em] text-[0.75rem] font-semibold text-primary">
-              Satu produk, detail yang jelas
-            </p>
-            <h2>Kenali standing rotary Lumora</h2>
-            <p>
-              {product?.description ??
-                'Deskripsi dan spesifikasi produk akan ditampilkan setelah tersedia.'}
-            </p>
-            <ActionLink href={PRODUCT_URL} variant="secondary">
-              Lihat detail produk
-            </ActionLink>
+            <div className="grid lg:grid-cols-[0.7fr_1.3fr] gap-8">
+              <div>
+                <p className="uppercase tracking-[0.16em] text-xs font-semibold text-primary">
+                  Satu produk, detail yang jelas
+                </p>
+                <h2>
+                  Kenali standing rotary <em>Lumora.</em>
+                </h2>
+              </div>
+              <article className="bg-surface rounded-card border border-solid border-border p-6 md:p-8 min-w-0">
+                <p className="mt-0 text-text-muted">
+                  {product?.description ??
+                    'Deskripsi dan spesifikasi produk akan ditampilkan setelah tersedia.'}
+                </p>
+                <dl className="grid md:grid-cols-2 gap-4 my-6">
+                  <div className="rounded-card bg-surface-soft p-5">
+                    <dt className="text-xs uppercase tracking-wide font-semibold">
+                      Biaya sewa
+                    </dt>
+                    <dd className="m-0 mt-3 font-heading text-xl">
+                      {product?.rental?.rates[0] ? (
+                        <>
+                          {rupiah(product.rental.rates[0].amount)} / unit untuk{' '}
+                          {product.rental.rates[0].days} hari
+                        </>
+                      ) : (
+                        'Belum dipublikasikan'
+                      )}
+                    </dd>
+                  </div>
+                  <div className="rounded-card bg-surface-soft p-5">
+                    <dt className="text-xs uppercase tracking-wide font-semibold">
+                      Deposit terpisah
+                    </dt>
+                    <dd className="m-0 mt-3 font-heading text-xl">
+                      {product?.deposit ? (
+                        <>{rupiah(product.deposit.per_unit)} / unit</>
+                      ) : (
+                        'Belum ditetapkan'
+                      )}
+                    </dd>
+                  </div>
+                </dl>
+                <ActionLink href={PRODUCT_URL} variant="secondary">
+                  Lihat detail produk
+                </ActionLink>
+              </article>
+            </div>
           </ContentSection>
           <ContentSection id="cara-sewa" tabIndex={-1}>
-            <p className="uppercase tracking-[0.16em] text-[0.75rem] font-semibold text-primary">
-              Dari rencana hingga pengembalian
-            </p>
-            <h2>Cara sewa</h2>
-            <p>
-              Alur berikut menjelaskan tahapan penyewaan. Pemesanan online belum
-              dibuka; tanggal dan rincian mengikuti ketentuan yang disetujui.
-            </p>
-            <ol className="[counter-reset:step] list-none p-0 grid gap-4 [&_li]:[counter-increment:step] [&_li]:flex [&_li]:items-baseline [&_li]:gap-4 [&_li]:py-4 [&_li]:border-b [&_li]:[border-bottom-style:solid] [&_li]:border-b-border [&_li]:leading-[1.7] [&_li::before]:[content:'0'_counter(step)] [&_li::before]:[font:1.5rem_var(--font-heading)] [&_li::before]:text-primary md:grid-cols-2">
-              <li>Tentukan periode sewa dan jumlah yang dibutuhkan.</li>
-              <li>
-                Lengkapi detail pemesan dan acara saat pemesanan tersedia.
-              </li>
-              <li>Tinjau rincian sewa dan deposit sebelum pembayaran.</li>
-              <li>Pembayaran diverifikasi sebelum konfirmasi booking.</li>
-              <li>Jalani serah terima, pengembalian, dan pemeriksaan unit.</li>
-              <li>
-                Penyelesaian deposit mengikuti hasil pemeriksaan dan ketentuan
-                sewa.
-              </li>
-            </ol>
+            <div className="grid lg:grid-cols-[0.8fr_1.2fr] gap-8 lg:gap-12">
+              <div>
+                <p className="uppercase tracking-[0.16em] text-[0.75rem] font-semibold text-primary">
+                  Dari rencana hingga pengembalian
+                </p>
+                <h2>Cara sewa</h2>
+                <p>
+                  Alur berikut menjelaskan tahapan penyewaan. Pemesanan online
+                  belum dibuka; tanggal dan rincian mengikuti ketentuan yang
+                  disetujui.
+                </p>
+              </div>
+              <ol className="list-none p-0 m-0 grid md:grid-cols-2 gap-x-10 gap-y-6">
+                {[
+                  [
+                    'Pilih periode',
+                    'Tentukan tanggal pemakaian dan jumlah unit saat pengecekan tersedia.',
+                  ],
+                  [
+                    'Lengkapi pesanan',
+                    'Isi data acara, cara penerimaan, dan alamat bila diantar saat checkout tersedia.',
+                  ],
+                  [
+                    'Tinjau dan bayar',
+                    'Tinjau rincian sewa dan deposit terpisah. Pembayaran mengikuti opsi yang disetujui.',
+                  ],
+                  [
+                    'Pantau perjalanan sewa',
+                    'Ikuti status, serah terima, pengembalian, dan penyelesaian deposit saat fitur tersedia.',
+                  ],
+                ].map(([title, text], index) => (
+                  <li
+                    key={title}
+                    className="flex gap-4 border-t border-t-border [border-top-style:solid] pt-5"
+                  >
+                    <span
+                      aria-hidden="true"
+                      className="shrink-0 w-11 h-11 inline-flex items-center justify-center rounded-full bg-surface-soft font-heading text-xl whitespace-nowrap"
+                    >
+                      {String(index + 1).padStart(2, '0')}
+                    </span>
+                    <div className="min-w-0">
+                      <h3 className="mt-2 mb-2 font-medium">{title}</h3>
+                      <p className="text-sm text-text-muted mt-0">{text}</p>
+                    </div>
+                  </li>
+                ))}
+              </ol>
+            </div>
           </ContentSection>
         </>
       )}
@@ -386,7 +556,6 @@ export function PublicCatalog({ detail = false }: { detail?: boolean }) {
         </ContentSection>
       )}
       <Faq product={product} />
-      <Booking />
       <ContentSection id="kontak" tabIndex={-1}>
         <p className="uppercase tracking-[0.16em] text-[0.75rem] font-semibold text-primary">
           Hubungi Lumora
@@ -405,47 +574,49 @@ export function LegalContent({ kind }: { kind: 'terms' | 'privacy' }) {
   const terms = state.product?.terms;
   return (
     <CustomerShell>
-      <ContentSection>
-        <p className="uppercase tracking-[0.16em] text-[0.75rem] font-semibold text-primary">
-          Informasi Lumora
-        </p>
-        <h1>
-          {kind === 'terms' ? 'Syarat dan Ketentuan' : 'Kebijakan Privasi'}
-        </h1>
-        <LoadState kind={state.kind} retry={state.retry} />
-        {terms ? (
-          <>
-            <p className="text-text-muted text-[0.9375rem]">
-              Versi ketentuan: {terms.version}
-            </p>
-            {kind === 'privacy' ? (
-              <p className="whitespace-pre-wrap leading-[1.8]">
-                {terms.privacy}
+      <div className="max-w-190 mx-auto bg-surface rounded-card px-5 md:px-9 my-10 border border-solid border-border">
+        <ContentSection>
+          <p className="uppercase tracking-[0.16em] text-[0.75rem] font-semibold text-primary">
+            Informasi Lumora
+          </p>
+          <h1>
+            {kind === 'terms' ? 'Syarat dan Ketentuan' : 'Kebijakan Privasi'}
+          </h1>
+          <LoadState kind={state.kind} retry={state.retry} />
+          {terms ? (
+            <>
+              <p className="text-text-muted text-[0.9375rem]">
+                Versi ketentuan: {terms.version}
               </p>
-            ) : (
-              <>
-                {[
-                  ['Sewa', terms.rental],
-                  ['Deposit', terms.deposit],
-                  ['Pembatalan', terms.cancellation],
-                ].map(([title, content]) => (
-                  <section key={title}>
-                    <h2>{title}</h2>
-                    <p className="whitespace-pre-wrap leading-[1.8]">
-                      {content}
-                    </p>
-                  </section>
-                ))}
-              </>
-            )}
-          </>
-        ) : state.kind === 'ready' ? (
-          <Feedback kind="notice">
-            Dokumen yang disetujui belum tersedia. Pemesanan online belum
-            dibuka.
-          </Feedback>
-        ) : null}
-      </ContentSection>
+              {kind === 'privacy' ? (
+                <p className="whitespace-pre-wrap leading-[1.8]">
+                  {terms.privacy}
+                </p>
+              ) : (
+                <>
+                  {[
+                    ['Sewa', terms.rental],
+                    ['Deposit', terms.deposit],
+                    ['Pembatalan', terms.cancellation],
+                  ].map(([title, content]) => (
+                    <section key={title}>
+                      <h2>{title}</h2>
+                      <p className="whitespace-pre-wrap leading-[1.8]">
+                        {content}
+                      </p>
+                    </section>
+                  ))}
+                </>
+              )}
+            </>
+          ) : state.kind === 'ready' ? (
+            <Feedback kind="notice">
+              Dokumen yang disetujui belum tersedia. Pemesanan online belum
+              dibuka.
+            </Feedback>
+          ) : null}
+        </ContentSection>
+      </div>
     </CustomerShell>
   );
 }

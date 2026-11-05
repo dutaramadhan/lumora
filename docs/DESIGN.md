@@ -634,7 +634,7 @@ The design should accommodate configurable and as-yet-unapproved information wit
 
 ## 11. Implementation handoff instructions
 
-Issue #87 now has a concrete [visual audit and desktop/mobile proposal](proposals/0087/README.md), with a standalone offline preview and fixture screenshots. Its status is **proposed, pending Owner review**; it does not replace this specification or approve a new visual direction by itself.
+Issue #87 has a [visual audit and desktop/mobile proposal](proposals/0087/README.md), with an offline preview and fixture screenshots. Following Owner references, the clean-UI requirement, date/pool decisions and “buat sekalian lanjut”, implementation proceeds within those boundaries; [UI_POLISH.md](UI_POLISH.md) records actual changes and review evidence. Final visual review remains required before merge/closure. Neither the prototype nor implementation approves commercial assets, pricing, package contents or launch by itself.
 
 Owner-requested Tailwind migration (5 November 2026, preparatory slice of #87): existing customer/admin styling now uses Tailwind utilities and shared theme tokens. See [STYLING.md](STYLING.md) for configuration, authoring and verification. This preserves the current palette, fonts and layout; it does not constitute approval of a new visual direction. The broader desktop/mobile proposal and final visual review remain in #87.
 

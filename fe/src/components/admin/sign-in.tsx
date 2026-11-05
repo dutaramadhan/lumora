@@ -54,51 +54,64 @@ export function SignIn() {
     );
   return (
     <PageShell title="Masuk administrasi">
-      <div className="max-w-120">
-        <p>
-          Gunakan akun Admin atau Owner untuk mengakses administrasi Lumora.
-        </p>
-        {state.kind === 'anonymous' && state.message && (
-          <Feedback kind="notice">{state.message}</Feedback>
-        )}
-        {error && <Feedback kind="error">{error}</Feedback>}
-        <form onSubmit={(event) => void submit(event)} aria-busy={pending}>
-          <fieldset className="min-w-0 p-0 border-0 my-6" disabled={pending}>
-            <legend className="font-semibold">Identitas akun</legend>
-            <TextField
-              label="Email"
-              name="email"
-              type="email"
-              autoComplete="username"
-              required
-              maxLength={254}
-            />
-            <TextField
-              label="Kata sandi"
-              name="password"
-              type="password"
-              autoComplete="current-password"
-              required
-              minLength={1}
-              maxLength={128}
-            />
-            <Button
-              type="submit"
-              pending={pending}
-              pendingLabel="Memeriksa akun…"
-            >
-              Masuk
-            </Button>
-          </fieldset>
-        </form>
-        <p>Jika akses bermasalah, hubungi Owner atau pengelola sistem.</p>
-        <Button
-          variant="secondary"
-          disabled={pending}
-          onClick={() => void refresh()}
-        >
-          Periksa sesi
-        </Button>
+      <div className="grid md:grid-cols-[0.85fr_1.15fr] rounded-card overflow-hidden border border-solid border-border bg-surface">
+        <aside className="bg-primary text-surface p-6 md:p-8">
+          <p className="text-xs uppercase tracking-[0.16em]">
+            Ruang administrasi
+          </p>
+          <h2 className="text-3xl font-medium leading-tight">
+            Kelola detail.
+            <br />
+            <em>Jaga setiap momen.</em>
+          </h2>
+          <p className="text-sm">Akses khusus Admin dan Owner Lumora.</p>
+        </aside>
+        <div className="p-5 md:p-8 min-w-0">
+          <p>
+            Gunakan akun Admin atau Owner untuk mengakses administrasi Lumora.
+          </p>
+          {state.kind === 'anonymous' && state.message && (
+            <Feedback kind="notice">{state.message}</Feedback>
+          )}
+          {error && <Feedback kind="error">{error}</Feedback>}
+          <form onSubmit={(event) => void submit(event)} aria-busy={pending}>
+            <fieldset className="min-w-0 p-0 border-0 my-6" disabled={pending}>
+              <legend className="font-semibold">Identitas akun</legend>
+              <TextField
+                label="Email"
+                name="email"
+                type="email"
+                autoComplete="username"
+                required
+                maxLength={254}
+              />
+              <TextField
+                label="Kata sandi"
+                name="password"
+                type="password"
+                autoComplete="current-password"
+                required
+                minLength={1}
+                maxLength={128}
+              />
+              <Button
+                type="submit"
+                pending={pending}
+                pendingLabel="Memeriksa akun…"
+              >
+                Masuk
+              </Button>
+            </fieldset>
+          </form>
+          <p>Jika akses bermasalah, hubungi Owner atau pengelola sistem.</p>
+          <Button
+            variant="secondary"
+            disabled={pending}
+            onClick={() => void refresh()}
+          >
+            Periksa sesi
+          </Button>
+        </div>
       </div>
     </PageShell>
   );

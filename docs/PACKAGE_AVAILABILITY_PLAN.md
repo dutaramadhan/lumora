@@ -1,9 +1,12 @@
 # Pilihan hari dan paket — keputusan Owner dan rencana backlog
 
-Tanggal: 5 November 2026. Dokumen ini mencatat kebutuhan lanjutan dan rancangan
-perubahan backlog. **Draft issue di bawah belum dibuat di GitHub**; rekomendasi
-update belum mengubah body/status/dependensi issue yang ada. Tidak ada migration,
-endpoint paket, harga atau workflow transaksi baru yang diimplementasikan.
+Tanggal: 5 November 2026. Owner meminta “buat sekalian lanjut”. Issue
+[#91](https://github.com/dutaramadhan/lumora/issues/91) (backend/quote paket) dan
+[#92](https://github.com/dutaramadhan/lumora/issues/92) (editor Owner) sudah dibuat.
+Issue #12/#28/#29/#30/#32/#34/#35/#36/#87 telah diberi klarifikasi Owner dan AC
+terkait. Tidak ada status issue yang ditutup atau hard dependency baru yang
+memblokir booking dasar. #25/#26/#27 tetap Closed. Paket belum diimplementasikan;
+milestone/target rilisnya belum ditetapkan.
 
 ## Keputusan yang sudah dikonfirmasi
 
@@ -56,7 +59,7 @@ belum ditetapkan oleh contoh rentang empat hari.
 | #36 booking timeline          | Tampilkan periode pemakaian inklusif dan paket dari snapshot booking, bukan katalog/harga terkini.                                                                                                                | Update scope presentasi ketika kontrak snapshot tersedia.                             |
 | #25/#26/#27 yang sudah Closed | Pertahankan riwayat implementasi saat ini. Perluasan paket dikerjakan sebagai follow-up.                                                                                                                          | Tidak reopen atau menyatakan fitur paket sudah tercakup/selesai.                      |
 
-## Draft issue baru 1 — Backend/Database paket dan quote berversi
+## Issue #91 — Backend/Database paket dan quote berversi
 
 Judul: **[Backend/Database] Tambahkan paket pilihan untuk satu produk dan quote berversi**.
 
@@ -77,7 +80,7 @@ Scope:
 - Dokumentasikan API, schema dan batas otoritas Express. Tidak membuat stok
   standing baru, inventory aksesori, payment provider, atau allocator kedua.
 
-AC draft:
+AC yang dilacak:
 
 - [ ] Hanya paket yang lengkap dan disetujui dapat dipilih publik; draft tidak
       bocor, command Owner memakai RBAC/CSRF/versioning dan audit yang berlaku.
@@ -90,27 +93,26 @@ AC draft:
 - [ ] Migration kompatibel/aman, kontrak API/schema diperbarui dan test nyata
       PostgreSQL, auth/version/conflict serta presisi uang dijalankan.
 
-Dependensi draft: fondasi #23/#25/#18 sudah merged. Sinkronkan kontrak dengan
+Dependensi: fondasi #23/#25/#18 sudah merged. Sinkronkan kontrak dengan
 #28/#29/#30/#32 sebelum menambah hard dependency, agar tidak membuat siklus atau
 memblokir booking dasar tanpa keputusan prioritas.
 
-Priority/size usulan: P1 / M; validasi saat issue dibuat. Test plan: paket
+Priority/size: P1 / M. Test plan: paket
 unpublished/invalid, durasi 1/4 hari, tarif tidak ada, nilai rupiah besar, versi
 konflik, kompatibilitas snapshot dan contention lintas paket. DoD: AC terpenuhi,
 migration/API/docs konsisten, tes nyata, satu PR terfokus direview/CI hijau.
 
-## Draft issue baru 2 — Editor paket Owner
+## Issue #92 — Editor paket Owner
 
 Judul: **[Admin] Kelola paket, isi dan harga melalui draft serta persetujuan Owner**.
 
-Rujukan: PRD FR-02, FR-06, AC-10; DESIGN editor katalog/pengaturan; kontrak issue
-backend paket. Perluasan halaman Owner yang sudah ada, bukan dashboard baru.
+Rujukan: PRD FR-02, FR-06, AC-10; DESIGN editor katalog/pengaturan; kontrak #91. Perluasan halaman Owner yang sudah ada, bukan dashboard baru.
 
 Scope: pengelolaan daftar paket satu produk, nama/isi yang disetujui, harga
 durasi, kelengkapan, preview dan persetujuan versi tersimpan. Pertahankan pola
 unsaved, validasi, versi, role dan recovery editor yang ada.
 
-AC draft:
+AC yang dilacak:
 
 - [ ] Owner dapat menyimpan draft tanpa publikasi; hanya draft lengkap tersimpan
       yang dapat ditinjau dan disetujui secara eksplisit.
@@ -123,17 +125,17 @@ AC draft:
 - [ ] UI responsive/keyboard/label/error/pending/empty diuji; utility utama dekat
       JSX dan abstraksi mengikuti kompleksitas yang nyata.
 
-Dependensi draft: issue backend paket dan #26/#22/#21 yang sudah merged.
-Priority/size usulan: P1 / M; test plan mencakup draft/approve/conflict/permission,
+Dependensi: issue #91 dan #26/#22/#21 yang sudah merged.
+Priority/size: P1 / M; test plan mencakup draft/approve/conflict/permission,
 data panjang, precise money dan enam ukuran layar. DoD: AC terpenuhi, docs aktual,
 tes dijalankan dan PR terfokus direview/CI hijau.
 
 ## Urutan dan keputusan yang masih terbuka
 
-1. Perjelas issue #30/#34 untuk satu/rentang hari; tidak membuat duplikat.
+1. Issue #30/#34 sudah diperjelas untuk satu/rentang hari; tidak membuat duplikat.
 2. Putuskan target paket: masuk peluncuran pertama atau setelah booking dasar.
    Status prioritas ini belum ditetapkan oleh kata “nanti”.
-3. Buat dua follow-up terfokus di atas bila scope/prioritas paket disetujui.
+3. Follow-up #91/#92 sudah dibuat. Implementasi mengikuti scope dan dependensi masing-masing; tidak dimulai otomatis bersama UI polish.
 4. Tetapkan kontrak, isi/harga final dan kebijakan yang terkait; baru hubungkan
    dependensi nyata ke persistence/checkout/UI. Jangan mengaktifkan fitur dari
    contoh nama paket atau memaksakan semua issue menunggu fitur masa depan.
@@ -142,7 +144,7 @@ Hal yang masih perlu keputusan: daftar dan isi paket yang benar, jumlah
 kelengkapan per unit, harga setiap durasi, deposit berlaku global atau per paket,
 serta kebijakan mengganti paket setelah booking. Jangan menebaknya di kode.
 
-Perubahan PRD/API pada PR proposal hanya mencatat klarifikasi tanggal yang telah
+Perubahan PRD/API pada PR #90 hanya mencatat klarifikasi tanggal yang telah
 dikonfirmasi. Kontrak paket dan perubahan persistence tetap **belum diputuskan
 dan belum diimplementasikan**. Jika nantinya stok aksesori perlu dibatasi, buat
 scope tambahan untuk alokasi aksesori atomik; hal itu bukan asumsi tiket ini.

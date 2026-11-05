@@ -279,6 +279,39 @@ export async function checkPublicCatalog(base) {
       .getByRole('navigation', { name: 'Navigasi utama', exact: true })
       .evaluate((element) => parseFloat(getComputedStyle(element).columnGap));
     assert.ok(navigationGap >= 16, 'desktop links retain readable spacing');
+    assert.equal(
+      await page.getByLabel('Tanggal acara', { exact: true }).isDisabled(),
+      true,
+    );
+    assert.equal(
+      await page.getByLabel('Jumlah unit', { exact: true }).isDisabled(),
+      true,
+    );
+    for (const width of [375, 390, 430, 768, 1024, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      const numberLines = await page
+        .locator('#cara-sewa ol li > span')
+        .evaluateAll((nodes) =>
+          nodes.map((node) => {
+            const range = document.createRange();
+            range.selectNodeContents(node);
+            return new Set([...range.getClientRects()].map((rect) => rect.top))
+              .size;
+          }),
+        );
+      assert.deepEqual(
+        numberLines,
+        [1, 1, 1, 1],
+        `step numbers must not split at ${width}`,
+      );
+      assert.equal(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+        true,
+        `home overflow ${width}`,
+      );
+    }
     const heroActions = await page
       .getByRole('link', { name: 'Lihat Produk', exact: true })
       .evaluate((element) => ({

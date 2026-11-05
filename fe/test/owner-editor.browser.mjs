@@ -185,10 +185,38 @@ export async function checkOwnerEditor(base) {
       true,
     );
     const dialogHandler = (d) => d.dismiss();
+    let anchorDialogs = 0;
+    const anchorDialogHandler = (dialog) => {
+      anchorDialogs++;
+      void dialog.dismiss();
+    };
+    page.on('dialog', anchorDialogHandler);
+    const writesBeforeAnchor = writes;
+    await page
+      .getByRole('navigation', { name: 'Bagian editor produk', exact: true })
+      .getByRole('link', { name: '02 / Spesifikasi', exact: true })
+      .click();
+    assert.equal(
+      anchorDialogs,
+      0,
+      'section navigation must not discard drafts',
+    );
+    assert.equal(writes, writesBeforeAnchor);
+    assert.equal(
+      await page.getByLabel('Nama produk', { exact: true }).inputValue(),
+      'Produk nyata untuk fixture',
+    );
+    assert.equal(
+      await page
+        .locator('#product-specs')
+        .evaluate((e) => e === document.activeElement),
+      true,
+    );
+    page.off('dialog', anchorDialogHandler);
     page.on('dialog', dialogHandler);
     await page.setViewportSize({ width: 1024, height: 900 });
     await page.getByRole('link', { name: 'Dashboard', exact: true }).click();
-    assert.ok(page.url().endsWith('/admin/products'));
+    assert.equal(new URL(page.url()).pathname, '/admin/products');
     page.off('dialog', dialogHandler);
     await page
       .getByRole('button', { name: 'Simpan draft produk', exact: true })
@@ -336,6 +364,31 @@ export async function checkOwnerEditor(base) {
       });
     fail = 'CONFIGURATION_VERSION_CONFLICT';
     await page.getByLabel('Deposit per unit', { exact: true }).fill('402');
+    page.on('dialog', anchorDialogHandler);
+    const writesBeforeSettingsAnchor = writes;
+    await page
+      .getByRole('navigation', {
+        name: 'Bagian pengaturan bisnis',
+        exact: true,
+      })
+      .getByRole('link', { name: '05 / Ketentuan', exact: true })
+      .click();
+    assert.equal(anchorDialogs, 0);
+    assert.equal(writes, writesBeforeSettingsAnchor);
+    assert.equal(
+      await page.getByLabel('Deposit per unit', { exact: true }).inputValue(),
+      '402',
+    );
+    assert.equal(
+      await page
+        .getByRole('button', {
+          name: 'Setujui konfigurasi tersimpan',
+          exact: true,
+        })
+        .isDisabled(),
+      true,
+    );
+    page.off('dialog', anchorDialogHandler);
     const before = writes;
     await page
       .getByRole('button', { name: 'Simpan draft pengaturan', exact: true })

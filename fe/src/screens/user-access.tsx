@@ -60,7 +60,7 @@ function UserForm({
   return (
     <form
       onSubmit={submit}
-      className="mt-8 py-4 border-t-2 [border-top-style:solid] border-t-[#d4c8bc]"
+      className="mt-8 p-5 md:p-7 rounded-card border border-solid border-border bg-surface"
       aria-busy={busy}
     >
       <h2 ref={heading} tabIndex={-1}>
@@ -279,7 +279,7 @@ export function UserAccess() {
               {ready.items.map((user) => (
                 <li
                   key={user.id}
-                  className="flex justify-between items-center flex-wrap gap-4 border-t [border-top-style:solid] border-t-[#d4c8bc] py-4"
+                  className="flex justify-between items-center flex-wrap gap-4 border border-solid border-border bg-surface rounded-card p-5 mb-4"
                 >
                   <div className="min-w-0 flex-[1_1_14rem]">
                     <strong>{user.email}</strong>

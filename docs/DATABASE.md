@@ -1,6 +1,6 @@
 # Lumora — PostgreSQL Data Model
 
-> **Status:** Logical schema derived from PRD §9 and invariants in §§5, 8–9. Issue #16 implements the connection/migration foundation; #19 implements User/Admin-session/quota/auth-audit tables. #23 implements product/content/publication and physical-unit foundations; #24 adds media and #25 adds versioned business configuration/quote authorizations. Other domain tables remain unmigrated. [Issue #18 contract decisions](decisions/0018-mvp-contracts.md) select scalar encoding, session/refund/snapshot support and allocation/locking conventions. Owning domain issues add reviewed physical tables and constraints. No commercial policy is approved by this schema.
+> **Status:** Logical schema derived from PRD §9 and invariants in §§5, 8–9. Issue #16 implements the connection/migration foundation; #19 implements User/Admin-session/quota/auth-audit tables. #23 implements product/content/publication and physical-unit foundations; #24 adds media and #25 adds versioned business configuration/quote authorizations. #28 adds customers, reservations, unit allocations, maintenance and checkout-idempotency persistence; allocation/booking APIs and later payment/operational tables remain unimplemented. [Issue #18 contract decisions](decisions/0018-mvp-contracts.md) select scalar encoding, session/refund/snapshot support and allocation/locking conventions. Owning domain issues add reviewed physical tables and constraints. No commercial policy is approved by this schema.
 
 ## 1. Storage conventions
 
@@ -149,6 +149,10 @@ The integration harness requires an explicit test-admin URI, creates unique `lum
 Actual money stays BIGINT; business JSON uses canonical integer strings. The pg parser's raw UTC timestamp text is normalized explicitly to ISO-8601 with preserved fractional precision at the API boundary. Never store a derived outstanding balance as the immutable snapshot or collapse verified refunds/deposit movements into a reservation status. Unknown owner scheduling/expiry/transition policy remains blocked as listed in decision §7 and #12.
 
 ## 9. Test-to-schema traceability
+
+### Implemented reservation persistence (#28)
+
+Additive `202611050001_reservation_persistence.sql` creates five empty domain tables, same-product FKs, indexed half-open DATE periods, independent allocation/inspection phases, immutable pricing/policy/contact snapshots and checkout key/request digests. Generated BIGINT money columns preserve exact agreement aggregates. Deferred triggers serialize per-reservation cardinality checks, requiring exactly quantity unit rows and atomic terminal release. Physical history and idempotency results are protected from rewriting. This does not implement overlap safety: product-first locking and fresh eligibility queries remain #29. Package persistence/version extensions remain #91; no invented package columns or production seed are added. See [RESERVATION_PERSISTENCE.md](RESERVATION_PERSISTENCE.md) for the physical/writer contract, conservative down/forward recovery and real PostgreSQL tests.
 
 ### Implemented catalog and physical identities (#23)
 

@@ -2,7 +2,7 @@
 
 Status: **arah dilanjutkan oleh Owner, implementasi menunggu review hasil akhir**. Disiapkan 5 November 2026 setelah
 PR #88/#89 merged. Ini tahap audit/proposal issue [#87](https://github.com/dutaramadhan/lumora/issues/87),
-Dokumen ini menyimpan audit/proposal awal; implementasi aplikasi dilanjutkan pada PR yang sama setelah Owner meminta “buat sekalian lanjut”. Ini belum menyatakan seluruh AC selesai atau hasil akhir disetujui.
+Dokumen ini menyimpan audit/proposal awal; implementasi aplikasi dilanjutkan melalui PR terpisah setelah proposal #90 merged dan Owner meminta “buat sekalian lanjut”. Ini belum menyatakan seluruh AC selesai atau hasil akhir disetujui.
 
 Owner menilai UI sekarang terlalu polos dan simpel. Arah di bawah merespons
 masukan itu dengan komposisi, tipografi dan perbedaan permukaan yang lebih

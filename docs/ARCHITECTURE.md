@@ -109,6 +109,8 @@ Next.js route handlers/Server Actions **must not duplicate** Express business ru
 
 ## 5. Booking allocation algorithm — critical
 
+**Customer form #34:** [CUSTOMER_AVAILABILITY.md](CUSTOMER_AVAILABILITY.md) adds a shared client component and typed same-origin transport for homepage/product advisory checks. The browser normalizes inclusive usage calendar inputs only; sequence/abort guards prevent stale results and no browser price, allocation or payment authority is introduced. Express #30/#29 remains authoritative and #12 still blocks unapproved operational scheduling. Checkout integration remains separate.
+
 **Provisional read #30:** Express's [availability module](AVAILABILITY.md) uses the same #29 Product transaction and eligibility query, validates approved duration under that lock and projects only advisory counts. It creates no hold or session. Bootstrap exposes the route but keeps unresolved #12 scheduling fail-closed; counts are exercised only by explicit isolated synthetic test wiring until reviewed approval integration exists. Checkout must still revalidate independently.
 
 **Implemented core #29:** [ALLOCATION.md](ALLOCATION.md) documents the internal inventory service/repository, Product-first transaction boundary, fresh eligibility and deterministic all-or-nothing assignments. Future public/Admin/maintenance/reschedule commands share it. No booking/availability endpoint is enabled by this change; operational approval #12 still gates production and only explicit synthetic fixtures exercise scheduling. The algorithm below remains the integration target for later command/payment issues.

@@ -125,6 +125,8 @@ Conflicts: `PRODUCT_VERSION_CONFLICT` for stale version/revision, `PRODUCT_CONTE
 
 ### `GET /api/availability?start=2026-12-12&end=2026-12-13&quantity=2`
 
+Customer integration #34 uses [CUSTOMER_AVAILABILITY.md](CUSTOMER_AVAILABILITY.md): inclusive usage-date selection normalizes to the existing `start/end/quantity` query; responses must echo that request and satisfy the typed provisional-count contract. Input edits abort/invalidate old results; 409/errors preserve input for recheck. No frontend quote, hold or checkout command is added, and missing #12 operational approval remains a visible unavailable state.
+
 Implemented by #30 using the shared #29 eligibility query. The example assumes published configuration and approved scheduling; current unresolved #12 operational policy fails closed rather than advertising a count. See [AVAILABILITY.md](AVAILABILITY.md).
 
 Response shape (also includes standard `meta.request_id`):

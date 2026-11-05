@@ -77,6 +77,12 @@ There is no accessory stock allocation or implied approval of example packages.
 
 ## Rollout and validation
 
+#34 now integrates this API on homepage/product through the shared
+[customer availability form](CUSTOMER_AVAILABILITY.md). It performs calendar
+normalization and typed response validation, preserves inputs on failures and
+removes stale results. The production policy gate and no-hold contract above are
+unchanged; frontend controls cannot enable booking.
+
 No new migration is added. Startup now checks #28 reservation/unit/maintenance
 tables because the route depends on them; apply the existing reviewed migrations
 before rollout (`npm run db:migrate:release --workspace be` in production).
@@ -90,4 +96,4 @@ query/duration validation, no-hold/privacy headers, policy/publication gates,
 maintenance/condition/inspection, Product-lock wait/recheck, withdrawal and DB
 failure/redaction/recovery. `npm run check` covers lint/types/unit regressions;
 `npm run smoke --workspace be` verifies the compiled route is mounted. Frontend
-changes and customer form interaction remain #34.
+form interaction is covered by #34's frontend tests; no backend semantics changed.

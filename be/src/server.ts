@@ -12,6 +12,8 @@ import {
   createPublicQuoteRouter,
 } from './modules/catalog/business-config.controller.js';
 import { createMediaService } from './modules/media/media.service.js';
+import { createAvailabilityService } from './modules/availability/availability.service.js';
+import { createAvailabilityRouter } from './modules/availability/availability.controller.js';
 import {
   createAdminMediaRouter,
   createPublicMediaRouter,
@@ -32,6 +34,7 @@ try {
   const businessConfig = await createBusinessConfigService(database.pool);
   const catalog = await createCatalogService(database.pool, businessConfig);
   const media = await createMediaService(database.pool);
+  const availability = await createAvailabilityService(database.pool);
   const admin = createAdminRouter(auth, authConfig);
   admin.use('/products', createAdminCatalogRouter(catalog));
   admin.use('/media', createAdminMediaRouter(media));
@@ -45,6 +48,7 @@ try {
     admin,
     publicCatalog,
     createPublicMediaRouter(media),
+    createAvailabilityRouter(availability),
   );
   console.info(JSON.stringify({ event: 'server_listening' }));
 

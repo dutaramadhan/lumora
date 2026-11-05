@@ -60,7 +60,13 @@ If documents disagree, the PRD controls business requirements; record a conflict
 
 ## Local development tooling
 
-The npm workspace, Express TypeScript backend, Next.js App Router frontend and PostgreSQL migration harness are initialized. Backend Admin/Owner authentication and Owner user-management APIs are implemented, with a focused `/admin/settings/users` screen. The admin shell/sign-in are implemented; operational pages still show unavailable states until their owning issues implement them. Catalog/physical-unit seeds and Owner-approved descriptive content APIs are now implemented; protected binary media upload/access is implemented in Express with PostgreSQL storage (see [MEDIA.md](docs/MEDIA.md)); versioned business configuration and server quote are implemented (see [BUSINESS_CONFIG.md](docs/BUSINESS_CONFIG.md)); Owner product/photo and business configuration editors are implemented at `/admin/products` and `/admin/settings` (see [OWNER_EDITOR.md](docs/OWNER_EDITOR.md)); customer landing/product/legal pages are implemented in #27 (see [PUBLIC_CATALOG.md](docs/PUBLIC_CATALOG.md)); availability, checkout, approved contact and final launch gates remain separate work.
+The npm workspace, Express TypeScript backend, Next.js App Router frontend and PostgreSQL migration harness are initialized. Backend Admin/Owner authentication and Owner user-management APIs are implemented, with a focused `/admin/settings/users` screen. The admin shell/sign-in are implemented; operational pages still show unavailable states until their owning issues implement them. Catalog/physical-unit seeds and Owner-approved descriptive content APIs are now implemented; protected binary media upload/access is implemented in Express with PostgreSQL storage (see [MEDIA.md](docs/MEDIA.md)); versioned business configuration and server quote are implemented (see [BUSINESS_CONFIG.md](docs/BUSINESS_CONFIG.md)); Owner product/photo and business configuration editors are implemented at `/admin/products` and `/admin/settings` (see [OWNER_EDITOR.md](docs/OWNER_EDITOR.md)); customer landing/product/legal pages are implemented in #27 (see [PUBLIC_CATALOG.md](docs/PUBLIC_CATALOG.md)); customer availability form integration, checkout, approved contact and final launch gates remain separate work.
+
+The shared inventory allocator (#29) and provisional `GET /api/availability`
+(#30) are implemented; [AVAILABILITY.md](docs/AVAILABILITY.md) records strict query
+validation, no-hold semantics and the unresolved #12 production scheduling gate.
+The current production wiring fails closed without approved scheduling. Customer
+availability UI integration remains #34; checkout and launch gates remain separate.
 
 ### Prerequisites
 

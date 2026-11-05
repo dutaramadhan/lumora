@@ -125,7 +125,9 @@ Conflicts: `PRODUCT_VERSION_CONFLICT` for stale version/revision, `PRODUCT_CONTE
 
 ### `GET /api/availability?start=2026-12-12&end=2026-12-13&quantity=2`
 
-Proposed response shape:
+Implemented by #30 using the shared #29 eligibility query. The example assumes published configuration and approved scheduling; current unresolved #12 operational policy fails closed rather than advertising a count. See [AVAILABILITY.md](AVAILABILITY.md).
+
+Response shape (also includes standard `meta.request_id`):
 
 ```json
 {
@@ -143,9 +145,11 @@ Proposed response shape:
 Validation and guarantees:
 
 - `start < end`; owner-configured min/max duration and operational buffer policy apply.
+- All three query fields are required scalar strings. Strict calendar dates use `YYYY-MM-DD` (1000–9999, matching quote/allocation validation); quantity is exactly `1` or `2`. Duplicate, nested and unknown query parameters, including package/policy/product overrides, are rejected. Invalid date/bounds/duration returns `400 INVALID_RENTAL_PERIOD`; invalid quantity/query shape returns `400 INVALID_REQUEST`.
 - Request quantity is a positive integer and may not exceed configured sellable inventory (currently 1–2).
 - Availability counts concrete units after checking live holds, allocated reservations, maintenance, inactive/damaged condition and physical handoff/inspection restrictions.
 - The response is **advisory only**. No row is reserved until checkout's transactional hold succeeds.
+- Success uses `200` even when requested quantity cannot be fulfilled (`can_fulfill:false`, real count 0/1); booking conflicts remain `409`. Every routed response is `Cache-Control: no-store`, with no booking session, cookie, hold, internal unit IDs or restriction details. Unpublished product returns `404 NOT_FOUND`; missing/withdrawn/synthetic commercial policy or unapproved scheduling returns `503 BUSINESS_CONFIGURATION_REQUIRED`, never a fabricated zero. Database failures return a redacted error rather than an availability result.
 - A request exceeding availability must be rejected appropriately; PRD acceptance AC-02 explicitly expects `409` for quantity above current stock in booking attempt.
 
 ## 5. Guest checkout and booking lookup

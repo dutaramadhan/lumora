@@ -634,6 +634,8 @@ The design should accommodate configurable and as-yet-unapproved information wit
 
 ## 11. Implementation handoff instructions
 
+Issue #87 now has a concrete [visual audit and desktop/mobile proposal](proposals/0087/README.md), with a standalone offline preview and fixture screenshots. Its status is **proposed, pending Owner review**; it does not replace this specification or approve a new visual direction by itself.
+
 Owner-requested Tailwind migration (5 November 2026, preparatory slice of #87): existing customer/admin styling now uses Tailwind utilities and shared theme tokens. See [STYLING.md](STYLING.md) for configuration, authoring and verification. This preserves the current palette, fonts and layout; it does not constitute approval of a new visual direction. The broader desktop/mobile proposal and final visual review remain in #87.
 
 For every frontend GitHub Issue, link the relevant section of this document, PRD FR/BR/AC IDs, and the corresponding [`API.md`](API.md) contract. Specify responsive behavior, loading/empty/error/conflict states, accessibility acceptance, and backend dependencies. For proposed product lifecycle states or extra pages, first create a decision/tracking issue; do not silently treat them as PRD-approved MVP features.

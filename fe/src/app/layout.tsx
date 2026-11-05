@@ -4,7 +4,7 @@ import './globals.css';
 
 export const metadata: Metadata = {
   title: { default: 'Lumora', template: '%s | Lumora' },
-  // Placeholder shells are not approved marketing pages.
+  // Launch/indexing requires owner sign-off; public pages retain this gate.
   robots: { index: false, follow: false },
 };
 

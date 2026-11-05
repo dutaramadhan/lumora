@@ -25,7 +25,7 @@ Every `/api/admin/media` route requires a currently active Admin/Owner session a
 
 `version` must be a positive integer below 2147483647. Invalid UUID/unknown field/body returns 400, stale version `409 MEDIA_VERSION_CONFLICT`, ineligible/repeated state `409 INVALID_STATUS_TRANSITION`. EVIDENCE publication is forbidden even for Owner. Published state requires a composite FK to an immutable approval for the same object. Scope/original/creator/identity cannot change or be deleted. Public URLs use no-store and recheck visibility every request; previously downloaded copies cannot be recalled.
 
-`replaces_id` atomically withdraws a currently published PRODUCT, publishes the new object and audits both. Validation, authorization, version or audit failure rolls everything back. Changing an image/alt requires withdrawal and new approval or upload/replacement; old originals and approval rows remain. Product GET exposes only `{url,alt,width,height}` for approved photos in stable upload order. Custom ordering/primary-image UI remains #26; no frontend is introduced here.
+`replaces_id` atomically withdraws a currently published PRODUCT, publishes the new object and audits both. Validation, authorization, version or audit failure rolls everything back. Changing an image/alt requires withdrawal and new approval or upload/replacement; old originals and approval rows remain. Product GET exposes only `{url,alt,width,height}` for approved photos in stable upload order. Owner upload/alt/replacement/archive UI is implemented by #26 (see OWNER_EDITOR.md). Custom primary/order controls remain an unimplemented DESIGN proposal.
 
 ## Evidence, retention and rollout
 

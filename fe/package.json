@@ -8,7 +8,7 @@
     "build": "next build",
     "start": "next start --hostname 127.0.0.1",
     "typecheck": "next typegen && tsc --noEmit",
-    "test": "node --import tsx --test test/api-client.test.ts test/users-client.test.ts test/admin-auth.test.ts test/dev-api.test.mjs",
+    "test": "node --import tsx --test test/api-client.test.ts test/users-client.test.ts test/admin-auth.test.ts test/dev-api.test.mjs test/catalog-admin.test.ts",
     "smoke": "npm run build && node --test test/smoke.test.mjs"
   },
   "dependencies": {

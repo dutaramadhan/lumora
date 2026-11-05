@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 import { checkPrimitives } from './primitives.browser.mjs';
 import { checkAdminSession } from './session.browser.mjs';
+import { checkOwnerEditor } from './owner-editor.browser.mjs';
 
 const require = createRequire(import.meta.url);
 const next = require.resolve('next/dist/bin/next');
@@ -92,6 +93,10 @@ for (const mode of ['start', 'dev']) {
           await context.test(
             'admin sign-in, navigation, privacy and session recovery',
             () => checkAdminSession(base),
+          );
+        if (mode === 'start')
+          await context.test('Owner product/settings editor journeys', () =>
+            checkOwnerEditor(base),
           );
       } finally {
         if (process.platform === 'win32') {

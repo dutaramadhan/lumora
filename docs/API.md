@@ -89,6 +89,8 @@ The backend must not present an unapproved price or fabricated size, material, t
 
 `specifications` is null or an ordered array of `{label,value}` strings supplied and approved by Owner. The public DTO excludes draft content, user/approval identifiers, internal unit IDs/conditions and audit data. #24 supplies `photos` as approved `{url,alt,width,height}` projections in upload order, or `[]`. #25 supplies approved PRODUCTION rental/deposit policies, region fees and legal terms with version IDs; absent/unapproved/synthetic policy stays null/empty. `configuration_readiness` separates commercial approval from checkout, and `is_bookable` remains false pending booking/payment/operational gates. Descriptive publication does not approve prices or media rights; commercial policy and photos require their own explicit Owner approvals.
 
+Owner UI for these existing catalog/media/settings contracts is implemented in #26; [OWNER_EDITOR.md](OWNER_EDITOR.md) documents save/approve/withdraw/archive, unsaved/conflict and privacy behavior. Express remains authoritative; no contract or schema changes are introduced by the frontend.
+
 ### Implemented business configuration and quote (#25)
 
 [BUSINESS_CONFIG.md](BUSINESS_CONFIG.md) defines the complete configuration schema, scalar limits, missing-setting codes and arithmetic. Owner `GET/PATCH /api/admin/settings`, `POST /api/admin/settings/approve`, `/withdraw` and `/preview` use authenticated RBAC, CSRF, version checks and atomic audit. Drafts append sealed revisions; approval requires complete explicit rates/deposit/fulfillment/terms. Synthetic versions never supply public commercial data.

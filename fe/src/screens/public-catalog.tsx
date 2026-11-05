@@ -1,11 +1,7 @@
 'use client';
 import Image from 'next/image';
-import {
-  useEffect,
-  useId,
-  useState,
-  type ComponentPropsWithoutRef,
-} from 'react';
+import { AvailabilitySelection } from '../components/customer/availability-selection';
+import { useEffect, useState, type ComponentPropsWithoutRef } from 'react';
 import { ActionLink } from '../components/customer/action-link';
 import { CustomerShell } from '../components/customer/site-shell';
 import { Gallery } from '../components/customer/gallery';
@@ -80,70 +76,6 @@ function LoadState({ kind, retry }: { kind: string; retry: () => void }) {
         </div>
       )}
     </div>
-  );
-}
-function Booking() {
-  const id = useId();
-  return (
-    <ContentSection id="pemesanan" tabIndex={-1}>
-      <div className="rounded-card border border-solid border-border bg-surface p-5 md:p-7">
-        <p className="text-xs uppercase tracking-[0.16em] font-semibold text-primary">
-          Rencanakan sewa
-        </p>
-        <h2>Cek tanggal acara Anda</h2>
-        <Feedback kind="notice">
-          Pemesanan online belum dibuka. Ketersediaan tanggal dan rincian
-          pembayaran belum dapat dikonfirmasi melalui halaman ini.
-        </Feedback>
-        <fieldset
-          disabled
-          aria-describedby={`${id}-help`}
-          className="m-0 p-0 border-0 min-w-0"
-        >
-          <legend className="text-sm font-semibold mb-3">Lama pemakaian</legend>
-          <div className="flex flex-wrap gap-5 mb-5 text-sm">
-            <label className="flex gap-2 items-center min-h-11">
-              <input type="radio" name={`${id}-mode`} defaultChecked />
-              Satu hari
-            </label>
-            <label className="flex gap-2 items-center min-h-11">
-              <input type="radio" name={`${id}-mode`} />
-              Beberapa hari
-            </label>
-          </div>
-          <div className="grid md:grid-cols-2 gap-4">
-            <div className="grid gap-2 text-sm font-semibold">
-              <label htmlFor={`${id}-date`}> Tanggal acara</label>
-              <input
-                id={`${id}-date`}
-                type="date"
-                className="min-w-0 w-full min-h-11 p-3 border border-solid border-control-border rounded-control bg-surface-soft text-text-muted [font-family:inherit] text-sm"
-              />
-            </div>
-            <div className="grid gap-2 text-sm font-semibold">
-              <label htmlFor={`${id}-quantity`}> Jumlah unit</label>
-              <select
-                id={`${id}-quantity`}
-                className="min-w-0 w-full min-h-11 p-3 border border-solid border-control-border rounded-control bg-surface-soft text-text-muted [font-family:inherit] text-sm"
-              >
-                <option>1 unit</option>
-                <option>2 unit</option>
-              </select>
-            </div>
-          </div>
-        </fieldset>
-        <p id={`${id}-help`} className="text-sm text-text-muted">
-          Pilih satu hari atau beberapa hari saat pengecekan tanggal tersedia.
-          Tanggal terakhir termasuk hari pemakaian. Pengecekan tidak menahan
-          unit.
-        </p>
-        <Button disabled>Periksa ketersediaan — belum tersedia</Button>
-        <p className="text-xs text-text-muted">
-          Informasi harga bukan jaminan ketersediaan. Kontak resmi akan
-          ditampilkan setelah tersedia.
-        </p>
-      </div>
-    </ContentSection>
   );
 }
 function RentalGuidance() {
@@ -392,7 +324,7 @@ export function PublicCatalog({ detail = false }: { detail?: boolean }) {
           </div>
         )}
       </section>
-      <Booking />
+      <AvailabilitySelection />
       {!detail && <RentalGuidance />}
       {detail ? (
         <>

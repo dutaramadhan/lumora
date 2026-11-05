@@ -213,17 +213,19 @@ export async function checkPublicCatalog(base) {
       .last()
       .click();
     await page
-      .getByText('Pemesanan online belum dibuka.', { exact: false })
+      .getByText('Pemesanan dan pembayaran online belum dibuka.', {
+        exact: false,
+      })
       .first()
       .waitFor();
     assert.equal(
       await page
         .getByRole('button', {
-          name: 'Periksa ketersediaan — belum tersedia',
+          name: 'Cek ketersediaan',
           exact: true,
         })
         .isDisabled(),
-      true,
+      false,
     );
     for (const width of [375, 390, 430, 768, 1024, 1440]) {
       await page.setViewportSize({ width, height: 900 });
@@ -280,12 +282,14 @@ export async function checkPublicCatalog(base) {
       .evaluate((element) => parseFloat(getComputedStyle(element).columnGap));
     assert.ok(navigationGap >= 16, 'desktop links retain readable spacing');
     assert.equal(
-      await page.getByLabel('Tanggal acara', { exact: true }).isDisabled(),
-      true,
+      await page
+        .getByLabel('Tanggal acara (wajib)', { exact: true })
+        .isDisabled(),
+      false,
     );
     assert.equal(
       await page.getByLabel('Jumlah unit', { exact: true }).isDisabled(),
-      true,
+      false,
     );
     for (const width of [375, 390, 430, 768, 1024, 1440]) {
       await page.setViewportSize({ width, height: 900 });

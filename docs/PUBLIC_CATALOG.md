@@ -2,7 +2,7 @@
 
 Follow-up #87 applies the reviewed warm/clean direction: stronger responsive hero, honest curved empty-photo placeholder, availability teaser, information cards, four readable rental steps, structured footer and a bounded legal reading panel. Existing product names, approved photos/specifications, policy versions and precision-safe monetary values still come from the same client/API. No price or contact is invented. See [UI_POLISH.md](UI_POLISH.md).
 
-The date/quantity teaser is intentionally disabled and sends no availability request or hold. It describes future one-day/inclusive-range selection without simulating stock or enabling checkout. Functional selection/search remains #30/#34, and packages remain #91/#92 plus the mapped booking issues.
+The former disabled date/quantity teaser is replaced by #34's shared [customer availability form](CUSTOMER_AVAILABILITY.md), using #30 for advisory checks. It supports one-day/inclusive-range selection, invalidates stale results and never holds stock or enables checkout. Missing #12 scheduling approval remains an honest unavailable state. Packages remain #91/#92 plus the mapped booking issues.
 
 Routes `/`, `/products/standing-rotary-premium`, `/terms` and `/privacy` now provide Indonesian customer presentation. Existing serif/system fonts and ivory/brown/gold tokens are reused; no stock/reference/generated inventory images, fabricated testimonials, physical specifications, example prices or contact details are shipped.
 
@@ -22,7 +22,7 @@ Navigation includes Beranda, Produk, Cara Sewa, Galeri, FAQ and Kontak. Mobile u
 
 ## Booking, contact and launch gates
 
-“Pesan Sekarang” navigates to the product's booking-information section. Date availability and online checkout remain clearly unavailable until #34/#35 and their backend dependencies integrate. This page does not infer availability from catalog/unit flags or expose a payment action. Prices are not a promise of inventory; payment truth and inventory locks remain in Express.
+“Pesan Sekarang” navigates to the product's planning section. #34 implements advisory date selection; online checkout remains unavailable until #35 and its backend dependencies integrate. Production availability still requires #12 approval. This page does not infer availability from catalog/unit flags or expose a payment action. Prices are not a promise of inventory; payment truth and inventory locks remain in Express.
 
 The current public API has no approved contact/WhatsApp field. Contact sections therefore explicitly show that official contact is not yet available; no guessed `wa.me`, phone, email, address or contact form is added. Owner decision #12 plus an approved publication contract must supply real contact before go-live. Required legal links exist, but their approved terms/privacy content and all operational/launch sign-off still need completion before public release (#68). These are explicit remaining gates, not claims of launch readiness.
 

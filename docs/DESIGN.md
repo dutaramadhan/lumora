@@ -235,6 +235,8 @@ States: loading skeleton; populated grid; “Belum ada produk yang tersedia”; 
 
 ### 4.4 Availability checker [PRD]
 
+**Implemented frontend #34:** [CUSTOMER_AVAILABILITY.md](CUSTOMER_AVAILABILITY.md) records the shared homepage/product form, typed #30 client and state/accessibility tests. Owner-confirmed usage labels are **Tanggal acara** for Satu hari, or **Tanggal mulai / Tanggal terakhir dipakai** for Beberapa hari; the last day is included and normalized to the API's exclusive end. A duration helper explains the calendar-day count. No checkout or production scheduling approval is implied.
+
 Recommended placement: raised card slightly overlapping the hero on larger screens, ordinary stacked card below the hero on mobile.
 
 **Fields:** rental start date, rental end date, quantity (currently 1–2), optional fulfillment preview if price relevant. Product can be omitted or preset for the single-product MVP.
@@ -245,7 +247,7 @@ Recommended placement: raised card slightly overlapping the hero on larger scree
 | Loading | “Memeriksa ketersediaan…” + progress state |
 | Available (2) | “2 unit tersedia untuk periode ini.” |
 | Limited (1) | “Tersisa 1 unit untuk periode ini.” |
-| Unavailable (0) | “Semua unit telah dipesan pada periode ini.” + select another period |
+| Unavailable (0) | “Belum ada unit tersedia untuk periode ini.” + select another period; do not imply all units were booked when maintenance/condition/inspection may block them |
 | Invalid | Explain date/duration/quantity failure by field |
 | Request conflict | Show backend `409`, invite retry or different date |
 | Unexpected error | Recovery message and retry affordance |

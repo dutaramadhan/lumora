@@ -66,6 +66,8 @@ Do not expose detailed internal error stacks in public responses. Decide API ver
 
 ### `GET /api/products/:slug`
 
+Customer UI in #27 consumes this public read for `/`, the fixed product detail, `/terms` and `/privacy`. [PUBLIC_CATALOG.md](PUBLIC_CATALOG.md) records safe projections, unknown/error states, metadata and remaining contact/booking/launch gates. No request can preview drafts or establish booking/payment truth through the customer frontend.
+
 Implemented by #23. Unpublished/withdrawn or unknown products return `404 NOT_FOUND` using the common envelope; query parameters never enable draft preview. Only an explicitly Owner-approved content revision is public. The response is `Cache-Control: no-store`. Example shape (the name is illustrative, not a seed/default):
 
 ```json

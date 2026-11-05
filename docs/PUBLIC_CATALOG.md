@@ -1,0 +1,29 @@
+# Customer landing, product and legal pages (#27)
+
+Routes `/`, `/products/standing-rotary-premium`, `/terms` and `/privacy` now provide Indonesian customer presentation. Existing serif/system fonts and ivory/brown/gold tokens are reused; no stock/reference/generated inventory images, fabricated testimonials, physical specifications, example prices or contact details are shipped.
+
+## Published source and transport
+
+The typed browser client reads only `GET /api/products/standing-rotary-premium` through the public same-origin Express boundary. Requests omit cookies, disable caching/redirects, support cancellation and have a 15-second deadline. HTTP failures expose status only; unexpected/malformed JSON produces a generic recoverable UI error rather than rendering raw payloads.
+
+DTO projection keeps public name/description/specifications, approved media, and approved production commercial/terms data. Draft/actor/other internal fields are ignored. Photos must be same-origin `/api/media/<uuid>` previews with meaningful alt and bounded dimensions; arbitrary/external/private/data URLs are rejected. Images bypass Next optimization to preserve the backend's current-publication/no-store checks, rather than creating an independent cached public copy. Failed images show a retry action. Money remains canonical decimal strings; BigInt is used only for exact Indonesian currency **display**, never quote/DP/availability/payment calculation.
+
+Commercial information is hidden unless the API explicitly marks it ready, with matching rental/deposit/terms version UUIDs. Content-only/unconfigured older responses remain safe; unknown prices/deposit/specifications/images are accurately flagged. Legal pages render only the approved production terms returned by Express, as escaped plain text. Missing/unpublished documents show unavailable states; there is no invented legal boilerplate.
+
+## Experience and accessibility
+
+Homepage has the actual published introduction/photo when available, product/detail links, conceptual rental process, gallery, policy FAQ, booking status and contact/footer sections. The process explains the PRD's default customer journey without claiming dates, fees, handoff shortcuts or operational permissions. Product detail presents the gallery and name/description/exact-duration rate/deposit summary in a responsive two-column layout, followed by specifications, full rates, separate deposit, delivery regions and policies. No rental total is computed in the browser.
+
+Navigation includes Beranda, Produk, Cara Sewa, Galeri, FAQ and Kontak. Mobile uses the existing modal for managed focus, keyboard trap, Escape/close and focus restoration; same-page anchor selection focuses its destination. Galleries have labeled thumbnail/previous/next buttons, arrow/Home/End navigation, selection announcement and a modal with meaningful alt and close/focus behavior; no automatic carousel motion. Native details/summary provides keyboard FAQ disclosure. Responsive layout is tested at 375/390/430/768/1024/1440 pixels. Static titles/descriptions/Open Graph identify page purpose without private/unpublished facts; indexing remains disabled pending launch approval. No canonical production hostname or unapproved social image is invented.
+
+## Booking, contact and launch gates
+
+“Pesan Sekarang” navigates to the product's booking-information section. Date availability and online checkout remain clearly unavailable until #34/#35 and their backend dependencies integrate. This page does not infer availability from catalog/unit flags or expose a payment action. Prices are not a promise of inventory; payment truth and inventory locks remain in Express.
+
+The current public API has no approved contact/WhatsApp field. Contact sections therefore explicitly show that official contact is not yet available; no guessed `wa.me`, phone, email, address or contact form is added. Owner decision #12 plus an approved publication contract must supply real contact before go-live. Required legal links exist, but their approved terms/privacy content and all operational/launch sign-off still need completion before public release (#68). These are explicit remaining gates, not claims of launch readiness.
+
+## Verification and deployment
+
+`npm run check` adds typed-client tests for public credential/cache/timeout behavior, safe DTO/media projection, commercial approval gating, aligned version IDs and exact large-money display. `npm run smoke --workspace fe` adds production Playwright journeys for loading/404/error/retry, approved product/fees/specs/legal, unknown fields, image failure/recovery, mobile navigation/focus, keyboard gallery/modal, disabled booking and six responsive widths. Existing admin/Owner/accessibility journeys still run. Static product/legal routes and generic noindex metadata require no backend during build.
+
+Browser responses/photos are synthetic fixtures, not actual inventory or a live PostgreSQL end-to-end claim. Backend public visibility, approvals, snapshots and upload/finance/security invariants remain in the separate real DB suites. Optional local screenshots use `PUBLIC_CATALOG_SCREENSHOT` and are ignored artifacts. No backend/schema/dependency change is introduced. Deploy against the existing same-origin #23/#24/#25 Express APIs; without that proxy/development rewrite the UI safely shows unavailable data. Root noindex must be reviewed explicitly at launch, together with approved content/contact/policy readiness.

@@ -32,9 +32,12 @@ export function createAdminTransport(fetcher: typeof fetch = fetch) {
       csrf?: string;
       signal?: AbortSignal;
       notify?: boolean;
+      binary?: Blob;
     } = {},
   ) => {
     const url = new URL(path, 'https://lumora.invalid');
+    if (options.binary && options.body !== undefined)
+      throw new TypeError('Ambiguous request body');
     if (
       !path.startsWith('/api/admin/') ||
       !url.pathname.startsWith('/api/admin/') ||
@@ -52,17 +55,21 @@ export function createAdminTransport(fetcher: typeof fetch = fetch) {
       cache: 'no-store',
       headers: {
         Accept: 'application/json',
-        ...(options.body !== undefined
-          ? { 'Content-Type': 'application/json' }
-          : {}),
+        ...(options.binary
+          ? { 'Content-Type': options.binary.type }
+          : options.body !== undefined
+            ? { 'Content-Type': 'application/json' }
+            : {}),
         ...(options.csrf ? { 'X-CSRF-Token': options.csrf } : {}),
       },
       signal: options.signal
         ? AbortSignal.any([options.signal, deadline])
         : deadline,
-      ...(options.body !== undefined
-        ? { body: JSON.stringify(options.body) }
-        : {}),
+      ...(options.binary
+        ? { body: options.binary }
+        : options.body !== undefined
+          ? { body: JSON.stringify(options.body) }
+          : {}),
     });
     if (!response.ok) {
       let code = 'REQUEST_FAILED';

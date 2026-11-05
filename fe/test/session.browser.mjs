@@ -106,6 +106,14 @@ export async function checkAdminSession(base) {
         201,
       );
     }
+    if (
+      [
+        '/api/admin/products/standing-rotary-premium',
+        '/api/admin/settings',
+        '/api/admin/media',
+      ].includes(path)
+    )
+      return send({ error: { code: 'INTERNAL_ERROR' } }, 503);
     throw new Error('Unexpected protected API path');
   });
   const page = await context.newPage();
@@ -229,8 +237,22 @@ export async function checkAdminSession(base) {
       'Pengaturan',
     ]) {
       await nav.getByRole('link', { name, exact: true }).click();
-      await page.getByRole('heading', { name, exact: true }).waitFor();
-      assert.match(await page.getByRole('main').innerText(), /belum tersedia/);
+      await page
+        .getByRole('heading', {
+          name:
+            name === 'Produk'
+              ? 'Produk Lumora'
+              : name === 'Pengaturan'
+                ? 'Pengaturan bisnis'
+                : name,
+          exact: true,
+        })
+        .waitFor();
+      if (!['Produk', 'Pengaturan'].includes(name))
+        assert.match(
+          await page.getByRole('main').innerText(),
+          /belum tersedia/,
+        );
     }
     checks++;
     await nav

@@ -6,6 +6,8 @@
 
 ## 1. Interface principles
 
+**Persistence milestone #28:** reservation/customer/allocation/maintenance/idempotency tables are now defined by [RESERVATION_PERSISTENCE.md](RESERVATION_PERSISTENCE.md). This adds no endpoint or implemented checkout/availability/lookup behavior. #29/#30/#32/#33 remain the owners of locking, eligibility, commands, replay, public-safe projection and authorization. Paired lookup must use immutable booking-time WhatsApp, not a later mutable customer profile. No internal snapshots or customer tables are automatically exposed over HTTP.
+
 - All authoritative business APIs are served by Express.js at `/api/*`. A same-origin reverse proxy routes browser requests to the backend; Next.js does not implement a parallel business API.
 - Request/response encoding: JSON UTF-8, except uploads and the incoming Midtrans provider webhook as required by provider specification.
 - Rental dates are `YYYY-MM-DD` local business dates representing a half-open interval `[start, end)`. All instants use ISO-8601 timestamps with an explicit offset/UTC (`Z`).

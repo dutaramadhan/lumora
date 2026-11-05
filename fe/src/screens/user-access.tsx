@@ -8,7 +8,7 @@ import {
   type ManagedUser,
   type UserInput,
 } from '../lib/api/users';
-import styles from './user-access.module.css';
+import styles from './user-access.styles';
 import {
   Button,
   TextField,

@@ -186,6 +186,10 @@ Action dependencies are pinned by commit SHA, token permissions are contents-rea
 5. Whether an inspection-cleared unit can be allocated for a future booking while physically held for an ongoing prior rent (must satisfy handoff safety).
 6. API schema generation and scheduler implementation remain technical selections; storage and migration tooling are selected in #24 and #16/#78.
 
+### Frontend presentation tooling (#87, preparatory slice)
+
+At the Owner's request, frontend styling uses Tailwind CSS 4 through Next.js's PostCSS pipeline. CSS Modules are replaced by literal utilities and component-local style maps; `globals.css` owns shared theme tokens and base defaults. Preflight is omitted to preserve native defaults. No business logic moves into Next.js and no API/schema contracts change. The broader visual redesign and Owner review in #87 remain pending. Configuration and conventions: [STYLING.md](STYLING.md).
+
 ## 12. Related docs
 
 [PRD](PRD.md) · [Design](DESIGN.md) · [Database](DATABASE.md) · [API](API.md) · [Agent rules](../AGENTS.md)

@@ -301,6 +301,16 @@ export async function checkOwnerEditor(base) {
       .getByRole('button', { name: 'Tarik konfigurasi aktif', exact: true })
       .waitFor();
     assert.equal(settings.published.rates[0].amount, '9007199254740993');
+    const chromeBorders = await page.locator('header').evaluate((element) => {
+      const css = getComputedStyle(element);
+      return [css.borderTopWidth, css.borderLeftWidth, css.borderBottomWidth];
+    });
+    assert.deepEqual(chromeBorders, ['0px', '0px', '1px']);
+    const feedbackBorder = await page
+      .getByRole('status')
+      .filter({ hasText: 'Tersimpan.' })
+      .evaluate((element) => getComputedStyle(element).borderInlineStartWidth);
+    assert.equal(feedbackBorder, '4px', 'feedback retains its visual accent');
     if (process.env.OWNER_EDITOR_SCREENSHOT)
       await page.screenshot({
         path: process.env.OWNER_EDITOR_SCREENSHOT + '_settings.png',

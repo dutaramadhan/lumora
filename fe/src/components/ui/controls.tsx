@@ -7,7 +7,7 @@ import {
   type SelectHTMLAttributes,
   type ReactNode,
 } from 'react';
-import styles from './ui.module.css';
+import styles from './ui.styles';
 
 type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
   variant?: 'primary' | 'secondary' | 'danger';
@@ -30,7 +30,7 @@ export function Button({
       type={type}
       disabled={disabled || pending}
       aria-busy={pending || undefined}
-      className={`${styles.button} ${styles[variant]} ${className}`}
+      className={`${styles.button} ${variant === 'danger' ? styles.dangerButton : styles[variant]} ${className}`}
     >
       {pending ? pendingLabel : children}
     </button>

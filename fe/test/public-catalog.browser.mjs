@@ -275,6 +275,31 @@ export async function checkPublicCatalog(base) {
       .getByRole('img', { name: 'Foto fixture pertama', exact: true })
       .first()
       .waitFor();
+    const navigationGap = await page
+      .getByRole('navigation', { name: 'Navigasi utama', exact: true })
+      .evaluate((element) => parseFloat(getComputedStyle(element).columnGap));
+    assert.ok(navigationGap >= 16, 'desktop links retain readable spacing');
+    const heroActions = await page
+      .getByRole('link', { name: 'Lihat Produk', exact: true })
+      .evaluate((element) => ({
+        gap: parseFloat(getComputedStyle(element.parentElement).columnGap),
+        border: parseFloat(getComputedStyle(element).borderTopWidth),
+      }));
+    assert.ok(heroActions.gap >= 8, 'adjacent hero actions stay separated');
+    assert.ok(heroActions.border >= 1, 'secondary action retains its boundary');
+    const galleryAction = await page
+      .getByRole('button', { name: 'Foto berikutnya', exact: true })
+      .evaluate((element) => {
+        const css = getComputedStyle(element);
+        return {
+          border: parseFloat(css.borderTopWidth),
+          color: css.borderTopColor,
+          weight: Number(css.fontWeight),
+        };
+      });
+    assert.ok(galleryAction.border >= 1);
+    assert.equal(galleryAction.color, 'rgb(139, 122, 107)');
+    assert.ok(galleryAction.weight >= 600, 'action labels retain emphasis');
     if (process.env.PUBLIC_CATALOG_SCREENSHOT)
       await page.screenshot({
         path: process.env.PUBLIC_CATALOG_SCREENSHOT + '_home.png',

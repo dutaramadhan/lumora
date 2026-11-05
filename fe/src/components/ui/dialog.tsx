@@ -7,7 +7,7 @@ import {
   type ReactNode,
   type RefObject,
 } from 'react';
-import styles from './ui.module.css';
+import styles from './ui.styles';
 
 export function Dialog({
   open,

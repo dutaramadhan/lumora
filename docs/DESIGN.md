@@ -634,6 +634,8 @@ The design should accommodate configurable and as-yet-unapproved information wit
 
 ## 11. Implementation handoff instructions
 
+Owner-requested Tailwind migration (5 November 2026, preparatory slice of #87): existing customer/admin styling now uses Tailwind utilities and shared theme tokens. See [STYLING.md](STYLING.md) for configuration, authoring and verification. This preserves the current palette, fonts and layout; it does not constitute approval of a new visual direction. The broader desktop/mobile proposal and final visual review remain in #87.
+
 For every frontend GitHub Issue, link the relevant section of this document, PRD FR/BR/AC IDs, and the corresponding [`API.md`](API.md) contract. Specify responsive behavior, loading/empty/error/conflict states, accessibility acceptance, and backend dependencies. For proposed product lifecycle states or extra pages, first create a decision/tracking issue; do not silently treat them as PRD-approved MVP features.
 
 **This document is a design specification, not a working application.** Implementations must be verified against the actual repository and approved owner parameters.

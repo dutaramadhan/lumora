@@ -20,7 +20,7 @@ import {
   type Photo,
 } from '../lib/api/catalog-admin';
 import { AdminApiError } from '../lib/api/admin';
-import styles from './owner-editor.module.css';
+import styles from './owner-editor.styles';
 const client = createCatalogAdminClient();
 type Run = (work: () => Promise<unknown>) => Promise<boolean>;
 function TextArea({

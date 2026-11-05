@@ -1,5 +1,6 @@
 import type { Pool, PoolClient } from 'pg';
 import { AuthError } from '../auth/auth.types.js';
+import { rentalPeriod } from '../../shared/rental-period.js';
 import {
   allocationQueries,
   createAllocationRepository,
@@ -12,18 +13,7 @@ function uuid(value: string) {
     throw new AuthError(400, 'INVALID_REQUEST');
 }
 function period(value: AllocationPeriod) {
-  for (const date of [value.start, value.end]) {
-    if (typeof date !== 'string' || !/^[1-9][0-9]{3}-\d{2}-\d{2}$/.test(date))
-      throw new AuthError(400, 'INVALID_RENTAL_PERIOD');
-    const stamp = Date.parse(`${date}T00:00:00Z`);
-    if (
-      !Number.isFinite(stamp) ||
-      new Date(stamp).toISOString().slice(0, 10) !== date
-    )
-      throw new AuthError(400, 'INVALID_RENTAL_PERIOD');
-  }
-  if (value.start >= value.end)
-    throw new AuthError(400, 'INVALID_RENTAL_PERIOD');
+  rentalPeriod(value.start, value.end);
 }
 
 export interface AllocationTransaction {

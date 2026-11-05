@@ -9,6 +9,10 @@ administration is #31; checkout is #32; reschedule business commands are #48.
 
 ## Command integration
 
+#30 now consumes `available` through the [availability HTTP module](AVAILABILITY.md).
+The production wiring supplies no synthetic policy; unresolved scheduling still
+fails closed. The earlier future references describe subsequent command owners.
+
 Call `withProduct(productId, async tx => ...)` for one product/booking command.
 It starts READ COMMITTED, locks Product FOR UPDATE and then invokes the command.
 Fresh eligibility statements run after the lock has been obtained, so a waiter

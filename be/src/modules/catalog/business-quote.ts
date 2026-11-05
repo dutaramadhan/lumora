@@ -1,24 +1,11 @@
 import { AuthError } from '../auth/auth.types.js';
+import { rentalPeriod } from '../../shared/rental-period.js';
 import {
   MAX_MONEY,
   money,
   object,
   type BusinessPolicy,
 } from './business-config.validation.js';
-function localDate(value: unknown) {
-  if (
-    typeof value !== 'string' ||
-    !/^[1-9][0-9]{3}-[0-9]{2}-[0-9]{2}$/.test(value)
-  )
-    throw new AuthError(400, 'INVALID_RENTAL_PERIOD');
-  const stamp = Date.parse(`${value}T00:00:00Z`);
-  if (
-    !Number.isFinite(stamp) ||
-    new Date(stamp).toISOString().slice(0, 10) !== value
-  )
-    throw new AuthError(400, 'INVALID_RENTAL_PERIOD');
-  return { text: value, stamp };
-}
 export function quote(
   policy: BusinessPolicy,
   revision: string,
@@ -33,9 +20,11 @@ export function quote(
     'payment_choice',
     ...(allowAdjustment ? ['adjustment', 'adjustment_reason'] : []),
   ]);
-  const start = localDate(input.rental_start),
-    end = localDate(input.rental_end);
-  const duration = (end.stamp - start.stamp) / 86400000;
+  const {
+    start,
+    end,
+    days: duration,
+  } = rentalPeriod(input.rental_start, input.rental_end);
   if (
     duration < 1 ||
     policy.min_days === null ||
@@ -100,8 +89,8 @@ export function quote(
     configuration_version: revision,
     terms_version: revision,
     currency: 'IDR',
-    rental_start: start.text,
-    rental_end: end.text,
+    rental_start: start,
+    rental_end: end,
     rental_days: duration,
     quantity: input.quantity,
     fulfillment: { method: fulfillment.method, region },

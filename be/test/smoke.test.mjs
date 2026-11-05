@@ -255,7 +255,7 @@ test('compiled entry fails closed when PostgreSQL is unreachable', () => {
 });
 
 test(
-  'compiled server entry starts and serves health',
+  'compiled server entry starts and serves health and availability',
   { timeout: 10000 },
   async (context) => {
     const isolated = await createTestDatabase();
@@ -315,6 +315,13 @@ test(
       );
       assert.equal(response.status, 200);
       assert.deepEqual(await response.json(), { status: 'ready' });
+      const availability = await fetch(
+        `http://127.0.0.1:${address.port}/api/availability?start=2090-11-05&end=2090-11-06&quantity=0`,
+        { signal: AbortSignal.timeout(3000) },
+      );
+      assert.equal(availability.status, 400);
+      assert.equal((await availability.json()).error.code, 'INVALID_REQUEST');
+      assert.equal(availability.headers.get('cache-control'), 'no-store');
     } finally {
       // Windows child.kill terminates directly; graceful drain/cleanup is exercised
       // portably through the same runtime.shutdown path in lifecycle.test.ts.

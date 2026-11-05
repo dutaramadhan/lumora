@@ -5,7 +5,8 @@ Business modules are added by their own issues: `auth`, `catalog`, `inventory`,
 The health, auth, catalog and media modules are implemented. Issue #28 adds the
 reservation storage contract in migrations. Issue #29 implements the internal
 inventory allocation service/repository and Product-first transaction boundary;
-booking, availability HTTP and lookup remain their owning issues. See
+Issue #30 adds provisional availability HTTP on the same allocator; booking and
+lookup remain their owning issues. See
 `docs/RESERVATION_PERSISTENCE.md` and `docs/ALLOCATION.md` before adding writers.
 
 Routes/controllers translate HTTP inputs and outputs. Services own business

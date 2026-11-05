@@ -9,6 +9,7 @@ export function createApp(
   adminRouter?: Router,
   publicCatalog?: Router,
   publicMedia?: Router,
+  availability?: Router,
 ) {
   const app = express();
   app.disable('x-powered-by');
@@ -16,6 +17,7 @@ export function createApp(
   api.get('/health', healthController(health));
   if (publicCatalog) api.use('/products', publicCatalog);
   if (publicMedia) api.use('/media', publicMedia);
+  if (availability) api.use('/availability', availability);
   if (adminRouter) api.use('/admin', adminRouter);
   app.use('/api', api);
   app.use(authErrorHandler);

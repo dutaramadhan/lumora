@@ -311,6 +311,8 @@ The PRD requires `/api/admin/*` functionality but does not name individual comma
 
 ## 8. Authorization, CSRF and scope
 
+**Implemented inventory #31:** [INVENTORY.md](INVENTORY.md) documents Admin/Owner `GET /api/admin/inventory`, paginated `GET /:unitId/history`, and POST `/:unitId/condition`, `/:unitId/maintenance`, `/:unitId/maintenance/:maintenanceId/cancel`. Commands require JSON, CSRF, reason, optimistic version and actor-scoped `Idempotency-Key`. Product serialization and fresh session/role/conflict checks govern both first execution and replay. No public inventory IDs/history are exposed; maintenance creation still requires #12 scheduling approval and repair closure remains #54.
+
 | Actor | Authentication | Authorization |
 |---|---|---|
 | Guest | No account for public browse/checkout | Cannot view another booking; rate-limit booking creation and lookup |
@@ -358,7 +360,7 @@ No endpoint in this document should be described as implemented until source cod
 
 Issue #16 extends this endpoint to PostgreSQL connectivity. Invalid/missing DB configuration or initial connection failure prevents startup; a later database failure returns 503 without disclosing details. This does not prove that domain migrations, provider integrations or business workflows are ready. During shutdown new connections are refused once the listener closes. The 503 response describes requests that can still reach the handler while it is not ready.
 
-Unimplemented routes currently return `404 {"error":{"code":"NOT_FOUND"}}`. This minimal foundation response is a compatibility exception; future domain implementations adopt §3 and the #18 baseline. Rental/inventory/payment endpoints are not implemented yet; Admin authentication is documented in §12.
+Unimplemented routes return `404 {"error":{"code":"NOT_FOUND"}}`. This minimal foundation response is a compatibility exception; implemented domain APIs use §3 and the #18 baseline. Availability and private inventory commands are implemented as documented above; checkout/payment and remaining rental-operation routes still belong to their owning issues. Admin authentication is documented in §12.
 
 ## 12. Implemented Admin authentication (issue #19)
 

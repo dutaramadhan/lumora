@@ -1,5 +1,9 @@
 # Backend module boundaries
 
+#31 adds private inventory controller/service/repository commands and history over
+the shared allocator. See `docs/INVENTORY.md` for authorization, idempotency,
+version/conflict guards, immutable evidence and production scheduling gates.
+
 Business modules are added by their own issues: `auth`, `catalog`, `inventory`,
 `availability`, `reservations`, `payments`, `operations`, `finance` and `reports`.
 The health, auth, catalog and media modules are implemented. Issue #28 adds the

@@ -333,7 +333,7 @@ test('HTTP count and requested fulfillability reflect shared live holds, damaged
     assert.equal(result.json.data.can_fulfill, false);
     await f.allocator.withProduct(product, async (tx) => {
       await tx.client.query(
-        "UPDATE lumora.maintenance_blocks SET status='CANCELLED',cancelled_at=clock_timestamp()",
+        "UPDATE lumora.maintenance_blocks SET status='CANCELLED',version=version+1,cancelled_at=clock_timestamp()",
       );
       await tx.client.query(
         "UPDATE lumora.inventory_units SET condition='DAMAGED' WHERE id=$1",

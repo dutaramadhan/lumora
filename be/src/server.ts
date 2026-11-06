@@ -14,6 +14,8 @@ import {
 import { createMediaService } from './modules/media/media.service.js';
 import { createAvailabilityService } from './modules/availability/availability.service.js';
 import { createAvailabilityRouter } from './modules/availability/availability.controller.js';
+import { createInventoryService } from './modules/inventory/inventory.service.js';
+import { createInventoryRouter } from './modules/inventory/inventory.controller.js';
 import {
   createAdminMediaRouter,
   createPublicMediaRouter,
@@ -35,10 +37,12 @@ try {
   const catalog = await createCatalogService(database.pool, businessConfig);
   const media = await createMediaService(database.pool);
   const availability = await createAvailabilityService(database.pool);
+  const inventory = await createInventoryService(database.pool);
   const admin = createAdminRouter(auth, authConfig);
   admin.use('/products', createAdminCatalogRouter(catalog));
   admin.use('/media', createAdminMediaRouter(media));
   admin.use('/settings', createBusinessConfigRouter(businessConfig));
+  admin.use('/inventory', createInventoryRouter(inventory));
   const publicCatalog = createPublicCatalogRouter(catalog);
   publicCatalog.use(createPublicQuoteRouter(businessConfig));
   const runtime = await startServer(

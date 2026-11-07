@@ -99,6 +99,11 @@ frameworks or variant libraries without a concrete need.
 
 ## Verification
 
+The customer booking screen (#36) adds an independent
+`[data-booking-hidden='true'] [data-booking-private]` visibility shield. This
+global privacy rule hides records synchronously during session revalidation;
+it is separate from the Admin shield and must survive styling changes.
+
 Run browser journeys covering controls, keyboard/modal focus, session privacy,
 Owner drafts/approval and precise rupiah, gallery/mobile navigation and recovery
 states. Responsive checks cover 375/390/430/768/1024/1440 px. Inspect screenshots

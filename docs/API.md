@@ -271,6 +271,12 @@ revokes it atomically with audit and returns `{logged_out:true}`. See
 
 ## 6. Final payment, Midtrans and reconciliation
 
+**Customer consumer #36:** `/booking` and `/booking/[code]` use the preceding
+lookup/read/logout contracts with no-store transport, exact scope validation and
+CSRF logout. See [CUSTOMER_BOOKING.md](CUSTOMER_BOOKING.md). The consumer adds no
+response fields: current financial/review state and event history are unavailable,
+not fabricated from reservation status or agreement amounts.
+
 ### `POST /api/payments/:reservationId/final`
 
 - Requires verified access to **this** reservation or Admin authorization.

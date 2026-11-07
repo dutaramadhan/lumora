@@ -84,7 +84,7 @@ Private booking lookup/status/logout (#33) is implemented in Express. Code plus
 booking-time WhatsApp creates a 15-minute booking-scoped HttpOnly session;
 throttling, CSRF and private no-store responses protect follow-up reads. See
 [BOOKING_ACCESS.md](docs/BOOKING_ACCESS.md) for routes and migration details.
-The customer status screen remains #36; live financial balances and payment
+The customer status screen is documented below in #36; live financial balances and payment
 commands remain dependent work, represented as unavailable rather than zero.
 
 The guest checkout UI (#35) at `/checkout` now collects guest/event/fulfillment
@@ -92,6 +92,12 @@ details and consent, displays authoritative server quotes, and preserves the sam
 payload/idempotency key on uncertain retries. Public checkout remains gated until
 payment/scheduling integration is ready; no payment success is simulated. See
 [CUSTOMER_CHECKOUT.md](docs/CUSTOMER_CHECKOUT.md) for behavior and verification.
+
+The protected booking screen (#36) at `/booking` or `/booking/[code]` now verifies
+code plus booking-time WhatsApp, displays scoped reservation status/usage and
+historical agreement amounts, and clears private data before session refresh or
+logout. Financial balances and activity history are explicitly unavailable until
+their backend integrations. See [CUSTOMER_BOOKING.md](docs/CUSTOMER_BOOKING.md).
 
 ### Prerequisites
 

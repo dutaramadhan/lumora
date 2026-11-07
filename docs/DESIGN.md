@@ -299,6 +299,12 @@ Form sections:
 
 ### 4.7 Booking status `/booking/[code]` [PRD]
 
+**Implemented frontend #36:** [CUSTOMER_BOOKING.md](CUSTOMER_BOOKING.md) documents
+paired lookup, inclusive usage dates, a current-status stage guide and private
+session lifecycle. The present API supplies no activity history or current
+financial/review state; the UI explicitly shows unavailable values until the
+owning backend integrations exist, without inventing completed events or balances.
+
 Require booking code **plus normalized WhatsApp verification** when opening a new booking session. Incorrect combinations receive a generic response; rate limit attempts. Do not expose customer details from a booking code alone. After successful verification, show only relevant customer-facing data.
 
 Show:

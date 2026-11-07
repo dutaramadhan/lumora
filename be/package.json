@@ -13,7 +13,7 @@
     "smoke": "npm run build && node --env-file-if-exists=../.env --import tsx --test test/smoke.test.mjs",
     "db:migrate": "node --env-file-if-exists=../.env --import tsx scripts/migrate.ts",
     "db:migrate:release": "node --env-file-if-exists=../.env dist-migrations/scripts/migrate.js",
-    "test:db": "node --env-file-if-exists=../.env --import tsx --test test/database.integration.test.ts test/auth.integration.test.ts test/migration-workflow.integration.test.ts test/catalog.integration.test.ts test/media.integration.test.ts test/business-config.integration.test.ts test/reservation-persistence.integration.test.ts test/allocation.integration.test.ts test/availability.integration.test.ts test/inventory.integration.test.ts test/checkout.integration.test.ts",
+    "test:db": "node --env-file-if-exists=../.env --import tsx --test test/database.integration.test.ts test/auth.integration.test.ts test/migration-workflow.integration.test.ts test/catalog.integration.test.ts test/media.integration.test.ts test/business-config.integration.test.ts test/reservation-persistence.integration.test.ts test/allocation.integration.test.ts test/availability.integration.test.ts test/inventory.integration.test.ts test/checkout.integration.test.ts test/booking.integration.test.ts",
     "auth:bootstrap-owner": "node --env-file-if-exists=../.env --import tsx scripts/bootstrap-owner.ts",
     "auth:recover-owner": "node --env-file-if-exists=../.env --import tsx scripts/recover-owner.ts"
   },

@@ -18,6 +18,8 @@ import { createInventoryService } from './modules/inventory/inventory.service.js
 import { createInventoryRouter } from './modules/inventory/inventory.controller.js';
 import { createCheckoutService } from './modules/reservations/checkout.service.js';
 import { createCheckoutRouter } from './modules/reservations/checkout.controller.js';
+import { createBookingService } from './modules/reservations/booking.service.js';
+import { createBookingRouter } from './modules/reservations/booking.controller.js';
 import {
   createAdminMediaRouter,
   createPublicMediaRouter,
@@ -41,6 +43,7 @@ try {
   const availability = await createAvailabilityService(database.pool);
   const inventory = await createInventoryService(database.pool);
   const checkout = await createCheckoutService(database.pool);
+  const booking = await createBookingService(database.pool, authConfig);
   const admin = createAdminRouter(auth, authConfig);
   admin.use('/products', createAdminCatalogRouter(catalog));
   admin.use('/media', createAdminMediaRouter(media));
@@ -57,6 +60,7 @@ try {
     createPublicMediaRouter(media),
     createAvailabilityRouter(availability),
     createCheckoutRouter(checkout, authConfig),
+    createBookingRouter(booking, authConfig),
   );
   console.info(JSON.stringify({ event: 'server_listening' }));
 

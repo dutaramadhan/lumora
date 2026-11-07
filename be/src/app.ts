@@ -11,6 +11,7 @@ export function createApp(
   publicMedia?: Router,
   availability?: Router,
   checkout?: Router,
+  booking?: Router,
 ) {
   const app = express();
   app.disable('x-powered-by');
@@ -20,6 +21,7 @@ export function createApp(
   if (publicMedia) api.use('/media', publicMedia);
   if (availability) api.use('/availability', availability);
   if (checkout) api.use('/reservations', checkout);
+  if (booking) api.use('/booking', booking);
   if (adminRouter) api.use('/admin', adminRouter);
   app.use('/api', api);
   app.use(authErrorHandler);

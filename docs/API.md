@@ -231,7 +231,8 @@ The receipt example uses **synthetic illustrative amounts**, not production pric
 
 ### `POST /api/booking/lookup`
 
-Proposed request:
+Implemented in #33. Full session, throttling, projection and failure contract:
+[BOOKING_ACCESS.md](BOOKING_ACCESS.md). Request:
 
 ```json
 {
@@ -240,13 +241,28 @@ Proposed request:
 }
 ```
 
-Proposed return: **one booking only**, with public-safe reservation status, rental period, quantity, scoped unit description, paid/outstanding balances, deposit lifecycle summary, and permitted handoff/payment instructions. Never reveal raw sensitive events, other customer profiles or privileged Admin notes. Failed pairing of code and WhatsApp returns the same generic message regardless of which identifier was wrong. Rate-limit repeated attempts.
+Return: **one booking only**, with current reservation status, rental period,
+quantity, product slug and original agreement amounts, plus `csrf_token` and
+`context_expires_at`. Financial ledger integration is pending: `financials.available`
+is false and all paid/outstanding/deposit lifecycle amounts are null. No payment
+instructions or invented balance is exposed. Never reveal customer PII, internal
+unit IDs, sensitive events or Admin notes. Failed pairing of code and immutable
+booking-time WhatsApp returns generic `404 NOT_FOUND`. Fixed 15-minute quotas
+allow 20 attempts per socket source and 5 per code; excess returns 429.
 
 **Selected technical choice:** successful paired lookup establishes the opaque, booking-scoped HttpOnly session in decision §4. It authorizes only that reservation, expires after the specified security lifetime and is not equivalent to code-only access. Required CSRF proof accompanies subsequent mutations.
 
 ### `GET /api/booking/:reservationId` (supplementary status refresh)
 
-Issue #18 selects this authenticated read for backend-verified status refresh after lookup/payment callbacks. The booking session must match this reservation; return only the same redacted customer-facing projection and scoped CSRF token with private no-store caching. Missing/expired context returns `401 AUTHENTICATION_REQUIRED`; a different/unknown reservation returns generic `404 NOT_FOUND`. No code-only access or customer account is introduced. This endpoint is not implemented yet.
+Implemented in #33 for backend-verified status refresh. The booking session must
+match this reservation; returns the same redacted projection and scoped CSRF
+token with private no-store caching. Missing/expired context returns
+`401 AUTHENTICATION_REQUIRED`; a different/unknown reservation returns generic
+`404 NOT_FOUND`. No code-only access or customer account is introduced. The
+independent `lumora_booking` HttpOnly cookie expires after 15 minutes. JSON
+`POST /api/booking/logout` with `{}`, exact Origin/Referer and `X-CSRF-Token`
+revokes it atomically with audit and returns `{logged_out:true}`. See
+[BOOKING_ACCESS.md](BOOKING_ACCESS.md) for cookie flags and future-command guards.
 
 ## 6. Final payment, Midtrans and reconciliation
 

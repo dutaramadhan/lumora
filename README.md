@@ -80,6 +80,13 @@ validation, immutable quotes and exact 30-minute atomic holds; see
 are integrated. Receipt replay is not current booking/payment status or a renewed
 hold. No Snap token or production hold is fabricated.
 
+Private booking lookup/status/logout (#33) is implemented in Express. Code plus
+booking-time WhatsApp creates a 15-minute booking-scoped HttpOnly session;
+throttling, CSRF and private no-store responses protect follow-up reads. See
+[BOOKING_ACCESS.md](docs/BOOKING_ACCESS.md) for routes and migration details.
+The customer status screen remains #36; live financial balances and payment
+commands remain dependent work, represented as unavailable rather than zero.
+
 ### Prerequisites
 
 - **Node.js 22.23.1** (pinned in `.nvmrc`, `.node-version` and `package.json`).

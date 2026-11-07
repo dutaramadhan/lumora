@@ -237,6 +237,15 @@ test('booking access migration failure is atomic, empty replay/down works and po
     assert.equal(
       (
         await db.pool.query(
+          'SELECT count(*) FROM pg_stat_activity WHERE datname=current_database() AND pid<>pg_backend_pid()',
+        )
+      ).rows[0].count,
+      '0',
+      'failed migration must finish closing its connection before returning',
+    );
+    assert.equal(
+      (
+        await db.pool.query(
           "SELECT to_regclass('lumora.booking_sessions') AS name",
         )
       ).rows[0].name,
@@ -257,6 +266,15 @@ test('booking access migration failure is atomic, empty replay/down works and po
     await migrate(isolated.url);
     await db.pool.query('CREATE TABLE lumora.future_booking_probe(id integer)');
     await assert.rejects(migrate(isolated.url, 'down'));
+    assert.equal(
+      (
+        await db.pool.query(
+          'SELECT count(*) FROM pg_stat_activity WHERE datname=current_database() AND pid<>pg_backend_pid()',
+        )
+      ).rows[0].count,
+      '0',
+      'migration lifecycle must leave no connections to race database teardown',
+    );
   } finally {
     await db.close();
     await isolated.drop();

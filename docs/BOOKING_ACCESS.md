@@ -86,6 +86,10 @@ lifetime and finite timestamps. Down refuses populated access/auth/reservation
 state or unknown future tables; use forward repair for an active installation.
 No credentials or commercial policies are seeded.
 
+The migration wrapper owns its PostgreSQL client and awaits shutdown in `finally`,
+on both success and failure. This avoids the library's internal unawaited
+`end()` racing database teardown and keeps migration completion deterministic.
+
 `be/test/booking.integration.test.ts` exercises isolated PostgreSQL migration
 rollback/replay, normalized snapshot lookup, safe precise DTOs, cross-booking
 denial, cookie isolation/rotation, CSRF, expiry after lock waits, atomic quotas

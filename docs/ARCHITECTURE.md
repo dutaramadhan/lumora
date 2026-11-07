@@ -204,4 +204,16 @@ At the Owner's request, frontend styling uses Tailwind CSS 4 through Next.js's P
 
 ## 12. Related docs
 
+**Private booking access (#33):** Express reservations now owns paired lookup,
+booking-scoped authentication, status refresh and logout. Shared checkout phone
+normalization compares immutable booking-time contact, not mutable profiles.
+PostgreSQL enforces independent 15-minute sessions, atomic distributed quotas,
+immutable scope and one-way revocation. Reads revalidate after session locks;
+future mutations must call the repository authorizer in their own ordered
+transaction after domain locks. Safe projections expose original agreement
+amounts and explicitly unavailable financial balances, without PII/internal
+events. No inventory/payment mutation or Next business endpoint is added.
+See [BOOKING_ACCESS.md](BOOKING_ACCESS.md); customer UI and payment commands
+remain #36/#42, and deployment proxy/retention decisions remain open.
+
 [PRD](PRD.md) · [Design](DESIGN.md) · [Database](DATABASE.md) · [API](API.md) · [Agent rules](../AGENTS.md)

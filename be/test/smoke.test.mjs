@@ -359,6 +359,16 @@ test(
       );
       assert.equal(checkout.status, 503);
       assert.equal((await checkout.json()).error.code, 'CHECKOUT_NOT_READY');
+      const booking = await fetch(
+        `http://127.0.0.1:${address.port}/api/booking/11111111-1111-4111-8111-111111111111`,
+        { signal: AbortSignal.timeout(3000) },
+      );
+      assert.equal(booking.status, 401);
+      assert.equal(
+        (await booking.json()).error.code,
+        'AUTHENTICATION_REQUIRED',
+      );
+      assert.equal(booking.headers.get('cache-control'), 'private, no-store');
     } finally {
       // Windows child.kill terminates directly; graceful drain/cleanup is exercised
       // portably through the same runtime.shutdown path in lifecycle.test.ts.

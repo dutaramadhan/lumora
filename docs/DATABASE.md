@@ -190,6 +190,18 @@ Database-backed tests cover duplicate normalized email, safe pagination/DTOs, ro
 
 ### Implemented auth persistence (issue #19)
 
+**Booking access addition (#33):** Migration
+`202611070001_booking_access.sql` adds `booking_sessions` (SHA-256 cookie digest,
+reservation FK, independent CSRF, finite creation/expiry, optional revocation)
+and `booking_lookup_limits` (HMAC bucket, fixed-window start, saturating count).
+An exact 15-minute lifetime and immutable token/scope/CSRF/timestamps are enforced;
+revocation cannot be undone. Lookup/rotation and logout commit with redacted
+audits. Source/code quota upserts serialize across instances without storing raw
+identifiers. Existing agreements, physical allocations and Admin auth are
+preserved. Down refuses populated access/auth/reservation state or unknown future
+tables. Cleanup/retention remains an operational decision; use forward repair
+after real use. See [BOOKING_ACCESS.md](BOOKING_ACCESS.md).
+
 Migration `202611040002_admin_auth.sql` adds `lumora.users`, `admin_sessions`, `login_rate_limits` and `activity_logs`. Users have normalized unique email, Argon2id password hash, constrained ADMIN/OWNER role and active flag. Sessions store only a unique SHA-256 digest of the 32-random-byte cookie, an independent CSRF token, user FK, absolute eight-hour expiry and revocation. Active user/role and expiry are checked on every authenticated request; the CSRF token is never an independent authentication credential.
 
 The repository serializes successful session creation/rotation with a user row lock, rechecks active/password state after hashing, revokes the prior browser token and inserts the audit in one transaction. Logout revocation/audit is also transactional. First-owner bootstrap uses a transaction advisory lock and refuses a nonempty user store, so concurrent invocations cannot initialize two owners. It has no credential overwrite path.

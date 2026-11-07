@@ -240,11 +240,15 @@ test('inventory migration replays/down-up preserves identities; failed ALTER/his
       if (file.endsWith('.sql') && file < '202611060001_inventory_commands.sql')
         await cp(join(migrationsDirectory, file), join(directory, file));
     await migrate(isolated.url, 'up', directory);
+    await cp(
+      join(migrationsDirectory, '202611060001_inventory_commands.sql'),
+      join(directory, '202611060001_inventory_commands.sql'),
+    );
     const ids = (
       await db.pool.query('SELECT id FROM lumora.inventory_units ORDER BY id')
     ).rows;
     await db.pool.query('CREATE TABLE lumora.inventory_events(id integer)');
-    await assert.rejects(migrate(isolated.url));
+    await assert.rejects(migrate(isolated.url, 'up', directory));
     assert.equal(
       (
         await db.pool.query(
@@ -254,9 +258,9 @@ test('inventory migration replays/down-up preserves identities; failed ALTER/his
       '0',
     );
     await db.pool.query('DROP TABLE lumora.inventory_events');
-    await migrate(isolated.url);
-    assert.deepEqual(await migrate(isolated.url), []);
-    await migrate(isolated.url, 'down');
+    await migrate(isolated.url, 'up', directory);
+    assert.deepEqual(await migrate(isolated.url, 'up', directory), []);
+    await migrate(isolated.url, 'down', directory);
     assert.equal(
       (
         await db.pool.query(
@@ -270,11 +274,11 @@ test('inventory migration replays/down-up preserves identities; failed ALTER/his
         .rows,
       ids,
     );
-    await migrate(isolated.url);
+    await migrate(isolated.url, 'up', directory);
     await db.pool.query(
       'CREATE TABLE lumora.future_inventory_probe(id integer)',
     );
-    await assert.rejects(migrate(isolated.url, 'down'));
+    await assert.rejects(migrate(isolated.url, 'down', directory));
   } finally {
     await db.close();
     await isolated.drop();

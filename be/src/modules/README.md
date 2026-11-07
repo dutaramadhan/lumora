@@ -1,5 +1,10 @@
 # Backend module boundaries
 
+#33 adds private booking lookup/read/logout in `reservations`, using a separate
+booking-scoped cookie, immutable contact snapshots, atomic quotas and redacted
+projections. See `docs/BOOKING_ACCESS.md`, including the transaction authorizer
+required for future scoped commands. This does not enable payment integration.
+
 #32 adds the reservations checkout controller/service/repository and normalization
 boundary. `docs/CHECKOUT.md` documents the atomic hold engine, creation-only receipt,
 idempotency/profile safety and explicit provider/production gates. It creates no

@@ -269,6 +269,12 @@ Never fill the site with example product dimensions such as “180 cm”, “5 t
 
 ### 4.6 Checkout `/checkout` [PRD]
 
+**Implemented frontend #35:** [CUSTOMER_CHECKOUT.md](CUSTOMER_CHECKOUT.md)
+documents the responsive guest form, inclusive date selection, authoritative
+quote/terms consent, WIB delivery input and explicit same-key retry after an
+uncertain response. Current public checkout remains gated pending payment and
+scheduling integration; no simulated payment confirmation is shown.
+
 **Desktop:** main form ~60%; sticky price summary ~40%. **Mobile:** single-column form, collapsible or visible summary near top; optional sticky action must not obscure errors or terms.
 
 Form sections:

@@ -34,9 +34,11 @@ The UI gives Indonesian feedback for initial/loading, 2/1/0, invalid input,
 400/404/409/503 and network/unexpected errors. Zero availability does not imply
 all units were booked: maintenance, condition and physical restrictions also
 contribute. A quantity-two request with one eligible unit offers a smaller quantity
-or different date; it never claims partial booking success. No checkout/payment
-action is enabled by a positive count. The persistent notice states that checking
-does not hold stock and results can change.
+or different date; it never claims partial booking success. #35 adds a link to
+the checkout form for a currently fulfillable result, carrying only validated
+calendar/quantity preferences. It does not enable payment or guarantee a hold.
+The persistent notice states that checking does not hold stock and results can
+change.
 
 ## Stale and recoverable state
 
@@ -44,12 +46,13 @@ Mode/date/quantity edits synchronously abort the outstanding request, advance a
 sequence marker and remove the old count. A late response cannot restore it,
 even if abort is ignored. The decoder also rejects responses for another period
 or quantity. Hiding the document invalidates a visible result or in-flight request;
-unmount aborts it. Counts are not persisted in storage or automatically carried
-into checkout. 409 and other failures retain safe input and offer explicit recheck;
-raw backend messages are never displayed.
+unmount aborts it. Counts are not persisted in storage or carried into checkout;
+only date/quantity preferences may be transferred by the #35 link. 409 and other
+failures retain safe input and offer explicit recheck; raw backend messages are
+never displayed.
 
-There are no package controls or quote requests before #91/#35 implement their
-contracts. Future package selection must use the same invalidation boundary and
+Availability itself does not request a quote; #35 owns checkout quotes. Package
+controls remain #91. Future package selection must use the same invalidation boundary and
 standing pool. The form cannot infer package prices or accessory stock.
 
 ## Accessibility and presentation

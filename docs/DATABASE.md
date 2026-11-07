@@ -150,6 +150,10 @@ Actual money stays BIGINT; business JSON uses canonical integer strings. The pg 
 
 ## 9. Test-to-schema traceability
 
+### Inventory commands (#31)
+
+Additive `202611060001_inventory_commands.sql` preserves existing physical identities and adds unit version/updated_at, append-only `inventory_events` (same-product unit/maintenance FKs, private before/after/reason/actor evidence) and `inventory_command_keys` (digest-only scope/request plus original result). Maintenance identity/period/creation evidence is immutable; only versioned ACTIVE→CANCELLED is allowed. Command state/event/audit/replay result commit together under the shared Product transaction. No raw key, AVAILABLE flag, financial ledger, repair completion or commercial policy is added. [INVENTORY.md](INVENTORY.md) records safe migration/recovery, constraints, UTC precision and tests.
+
 ### Implemented reservation persistence (#28)
 
 **Availability read #30:** [AVAILABILITY.md](AVAILABILITY.md) reads approved duration/publication plus shared eligibility under Product serialization and exposes only provisional counts. No schema change, booking/session/idempotency write, per-customer hold or automatic expiry cleanup occurs. Startup requires the #28 tables; missing policy or database failure never becomes a false zero-stock result.

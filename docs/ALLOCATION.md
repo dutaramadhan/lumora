@@ -9,6 +9,12 @@ administration is #31; checkout is #32; reschedule business commands are #48.
 
 ## Command integration
 
+#31 now consumes this boundary for [inventory condition/maintenance commands](INVENTORY.md),
+with fresh actor/session checks, version/conflict guards and atomic audit/replay.
+Maintenance creation uses `assertMaintenance`; condition changes additionally
+reject any live allocation or unresolved physical history, rather than converting
+the unit flag into date availability. Repair/inspection closure remains separate.
+
 #30 now consumes `available` through the [availability HTTP module](AVAILABILITY.md).
 The production wiring supplies no synthetic policy; unresolved scheduling still
 fails closed. The earlier future references describe subsequent command owners.

@@ -266,7 +266,7 @@ test('inactive, unknown and damaged units and active maintenance are excluded; c
     );
     await f.service.withProduct(product, async (tx) => {
       await tx.client.query(
-        "UPDATE lumora.maintenance_blocks SET status='CANCELLED',cancelled_at=clock_timestamp()",
+        "UPDATE lumora.maintenance_blocks SET status='CANCELLED',version=version+1,cancelled_at=clock_timestamp()",
       );
     });
     assert.deepEqual(

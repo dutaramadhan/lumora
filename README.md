@@ -68,6 +68,11 @@ validation, no-hold semantics and the unresolved #12 production scheduling gate.
 The current production wiring fails closed without approved scheduling. Customer
 availability UI is implemented in #34 (see [CUSTOMER_AVAILABILITY.md](docs/CUSTOMER_AVAILABILITY.md)); checkout and launch gates remain separate.
 
+Private inventory/history and reasoned, versioned condition/maintenance APIs are
+implemented in #31 (see [INVENTORY.md](docs/INVENTORY.md)). Commands share booking
+serialization and audited idempotency; the Admin inventory screen remains #51.
+Maintenance creation still requires approved #12 scheduling; repair closure is #54.
+
 ### Prerequisites
 
 - **Node.js 22.23.1** (pinned in `.nvmrc`, `.node-version` and `package.json`).

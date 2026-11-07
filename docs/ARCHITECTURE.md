@@ -109,6 +109,8 @@ Next.js route handlers/Server Actions **must not duplicate** Express business ru
 
 ## 5. Booking allocation algorithm — critical
 
+**Inventory commands #31:** [INVENTORY.md](INVENTORY.md) implements private condition/active and maintenance commands/history using #29's Product boundary, fresh session/role/conflict checks and atomic reason/event/audit/idempotency result. These writers cannot invalidate live allocations, clear inspection or close repair. Maintenance creation remains gated by #12; the Admin workspace and repair lifecycle remain #51/#54.
+
 **Customer form #34:** [CUSTOMER_AVAILABILITY.md](CUSTOMER_AVAILABILITY.md) adds a shared client component and typed same-origin transport for homepage/product advisory checks. The browser normalizes inclusive usage calendar inputs only; sequence/abort guards prevent stale results and no browser price, allocation or payment authority is introduced. Express #30/#29 remains authoritative and #12 still blocks unapproved operational scheduling. Checkout integration remains separate.
 
 **Provisional read #30:** Express's [availability module](AVAILABILITY.md) uses the same #29 Product transaction and eligibility query, validates approved duration under that lock and projects only advisory counts. It creates no hold or session. Bootstrap exposes the route but keeps unresolved #12 scheduling fail-closed; counts are exercised only by explicit isolated synthetic test wiring until reviewed approval integration exists. Checkout must still revalidate independently.

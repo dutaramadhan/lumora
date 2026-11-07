@@ -187,14 +187,21 @@ async function booking(
 test('reservation migration replays empty, preserves prior foundation, and refuses destructive populated/later-schema down', async () => {
   const isolated = await createTestDatabase();
   const database = createDatabase(isolated.url);
+  const directory = await mkdtemp(join(tmpdir(), 'lumora-reservation-replay-'));
+  for (const file of await readdir(migrationsDirectory))
+    if (
+      file.endsWith('.sql') &&
+      file <= '202611050001_reservation_persistence.sql'
+    )
+      await cp(join(migrationsDirectory, file), join(directory, file));
   try {
-    await migrate(isolated.url);
+    await migrate(isolated.url, 'up', directory);
     const ids = (
       await database.pool.query(
         'SELECT id FROM lumora.inventory_units ORDER BY id',
       )
     ).rows;
-    await migrate(isolated.url, 'down');
+    await migrate(isolated.url, 'down', directory);
     assert.equal(
       (
         await database.pool.query(
@@ -211,12 +218,12 @@ test('reservation migration replays empty, preserves prior foundation, and refus
       ).rows,
       ids,
     );
-    await migrate(isolated.url);
-    assert.deepEqual(await migrate(isolated.url), []);
+    await migrate(isolated.url, 'up', directory);
+    assert.deepEqual(await migrate(isolated.url, 'up', directory), []);
     await database.pool.query(
       'CREATE TABLE lumora.future_domain_probe(id integer)',
     );
-    await assert.rejects(migrate(isolated.url, 'down'));
+    await assert.rejects(migrate(isolated.url, 'down', directory));
     assert.ok(
       (
         await database.pool.query(
@@ -227,6 +234,7 @@ test('reservation migration replays empty, preserves prior foundation, and refus
   } finally {
     await database.close();
     await isolated.drop();
+    await rm(directory, { recursive: true, force: true });
   }
   const f = await fixture();
   try {

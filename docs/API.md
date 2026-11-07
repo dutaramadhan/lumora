@@ -158,6 +158,8 @@ Validation and guarantees:
 
 ### `POST /api/reservations/checkout`
 
+**#32 foundation:** [CHECKOUT.md](CHECKOUT.md) implements server validation, immutable agreement, exact 30-minute atomic hold and durable idempotency. Normal bootstrap currently returns `503 CHECKOUT_NOT_READY` for valid requests until #39 provider integration and approved scheduling are ready. Hold-only execution is explicit isolated non-production test wiring, never an environment/request toggle. No Snap success or payment state is fabricated.
+
 Required header: `Idempotency-Key: <unique client-generated opaque key>`. Decision §3 defines scope, normalized request matching, retry and retention safety.
 
 Example **request contract proposal**:
@@ -179,45 +181,51 @@ Example **request contract proposal**:
   },
   "fulfillment": {
     "type": "DELIVERY",
+    "region": "owner-defined-region",
     "address": "Alamat contoh untuk pengujian",
     "preferred_time": "2026-12-12T09:00:00+07:00"
   },
   "payment_choice": "DP",
-  "accepted_terms_version": "owner-approved-version"
+  "accepted_terms_version": "11111111-1111-4111-8111-111111111111"
 }
 ```
 
 `PICKUP` is also supported; delivery requires an address and preferred time. The nested shape and `accepted_terms_version` are the issue #18 baseline. Email/notes are optional, including absent or empty notes. Event date must be valid; any extra relationship to the rental range remains an owner decision and must not be invented.
 
-Proposed success response:
+Creation-receipt response for the non-production hold engine (synthetic illustrative amounts and identifiers; completed provider checkout remains #39):
 
 ```json
 {
   "data": {
     "reservation_id": "res_example",
     "booking_code": "BOOKING-EXAMPLE",
-    "status": "AWAITING_PAYMENT",
+    "is_creation_receipt": true,
+    "creation_status": "AWAITING_PAYMENT",
+    "created_at": "2026-12-01T07:00:00Z",
     "hold_expires_at": "2026-12-01T07:30:00Z",
     "rental_start": "2026-12-12",
     "rental_end": "2026-12-13",
     "quantity": 1,
     "price": {
       "currency": "IDR",
-      "rental_total": null,
-      "deposit_expected": null,
-      "dp_due": null,
-      "remaining_after_initial_payment": null
+      "rental_subtotal": "1000",
+      "delivery_fee": "0",
+      "rental_total": "1000",
+      "deposit_expected": "0",
+      "dp_due": "500",
+      "initial_payment": "500",
+      "remaining_after_initial_payment": "500"
     },
     "payment": {
-      "status": "PENDING",
-      "snap_token": "sandbox-token-placeholder",
+      "integration_status": "NOT_INTEGRATED",
+      "snap_token": null,
       "redirect_url": null
     }
   }
 }
 ```
 
-This is illustrative only; pricing fields are `null` because the owner has not approved business rates. A **real successful checkout must contain authoritative integer-rupiah decimal strings** and cannot proceed unless the required settings are approved/configured.
+The receipt example uses **synthetic illustrative amounts**, not production prices/defaults. Actual components always come from the approved server quote as canonical integer-rupiah strings. New creation is 201; same normalized key/body replays the original receipt with 200, and changed-body reuse is 409 IDEMPOTENCY_KEY_REUSED. `creation_status` describes the creation event, not current reservation/payment state; replay never extends its deadline or restores released allocations. Delivery requires an explicit approved region in addition to address/time (the existing #25 quote rule). Accepted terms must be a current published configuration UUID; malformed input is 400 and stale consent is 409 TERMS_VERSION_CONFLICT. Pickup/notes/email normalization and private projection are detailed in CHECKOUT.md. The completed Snap checkout response remains #39; no token or provider payment is created here.
 
 **Backend transaction sequence:** validate request → lock product/allocation domain → recheck inventory/maintenance/physical readiness → assign `quantity` specific units atomically → store hold + immutable price/policy snapshot + request idempotency record → commit → create Snap attempt with expiry aligned to 30-minute hold → return token/redirect. Compensation and reconciliation must safely handle provider creation failure without leaving indefinite holds. Network calls must not hold DB transaction locks open.
 

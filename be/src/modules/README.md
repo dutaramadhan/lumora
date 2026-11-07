@@ -1,5 +1,10 @@
 # Backend module boundaries
 
+#32 adds the reservations checkout controller/service/repository and normalization
+boundary. `docs/CHECKOUT.md` documents the atomic hold engine, creation-only receipt,
+idempotency/profile safety and explicit provider/production gates. It creates no
+payment or booking-access session; those remain their owning issues.
+
 #31 adds private inventory controller/service/repository commands and history over
 the shared allocator. See `docs/INVENTORY.md` for authorization, idempotency,
 version/conflict guards, immutable evidence and production scheduling gates.

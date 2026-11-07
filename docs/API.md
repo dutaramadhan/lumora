@@ -229,6 +229,11 @@ The receipt example uses **synthetic illustrative amounts**, not production pric
 
 **Backend transaction sequence:** validate request → lock product/allocation domain → recheck inventory/maintenance/physical readiness → assign `quantity` specific units atomically → store hold + immutable price/policy snapshot + request idempotency record → commit → create Snap attempt with expiry aligned to 30-minute hold → return token/redirect. Compensation and reconciliation must safely handle provider creation failure without leaving indefinite holds. Network calls must not hold DB transaction locks open.
 
+The #35 `/checkout` frontend consumes the preceding quote/creation contracts;
+see [CUSTOMER_CHECKOUT.md](CUSTOMER_CHECKOUT.md) for stale quote invalidation,
+current consent and same-payload/key retries. This adds no API field, business
+policy or provider integration. Public checkout remains fail-closed under #32.
+
 ### `POST /api/booking/lookup`
 
 Implemented in #33. Full session, throttling, projection and failure contract:

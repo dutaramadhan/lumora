@@ -82,10 +82,18 @@ export async function checkAvailability(base) {
     );
     await page.keyboard.press('Enter');
     await status.getByText(/2 unit tersedia/).waitFor();
+    const checkout = form.getByRole('link', {
+      name: 'Lengkapi detail pesanan',
+    });
+    const checkoutUrl = new URL(await checkout.getAttribute('href'), base);
+    assert.equal(checkoutUrl.pathname, '/checkout');
+    assert.equal(checkoutUrl.searchParams.get('start'), '2026-11-05');
+    assert.equal(checkoutUrl.searchParams.get('quantity'), '2');
     assert.equal(requests.at(-1).searchParams.get('end'), '2026-11-06');
     assert.equal(await status.getAttribute('aria-live'), 'polite');
     await form.getByLabel('Satu hari', { exact: true }).focus();
     await page.keyboard.press('ArrowRight');
+    assert.equal(await checkout.count(), 0);
     assert.equal(
       await form.getByLabel('Beberapa hari', { exact: true }).isChecked(),
       true,

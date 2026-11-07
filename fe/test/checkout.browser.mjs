@@ -1,0 +1,354 @@
+import assert from 'node:assert/strict';
+import { chromium } from 'playwright';
+import { setTimeout as delay } from 'node:timers/promises';
+
+export async function checkCheckout(base) {
+  const browser = await chromium.launch({
+    headless: true,
+    ...(process.env.PLAYWRIGHT_CHANNEL
+      ? { channel: process.env.PLAYWRIGHT_CHANNEL }
+      : {}),
+  });
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    locale: 'id-ID',
+    timezoneId: 'America/New_York',
+  });
+  const page = await context.newPage(),
+    errors = [],
+    submissions = [],
+    quotes = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  let productReady = false,
+    quoteMode = 'ready',
+    checkoutMode = 'unavailable',
+    heldQuote,
+    heldCheckout;
+  const version = '11111111-1111-4111-8111-111111111111';
+  const terms = {
+    version,
+    rental: 'Sewa fixture disetujui',
+    deposit: 'Jaminan fixture terpisah',
+    cancellation: 'Pembatalan fixture',
+    privacy: 'Privasi fixture',
+  };
+  const price = {
+    currency: 'IDR',
+    rental_subtotal: '9007199254740993',
+    delivery_fee: '101',
+    rental_total: '9007199254741094',
+    dp_due: '4503599627370547',
+    initial_payment: '4503599627370547',
+    remaining_after_initial_payment: '4503599627370547',
+    deposit_expected: '802',
+  };
+  const product = {
+    slug: 'standing-rotary-premium',
+    name: 'Standing fixture',
+    content_revision: version,
+    description: null,
+    specifications: [],
+    photos: [],
+    configuration_readiness: { commercial_ready: true },
+    published_rental_policy: {
+      version,
+      basis: 'PER_UNIT_EXACT_DURATION',
+      min_days: 1,
+      max_days: 4,
+      dp_percent: 50,
+      rates: [
+        { days: 1, amount: '1001' },
+        { days: 4, amount: '9007199254740993' },
+      ],
+      terms: terms.rental,
+    },
+    deposit_policy: { version, per_unit: '401', terms: terms.deposit },
+    service_regions: [
+      { code: 'fixture', label: 'Wilayah fixture', fee: '101' },
+    ],
+    terms,
+  };
+  function quote(body) {
+    return {
+      data: {
+        ...body,
+        ...price,
+        ...(body.payment_choice === 'FULL'
+          ? {
+              initial_payment: price.rental_total,
+              remaining_after_initial_payment: '0',
+            }
+          : {}),
+        schema_version: 1,
+        configuration_version: version,
+        terms_version: version,
+        rental_days: body.rental_end === '2026-11-09' ? 4 : 1,
+        fulfillment: {
+          ...body.fulfillment,
+          region: body.fulfillment.region ?? null,
+        },
+      },
+    };
+  }
+  function receipt(body) {
+    return {
+      data: {
+        reservation_id: version,
+        booking_code: 'LMR-SYNTHETIC',
+        is_creation_receipt: true,
+        creation_status: 'AWAITING_PAYMENT',
+        created_at: '2020-11-01T00:00:00Z',
+        hold_expires_at: '2020-11-01T00:30:00Z',
+        rental_start: body.rental_start,
+        rental_end: body.rental_end,
+        quantity: body.quantity,
+        price: quote(body).data,
+        payment: {
+          integration_status: 'NOT_INTEGRATED',
+          snap_token: null,
+          redirect_url: null,
+        },
+      },
+    };
+  }
+  await context.route('**/api/**', async (route) => {
+    const req = route.request(),
+      path = new URL(req.url()).pathname;
+    if (path === '/api/products/standing-rotary-premium')
+      return route.fulfill({
+        status: productReady ? 200 : 404,
+        json: productReady
+          ? { data: product }
+          : { error: { code: 'NOT_FOUND' } },
+      });
+    assert.equal(req.method(), 'POST');
+    const body = req.postDataJSON();
+    if (path.endsWith('/quote')) {
+      quotes.push(body);
+      if (quoteMode === 'slow') {
+        heldQuote = { route, body };
+        return;
+      }
+      return route.fulfill({ json: quote(body) });
+    }
+    assert.equal(path, '/api/reservations/checkout');
+    submissions.push({ body, key: req.headers()['idempotency-key'] });
+    if (checkoutMode === 'network') return route.abort('failed');
+    if (checkoutMode === 'slow') {
+      heldCheckout = { route, body };
+      return;
+    }
+    return route.fulfill({
+      status: checkoutMode === 'unavailable' ? 503 : 409,
+      json: {
+        error: {
+          code:
+            checkoutMode === 'unavailable'
+              ? 'CHECKOUT_NOT_READY'
+              : checkoutMode === 'terms'
+                ? 'TERMS_VERSION_CONFLICT'
+                : 'INVENTORY_NOT_AVAILABLE',
+          message: 'private SQL fixture',
+        },
+      },
+    });
+  });
+  try {
+    await page.goto(`${base}/checkout?mode=single&start=2026-11-05&quantity=1`);
+    const form = page.getByRole('form', { name: 'Form pemesanan' });
+    const check = form.getByRole('button', {
+      name: 'Periksa rincian biaya',
+      exact: true,
+    });
+    const send = form.getByRole('button', {
+      name: 'Kirim pesanan',
+      exact: true,
+    });
+    const consent = form.getByRole('checkbox');
+    await page
+      .getByText('Ketentuan produk belum dapat dimuat. Coba muat ulang.')
+      .waitFor();
+    assert.equal(await check.isDisabled(), true);
+    assert.equal(await send.isDisabled(), true);
+    productReady = true;
+    await form.getByRole('button', { name: 'Muat ulang ketentuan' }).click();
+    await check.waitFor();
+    await page.waitForFunction(
+      () =>
+        ![...document.querySelectorAll('button')].find(
+          (b) => b.textContent === 'Periksa rincian biaya',
+        )?.disabled,
+    );
+    assert.equal(
+      await form.getByLabel('Tanggal pemakaian').inputValue(),
+      '2026-11-05',
+    );
+    await check.click();
+    await form.getByText(/Rincian biaya siap/).waitFor();
+    assert.equal(quotes.at(-1).rental_end, '2026-11-06');
+    await consent.check();
+    await send.click();
+    assert.equal(
+      await form
+        .getByLabel('Nama lengkap')
+        .evaluate((el) => document.activeElement === el),
+      true,
+    );
+    assert.equal(submissions.length, 0);
+    await form.getByLabel('Nama lengkap').fill('Pemesan sintetis');
+    await form.getByLabel('Nomor WhatsApp').fill('081111111111');
+    await form.getByLabel('Tanggal acara').fill('2026-11-05');
+    await form.getByLabel('Metode penerimaan').selectOption('DELIVERY');
+    assert.equal(await consent.isChecked(), false);
+    assert.equal(await send.isDisabled(), true);
+    await form.getByLabel('Wilayah pengiriman').selectOption('fixture');
+    await form.getByLabel('Alamat pengiriman').fill('Alamat fixture privat');
+    await form
+      .getByLabel('Waktu pengiriman yang diinginkan (WIB)')
+      .fill('2026-11-05T09:30');
+    await form.getByLabel('Beberapa hari', { exact: true }).check();
+    await form.getByLabel('Tanggal terakhir dipakai').fill('2026-11-08');
+    await form.getByLabel('Jumlah unit').selectOption('2');
+    await check.click();
+    await form.getByText(/Rincian biaya siap/).waitFor();
+    assert.equal(quotes.at(-1).rental_end, '2026-11-09');
+    assert.equal(quotes.at(-1).quantity, 2);
+    assert.match(await form.innerText(), /4 hari pemakaian/);
+    assert.match(await form.innerText(), /9\.007\.199\.254\.741\.094/);
+    await form.getByLabel('Pilihan pembayaran').selectOption('FULL');
+    assert.equal(await send.isDisabled(), true);
+    await check.click();
+    await form.getByText(/Rincian biaya siap/).waitFor();
+    assert.equal(quotes.at(-1).payment_choice, 'FULL');
+    // A late quote cannot restore price/consent after a quantity edit.
+    quoteMode = 'slow';
+    await check.click();
+    await page.waitForFunction(() =>
+      document.querySelector('button[aria-busy="true"]'),
+    );
+    while (!heldQuote) await delay(10);
+    await form.getByLabel('Jumlah unit').selectOption('1');
+    await heldQuote.route
+      .fulfill({ json: quote(heldQuote.body) })
+      .catch(() => {});
+    await delay(100);
+    assert.equal(await consent.isDisabled(), true);
+    quoteMode = 'ready';
+    await form.getByLabel('Jumlah unit').selectOption('2');
+    await check.click();
+    await form.getByText(/Rincian biaya siap/).waitFor();
+    await consent.check();
+    await send.click();
+    await form.getByText(/Pemesanan belum dibuka/).waitFor();
+    assert.equal(
+      submissions[0].body.fulfillment.preferred_time,
+      '2026-11-05T09:30:00+07:00',
+    );
+    assert.equal(submissions[0].body.customer.email, undefined);
+    assert.equal(submissions[0].body.event.notes, undefined);
+    assert.equal(submissions[0].body.accepted_terms_version, version);
+    assert.equal(
+      submissions[0].body.fulfillment.address,
+      'Alamat fixture privat',
+    );
+    assert.equal(
+      await form.getByLabel('Nama lengkap').inputValue(),
+      'Pemesan sintetis',
+    );
+    assert.equal(await form.getByLabel('Nama lengkap').isDisabled(), false);
+    for (const mode of ['conflict', 'terms']) {
+      checkoutMode = mode;
+      await check.click();
+      await form.getByText(/Rincian biaya siap/).waitFor();
+      await consent.check();
+      await send.click();
+      await form
+        .getByText(
+          mode === 'terms' ? /Ketentuan berubah/ : /tidak lagi tersedia/,
+        )
+        .waitFor();
+      assert.equal(await consent.isChecked(), false);
+      assert.equal(await send.isDisabled(), true);
+    }
+    assert.notEqual(submissions.at(-1).key, submissions[0].key);
+    assert.doesNotMatch(await page.innerText('body'), /private SQL fixture/);
+    await check.click();
+    await form.getByText(/Rincian biaya siap/).waitFor();
+    for (const width of [320, 390, 768, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      assert.equal(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+        true,
+        `overflow ${width}`,
+      );
+    }
+    if (process.env.CHECKOUT_SCREENSHOT) {
+      await page.evaluate(() => window.scrollTo(0, 0));
+      await page.screenshot({
+        path: `${process.env.CHECKOUT_SCREENSHOT}_desktop.png`,
+        fullPage: true,
+      });
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.screenshot({
+        path: `${process.env.CHECKOUT_SCREENSHOT}_mobile.png`,
+        fullPage: true,
+      });
+    }
+    checkoutMode = 'network';
+    await check.click();
+    await form.getByText(/Rincian biaya siap/).waitFor();
+    await consent.check();
+    await send.click();
+    const retry = form.getByRole('button', {
+      name: 'Coba ulang permintaan yang sama',
+    });
+    await retry.waitFor();
+    assert.equal(await form.getByLabel('Nama lengkap').isDisabled(), true);
+    const lost = submissions.at(-1);
+    checkoutMode = 'unavailable';
+    await retry.click();
+    await retry.waitFor();
+    assert.deepEqual(submissions.at(-1), lost);
+    assert.equal(await form.getByLabel('Nama lengkap').isDisabled(), true);
+    assert.doesNotMatch(await form.innerText(), /belum ada booking/);
+    checkoutMode = 'slow';
+    await retry.click();
+    while (!heldCheckout) await delay(10);
+    assert.equal(await form.getByLabel('Nama lengkap').isDisabled(), true);
+    assert.equal(
+      await form.getByRole('button', { name: 'Memproses…' }).isDisabled(),
+      true,
+    );
+    assert.deepEqual(submissions.at(-1), lost);
+    await heldCheckout.route.fulfill({
+      status: 201,
+      json: receipt(heldCheckout.body),
+    });
+    await page
+      .getByRole('heading', { name: 'Bukti pembuatan pesanan' })
+      .waitFor();
+    await page.getByText(/Batas waktu awal telah lewat/).waitFor();
+    assert.match(await page.innerText('body'), /Pembayaran belum tersedia/);
+    assert.equal(
+      await page.getByRole('form', { name: 'Form pemesanan' }).count(),
+      0,
+    );
+    assert.deepEqual(
+      await page.evaluate(() => ({
+        local: localStorage.length,
+        session: sessionStorage.length,
+      })),
+      { local: 0, session: 0 },
+    );
+    assert.equal(
+      await page.locator('meta[name="robots"]').getAttribute('content'),
+      'noindex, nofollow',
+    );
+    assert.deepEqual(errors, []);
+  } finally {
+    await context.close();
+    await browser.close();
+  }
+}

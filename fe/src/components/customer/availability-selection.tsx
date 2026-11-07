@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { Button, SelectField, TextField } from '../ui/controls';
+import { ActionLink } from './action-link';
 import { ApiError } from '../../lib/api/client';
 import {
   createAvailabilityClient,
@@ -254,6 +255,15 @@ export function AvailabilitySelection() {
           <p className="text-sm font-semibold mb-0">
             Pengecekan tidak menahan unit. Ketersediaan dapat berubah.
           </p>
+          {state.kind === 'ready' && state.result.can_fulfill && (
+            <div className="mt-5">
+              <ActionLink
+                href={`/checkout?${new URLSearchParams({ mode: selection.mode, start: selection.start, last: selection.last, quantity: selection.quantity })}`}
+              >
+                Lengkapi detail pesanan
+              </ActionLink>
+            </div>
+          )}
           <p className="text-xs text-text-muted">
             Pemesanan dan pembayaran online belum dibuka. Hasil pengecekan bukan
             konfirmasi booking.

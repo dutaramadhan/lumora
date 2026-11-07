@@ -87,6 +87,12 @@ throttling, CSRF and private no-store responses protect follow-up reads. See
 The customer status screen remains #36; live financial balances and payment
 commands remain dependent work, represented as unavailable rather than zero.
 
+The guest checkout UI (#35) at `/checkout` now collects guest/event/fulfillment
+details and consent, displays authoritative server quotes, and preserves the same
+payload/idempotency key on uncertain retries. Public checkout remains gated until
+payment/scheduling integration is ready; no payment success is simulated. See
+[CUSTOMER_CHECKOUT.md](docs/CUSTOMER_CHECKOUT.md) for behavior and verification.
+
 ### Prerequisites
 
 - **Node.js 22.23.1** (pinned in `.nvmrc`, `.node-version` and `package.json`).

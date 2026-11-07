@@ -204,6 +204,14 @@ At the Owner's request, frontend styling uses Tailwind CSS 4 through Next.js's P
 
 ## 12. Related docs
 
+**Guest checkout UI (#35):** Next `/checkout` consumes published catalog terms,
+Express quote and creation-only checkout contracts. The browser owns form state,
+stale-response prevention and explicit same-key retry UX; Express still owns
+prices, allocations, consent validation and payment truth. Payload/key remain in
+memory and uncertain outcomes lock edits until explicit retry resolves them.
+No business endpoint, persistence schema or production-gate change is introduced.
+See [CUSTOMER_CHECKOUT.md](CUSTOMER_CHECKOUT.md).
+
 **Private booking access (#33):** Express reservations now owns paired lookup,
 booking-scoped authentication, status refresh and logout. Shared checkout phone
 normalization compares immutable booking-time contact, not mutable profiles.

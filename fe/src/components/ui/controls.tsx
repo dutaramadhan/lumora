@@ -104,6 +104,7 @@ type TextFieldProps = Omit<InputHTMLAttributes<HTMLInputElement>, 'type'> &
       | 'password'
       | 'tel'
       | 'date'
+      | 'datetime-local'
       | 'number'
       | 'search'
       | 'url';

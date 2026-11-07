@@ -331,6 +331,34 @@ test(
         (await inventory.json()).error.code,
         'AUTHENTICATION_REQUIRED',
       );
+      const checkout = await fetch(
+        `http://127.0.0.1:${address.port}/api/reservations/checkout`,
+        {
+          method: 'POST',
+          headers: {
+            Origin: 'http://127.0.0.1:3000',
+            'Content-Type': 'application/json',
+            'Idempotency-Key': 'checkout-smoke-key-12345678901234567890',
+          },
+          body: JSON.stringify({
+            product_slug: 'standing-rotary-premium',
+            rental_start: '2090-11-05',
+            rental_end: '2090-11-06',
+            quantity: 1,
+            customer: {
+              full_name: 'Synthetic smoke guest',
+              whatsapp: '+628111111111',
+            },
+            event: { date: '2090-11-05' },
+            fulfillment: { type: 'PICKUP' },
+            payment_choice: 'DP',
+            accepted_terms_version: '11111111-1111-4111-8111-111111111111',
+          }),
+          signal: AbortSignal.timeout(3000),
+        },
+      );
+      assert.equal(checkout.status, 503);
+      assert.equal((await checkout.json()).error.code, 'CHECKOUT_NOT_READY');
     } finally {
       // Windows child.kill terminates directly; graceful drain/cleanup is exercised
       // portably through the same runtime.shutdown path in lifecycle.test.ts.

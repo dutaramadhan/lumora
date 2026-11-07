@@ -109,6 +109,8 @@ Next.js route handlers/Server Actions **must not duplicate** Express business ru
 
 ## 5. Booking allocation algorithm — critical
 
+**Guest checkout #32:** [CHECKOUT.md](CHECKOUT.md) adds the guest validation/hold engine on the shared allocator with locked current-policy quote, durable normalized request fingerprint, atomic snapshot/unit/audit persistence and immutable creation-receipt replay. It does not overwrite profiles or infer current booking/payment state from receipt replay. Bootstrap exposes a fail-closed route until provider/scheduling integration (#39/#12); no network call, fake Snap token or Next backend is introduced.
+
 **Inventory commands #31:** [INVENTORY.md](INVENTORY.md) implements private condition/active and maintenance commands/history using #29's Product boundary, fresh session/role/conflict checks and atomic reason/event/audit/idempotency result. These writers cannot invalidate live allocations, clear inspection or close repair. Maintenance creation remains gated by #12; the Admin workspace and repair lifecycle remain #51/#54.
 
 **Customer form #34:** [CUSTOMER_AVAILABILITY.md](CUSTOMER_AVAILABILITY.md) adds a shared client component and typed same-origin transport for homepage/product advisory checks. The browser normalizes inclusive usage calendar inputs only; sequence/abort guards prevent stale results and no browser price, allocation or payment authority is introduced. Express #30/#29 remains authoritative and #12 still blocks unapproved operational scheduling. Checkout integration remains separate.

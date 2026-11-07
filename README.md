@@ -73,6 +73,13 @@ implemented in #31 (see [INVENTORY.md](docs/INVENTORY.md)). Commands share booki
 serialization and audited idempotency; the Admin inventory screen remains #51.
 Maintenance creation still requires approved #12 scheduling; repair closure is #54.
 
+The guest checkout hold engine (#32) is implemented in Express with canonical
+validation, immutable quotes and exact 30-minute atomic holds; see
+[CHECKOUT.md](docs/CHECKOUT.md). Public bootstrap intentionally returns
+`CHECKOUT_NOT_READY` until approved scheduling and the real payment adapter (#39)
+are integrated. Receipt replay is not current booking/payment status or a renewed
+hold. No Snap token or production hold is fabricated.
+
 ### Prerequisites
 
 - **Node.js 22.23.1** (pinned in `.nvmrc`, `.node-version` and `package.json`).

@@ -40,6 +40,21 @@ export function createBusinessConfigRepository(pool: Pool) {
     return { ...revision, rates, regions };
   }
   return {
+    // Checkout already holds Product; load the current approved revision using
+    // that same client rather than an unlocked publicPolicy read.
+    async checkoutPolicy(client: PoolClient, product: string) {
+      const row = (
+        await client.query<{
+          published_revision_id: string | null;
+          published_id: string | null;
+        }>(
+          'SELECT p.published_revision_id,s.published_id FROM lumora.products p JOIN lumora.business_config_state s ON s.product_id=p.id LEFT JOIN lumora.business_config_approvals a ON a.product_id=p.id AND a.revision_id=s.published_id WHERE p.id=$1 AND (s.published_id IS NULL OR a.revision_id IS NOT NULL)',
+          [product],
+        )
+      ).rows[0];
+      if (!row?.published_revision_id) throw new AuthError(404, 'NOT_FOUND');
+      return load(client, row.published_id);
+    },
     async checkSchema() {
       const result = await pool.query(
         "SELECT to_regclass('lumora.business_config_state') IS NOT NULL AND to_regclass('lumora.business_config_revisions') IS NOT NULL AND to_regclass('lumora.business_config_rates') IS NOT NULL AND to_regclass('lumora.business_config_regions') IS NOT NULL AND to_regclass('lumora.business_config_approvals') IS NOT NULL AND to_regclass('lumora.quote_adjustment_authorizations') IS NOT NULL AS ready",

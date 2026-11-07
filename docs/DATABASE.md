@@ -156,6 +156,8 @@ Additive `202611060001_inventory_commands.sql` preserves existing physical ident
 
 ### Implemented reservation persistence (#28)
 
+**Checkout engine #32:** [CHECKOUT.md](CHECKOUT.md) now writes the existing schema atomically under Product serialization: digest-only `guest_checkout_v1` idempotency reference, customer initial lookup/insert without guest profile overwrite, immutable contact/pricing/policy agreement, concrete units and redacted audit. One captured database instant sets creation/deadline exactly 30 minutes apart. Replay reads immutable snapshot dates/quantity/money even after current dates/status change; it never renews/reallocates. No new SQL, customer login, booking session, provider attempt or financial ledger is introduced, and production creation remains gated pending #39/#12.
+
 **Availability read #30:** [AVAILABILITY.md](AVAILABILITY.md) reads approved duration/publication plus shared eligibility under Product serialization and exposes only provisional counts. No schema change, booking/session/idempotency write, per-customer hold or automatic expiry cleanup occurs. Startup requires the #28 tables; missing policy or database failure never becomes a false zero-stock result.
 
 **Shared allocator #29:** [ALLOCATION.md](ALLOCATION.md) implements Product-first READ COMMITTED transactions over this schema, fresh overlap/maintenance/physical eligibility queries, deterministic concrete assignment and atomic rollback. All future inventory writers must enter that boundary; direct SQL constraints alone still do not prevent cross-booking overlap. No SQL migration or production scheduling default is added. Real cross-connection tests prove last-unit and maintenance contention; production scheduling remains gated by #12.

@@ -1,0 +1,74 @@
+import { createHash } from 'node:crypto';
+import type { Pool } from 'pg';
+import { AuthError } from '../auth/auth.types.js';
+import { createAllocationService } from '../inventory/allocation.service.js';
+import { createBusinessConfigRepository } from '../catalog/business-config.repository.js';
+import { missingPolicy } from '../catalog/business-config.validation.js';
+import { quote } from '../catalog/business-quote.js';
+import { checkoutInput } from './checkout.validation.js';
+import {
+  createCheckoutRepository,
+  checkoutQueries,
+} from './checkout.repository.js';
+
+export async function createCheckoutService(
+  pool: Pool,
+  allocator?: ReturnType<typeof createAllocationService>,
+) {
+  const repository = createCheckoutRepository(pool),
+    settings = createBusinessConfigRepository(pool);
+  await repository.checkSchema();
+  return {
+    async checkout(value: unknown, key: unknown) {
+      const input = checkoutInput(value);
+      if (typeof key !== 'string' || !/^[a-zA-Z0-9_-]{32,128}$/.test(key))
+        throw new AuthError(400, 'INVALID_REQUEST');
+      // Real payment integration is #39. Bootstrap cannot create unpayable public
+      // holds. Only explicitly injected non-production test allocation runs here.
+      if (!allocator || process.env.NODE_ENV === 'production')
+        throw new AuthError(503, 'CHECKOUT_NOT_READY');
+      const keyHash = createHash('sha256').update(key).digest('hex');
+      const requestHash = createHash('sha256')
+        .update('checkout-request:v1\0')
+        .update(JSON.stringify(input))
+        .digest('hex');
+      const product = await repository.product();
+      return allocator.withProduct(product, async (tx) => {
+        const queries = checkoutQueries(tx.client);
+        const existing = await queries.replay(keyHash, requestHash);
+        if (existing) return { receipt: existing, replayed: true };
+        const policy = await settings.checkoutPolicy(tx.client, product);
+        if (
+          !policy ||
+          policy.purpose !== 'PRODUCTION' ||
+          missingPolicy(policy).length
+        )
+          throw new AuthError(503, 'BUSINESS_CONFIGURATION_REQUIRED');
+        if (input.accepted_terms_version !== policy.id)
+          throw new AuthError(409, 'TERMS_VERSION_CONFLICT');
+        const snapshot = quote(policy, policy.id, {
+          rental_start: input.rental_start,
+          rental_end: input.rental_end,
+          quantity: input.quantity,
+          payment_choice: input.payment_choice,
+          fulfillment:
+            input.fulfillment.type === 'PICKUP'
+              ? { method: 'PICKUP' }
+              : { method: 'DELIVERY', region: input.fulfillment.region },
+        });
+        const result = await queries.create(
+          product,
+          input,
+          snapshot,
+          policy.terms,
+          keyHash,
+          requestHash,
+        );
+        await tx.allocate(result.id);
+        await queries.audit(result.id);
+        return { receipt: result.receipt, replayed: false };
+      });
+    },
+  };
+}
+export type CheckoutService = Awaited<ReturnType<typeof createCheckoutService>>;

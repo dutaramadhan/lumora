@@ -204,6 +204,14 @@ At the Owner's request, frontend styling uses Tailwind CSS 4 through Next.js's P
 
 ## 12. Related docs
 
+**Customer booking status (#36):** Next booking pages consume Express lookup/read/
+logout with strict code/ID projection checks. Memory-only view/scope state, an
+independent CSS privacy shield, stale-response cancellation, expiry and cross-tab
+invalidation prevent unverified restoration. Dynamic no-store/noindex pages add
+no business handlers. Stage guidance is not an event ledger; financial/review
+state remains unavailable under the current #33 contract. See
+[CUSTOMER_BOOKING.md](CUSTOMER_BOOKING.md) for lifecycle and verification.
+
 **Guest checkout UI (#35):** Next `/checkout` consumes published catalog terms,
 Express quote and creation-only checkout contracts. The browser owns form state,
 stale-response prevention and explicit same-key retry UX; Express still owns

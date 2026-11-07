@@ -3,7 +3,8 @@
 Express implements PRD FR-04, FR-11 and AC-10 lookup authentication without a
 customer account. This slice reads existing reservations; it does not allocate
 inventory, enable checkout, initiate Snap or establish payment truth. Customer
-screens remain #36 and payment commands remain #42.
+screens are implemented in #36 ([CUSTOMER_BOOKING.md](CUSTOMER_BOOKING.md));
+payment commands remain #42.
 
 ## HTTP contract
 

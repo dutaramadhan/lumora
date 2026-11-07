@@ -79,6 +79,9 @@ function Receipt({ receipt }: { receipt: CreationReceipt }) {
       <p>
         Kode booking: <strong>{receipt.booking_code}</strong>
       </p>
+      <Link href={`/booking/${encodeURIComponent(receipt.booking_code)}`}>
+        Verifikasi untuk melihat status terkini
+      </Link>
       <p role="status">
         {expired
           ? 'Batas waktu awal telah lewat. Bukti ini tidak menunjukkan status booking terkini atau pelepasan stok.'

@@ -6,6 +6,7 @@ import {
   type InputHTMLAttributes,
   type SelectHTMLAttributes,
   type ReactNode,
+  type Ref,
 } from 'react';
 
 const buttonVariants = {
@@ -98,6 +99,7 @@ function FieldNotes({
 }
 type TextFieldProps = Omit<InputHTMLAttributes<HTMLInputElement>, 'type'> &
   FieldProps & {
+    ref?: Ref<HTMLInputElement>;
     type?:
       | 'text'
       | 'email'

@@ -38,6 +38,9 @@
   [data-admin-hidden='true'] [data-admin-private] {
     visibility: hidden !important;
   }
+  [data-booking-hidden='true'] [data-booking-private] {
+    visibility: hidden !important;
+  }
   body {
     margin: 0;
   }

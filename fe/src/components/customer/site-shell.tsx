@@ -136,6 +136,12 @@ export function CustomerShell({ children }: { children: ReactNode }) {
               Syarat dan Ketentuan
             </Link>
             <Link
+              href="/booking"
+              className="text-surface min-h-11 inline-flex items-center"
+            >
+              Cek status booking
+            </Link>
+            <Link
               href="/privacy"
               className="text-surface min-h-11 inline-flex items-center"
             >

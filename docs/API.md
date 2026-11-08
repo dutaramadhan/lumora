@@ -274,6 +274,11 @@ revokes it atomically with audit and returns `{logged_out:true}`. See
 
 ## 6. Final payment, Midtrans and reconciliation
 
+**Explicit local trial:** [LOCAL_SANDBOX.md](development/LOCAL_SANDBOX.md) documents
+the development-only marked database/bootstrap and scoped operator Status API sync.
+It uses these same checkout/payment/booking contracts and server verification;
+there is no public force-paid route or production scheduling permission.
+
 **Sandbox initiation #39:** [MIDTRANS_SNAP.md](development/MIDTRANS_SNAP.md) records the
 optional initial-payment engine: atomic hold/attempt before unlocked provider
 request, cached session replay, compensation and durable uncertain-state handoff.

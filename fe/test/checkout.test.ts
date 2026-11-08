@@ -115,6 +115,27 @@ test('creation decoder accepts historical receipt without inferring current paym
       decodeReceipt({ data: { ...receipt.data, ...patch } }, request),
     );
 });
+test('quote decoder consumes the actual Express snapshot envelope without trusting readiness as price authority', () => {
+  const flat = decodeQuote(quote, input);
+  assert.deepEqual(
+    decodeQuote(
+      { data: { snapshot: quote.data, readiness: { commercial_ready: true } } },
+      input,
+    ),
+    flat,
+  );
+  assert.throws(() =>
+    decodeQuote(
+      {
+        data: {
+          snapshot: { ...quote.data, quantity: 3 },
+          readiness: { commercial_ready: true },
+        },
+      },
+      input,
+    ),
+  );
+});
 test('same-origin transport sends exact immutable payload/key on retry without storage, redirects or automatic retries', async () => {
   const calls: { url: string; init: RequestInit }[] = [];
   const client = createCheckoutClient(async (url, init) => {

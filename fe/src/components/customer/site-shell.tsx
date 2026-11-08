@@ -23,6 +23,15 @@ export function CustomerShell({ children }: { children: ReactNode }) {
   }
   return (
     <div className="bg-background text-text min-h-screen wrap-anywhere">
+      {process.env.NEXT_PUBLIC_LUMORA_SANDBOX === 'true' && (
+        <div
+          role="note"
+          className="bg-primary px-5 py-3 text-center text-sm text-white"
+        >
+          MODE SANDBOX · Data dan harga uji, bukan kebijakan bisnis. Gunakan
+          data pemesan sintetis.
+        </div>
+      )}
       <a
         className="absolute top-4 left-4 -translate-y-[200%] px-4 py-3 bg-white focus:translate-y-0"
         href="#main-content"

@@ -94,7 +94,8 @@ export function decodeQuote(
   value: unknown,
   request: QuoteRequest,
 ): CheckoutQuote {
-  const q = object(object(value).data),
+  const data = object(object(value).data);
+  const q = data.snapshot === undefined ? data : object(data.snapshot),
     f = object(q.fulfillment);
   if (
     q.schema_version !== 1 ||

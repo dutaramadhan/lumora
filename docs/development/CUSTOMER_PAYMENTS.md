@@ -1,5 +1,8 @@
 # Customer Snap redirect and scoped final payment (#45)
 
+For an explicit isolated local trial, use [LOCAL_SANDBOX.md](LOCAL_SANDBOX.md).
+This development-only fixture does not enable ordinary/production checkout.
+
 Implements PRD FR-06, PAY-01/06 and AC-05/08 on the existing checkout and private
 booking screens. Utilities remain directly in TSX, with small shared handoff and
 booking-finance components. Express owns prices, ledger, payment verification,

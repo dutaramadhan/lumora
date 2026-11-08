@@ -230,10 +230,14 @@ test('booking access migration failure is atomic, empty replay/down works and po
       if (file.endsWith('.sql') && file < '202611070001_booking_access.sql')
         await cp(join(migrationsDirectory, file), join(directory, file));
     await migrate(isolated.url, 'up', directory);
+    await cp(
+      join(migrationsDirectory, '202611070001_booking_access.sql'),
+      join(directory, '202611070001_booking_access.sql'),
+    );
     await db.pool.query(
       'CREATE TABLE lumora.booking_lookup_limits(id integer)',
     );
-    await assert.rejects(migrate(isolated.url));
+    await assert.rejects(migrate(isolated.url, 'up', directory));
     assert.equal(
       (
         await db.pool.query(
@@ -252,9 +256,9 @@ test('booking access migration failure is atomic, empty replay/down works and po
       null,
     );
     await db.pool.query('DROP TABLE lumora.booking_lookup_limits');
-    await migrate(isolated.url);
-    assert.deepEqual(await migrate(isolated.url), []);
-    await migrate(isolated.url, 'down');
+    await migrate(isolated.url, 'up', directory);
+    assert.deepEqual(await migrate(isolated.url, 'up', directory), []);
+    await migrate(isolated.url, 'down', directory);
     assert.equal(
       (
         await db.pool.query(
@@ -263,9 +267,9 @@ test('booking access migration failure is atomic, empty replay/down works and po
       ).rows[0].name,
       null,
     );
-    await migrate(isolated.url);
+    await migrate(isolated.url, 'up', directory);
     await db.pool.query('CREATE TABLE lumora.future_booking_probe(id integer)');
-    await assert.rejects(migrate(isolated.url, 'down'));
+    await assert.rejects(migrate(isolated.url, 'down', directory));
     assert.equal(
       (
         await db.pool.query(

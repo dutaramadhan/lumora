@@ -271,6 +271,12 @@ revokes it atomically with audit and returns `{logged_out:true}`. See
 
 ## 6. Final payment, Midtrans and reconciliation
 
+**Storage foundation #38:** [PAYMENT_PERSISTENCE.md](PAYMENT_PERSISTENCE.md)
+implements internal attempts/events/refunds and derived balances, not the routes
+below. Booking DTOs remain unchanged (`financials.available:false`); no client
+amount/status gains authority. Provider verification, CSRF/RBAC commands and live
+financial projection remain the owning payment issues.
+
 **Customer consumer #36:** `/booking` and `/booking/[code]` use the preceding
 lookup/read/logout contracts with no-store transport, exact scope validation and
 CSRF logout. See [CUSTOMER_BOOKING.md](CUSTOMER_BOOKING.md). The consumer adds no

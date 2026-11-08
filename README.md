@@ -99,6 +99,12 @@ historical agreement amounts, and clears private data before session refresh or
 logout. Financial balances and activity history are explicitly unavailable until
 their backend integrations. See [CUSTOMER_BOOKING.md](docs/CUSTOMER_BOOKING.md).
 
+Payment persistence (#38) now includes durable attempts, append-only normalized
+events, verified refund records and exact internal net/outstanding/review-funds
+views. No provider integration, public balance or payment command is enabled.
+See [PAYMENT_PERSISTENCE.md](docs/PAYMENT_PERSISTENCE.md) for migration, lock order,
+aggregate semantics, production boundaries and PostgreSQL tests.
+
 ### Prerequisites
 
 - **Node.js 22.23.1** (pinned in `.nvmrc`, `.node-version` and `package.json`).

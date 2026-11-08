@@ -1,5 +1,10 @@
 # Backend module boundaries
 
+#38 adds payment persistence guards/views and an internal summary repository.
+`docs/PAYMENT_PERSISTENCE.md` defines identity/refund invariants and the lock/proof/
+audit contract for future writers. There is no payment controller, provider client
+or authorization bypass; #39–#44 own those business operations.
+
 #33 adds private booking lookup/read/logout in `reservations`, using a separate
 booking-scoped cookie, immutable contact snapshots, atomic quotas and redacted
 projections. See `docs/BOOKING_ACCESS.md`, including the transaction authorizer

@@ -204,6 +204,15 @@ At the Owner's request, frontend styling uses Tailwind CSS 4 through Next.js's P
 
 ## 12. Related docs
 
+**Payment persistence (#38):** The payments data boundary adds durable attempts,
+bounded normalized events, a separate verified-refund ledger and exact internal
+summary reads. Database guards preserve identities/evidence, prevent paid-state
+regression and serialize refund caps. Future command services must provide
+authorization, authoritative verification and atomic audit in the documented
+Reservation→Payment order, entering Product first if inventory is involved.
+No provider call, route, public balance or stock transition is introduced.
+See [PAYMENT_PERSISTENCE.md](PAYMENT_PERSISTENCE.md).
+
 **Contention proof (#37):** Separate Node workers mount real checkout/Admin
 inventory routers with independent pools in a disposable database. A held
 Product gate and observed PostgreSQL wait graph prove actual overlapping lock

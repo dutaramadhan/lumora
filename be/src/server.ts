@@ -33,6 +33,7 @@ import { createManualFinanceService } from './modules/payments/manual.service.js
 import { createManualFinanceRouter } from './modules/payments/manual.controller.js';
 import { createReviewService } from './modules/payments/review.service.js';
 import { createReviewRouter } from './modules/payments/review.controller.js';
+import { createLedgerRouter } from './modules/payments/ledger.controller.js';
 import {
   validateLocalSandbox,
   assertSandboxDatabase,
@@ -115,6 +116,7 @@ try {
         )
       : undefined;
   const admin = createAdminRouter(auth, authConfig);
+  admin.use(createLedgerRouter(database.pool));
   const manualFinance = await createManualFinanceService(
     database.pool,
     midtransConfig ?? undefined,

@@ -11,6 +11,7 @@ import {
 import { createAdminRouter } from '../../src/modules/auth/auth.controller.js';
 import { createManualFinanceService } from '../../src/modules/payments/manual.service.js';
 import { createManualFinanceRouter } from '../../src/modules/payments/manual.controller.js';
+import { createLedgerRouter } from '../../src/modules/payments/ledger.controller.js';
 import { createMediaService } from '../../src/modules/media/media.service.js';
 import { startServer } from '../../src/lifecycle.js';
 import { loadConfig } from '../../src/config/environment.js';
@@ -136,6 +137,7 @@ export async function createManualFinanceFixture(
       ),
       adminRouter = createAdminRouter(auth, config);
     adminRouter.use(createManualFinanceRouter(finance));
+    adminRouter.use(createLedgerRouter(f.db.pool));
     runtime = await startServer(
       { ...loadConfig({ PORT: '3001' }), port: 0 },
       async () => {},
@@ -196,6 +198,27 @@ export async function createManualFinanceFixture(
         hook = v;
       },
       gets: () => gets,
+      async get(path: string, role: 'OWNER' | 'ADMIN' | 'NONE' = 'OWNER') {
+        const response = await fetch(
+          `http://127.0.0.1:${address.port}/api/admin${path}`,
+          {
+            headers:
+              role === 'NONE'
+                ? {}
+                : {
+                    Cookie:
+                      'lumora_admin=' +
+                      (role === 'OWNER' ? ownerToken : adminToken),
+                  },
+            signal: AbortSignal.timeout(15000),
+          },
+        );
+        return {
+          status: response.status,
+          body: await response.json(),
+          headers: response.headers,
+        };
+      },
       async post(
         path: string,
         body: unknown = {},

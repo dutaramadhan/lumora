@@ -4,6 +4,12 @@
 
 ## 1. Storage conventions
 
+**Operational ledger reads (#46):** [ADMIN_PAYMENTS.md](development/ADMIN_PAYMENTS.md)
+uses existing payments/refunds/events and aggregate views in repeatable-read
+transactions after fresh user/session checks. Timestamp/ID keyset cursors preserve
+microseconds and scope. No DDL, balance column, financial writer or migration is
+added; mutations remain existing audited #43/#44 commands.
+
 **Local fixture database (#114):** [LOCAL_SANDBOX.md](development/LOCAL_SANDBOX.md)
 describes explicit creation of `lumora_sandbox` with normal reviewed migrations,
 synthetic publication/configuration data and a dev-only `local_sandbox_guard`

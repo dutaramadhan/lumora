@@ -33,6 +33,7 @@ export function createAdminTransport(fetcher: typeof fetch = fetch) {
       signal?: AbortSignal;
       notify?: boolean;
       binary?: Blob;
+      key?: string;
     } = {},
   ) => {
     const url = new URL(path, 'https://lumora.invalid');
@@ -46,6 +47,11 @@ export function createAdminTransport(fetcher: typeof fetch = fetch) {
       throw new TypeError('Expected same-origin admin API');
     if (options.csrf !== undefined && !/^[a-f0-9]{64}$/.test(options.csrf))
       throw new TypeError('Invalid CSRF context');
+    if (
+      options.key !== undefined &&
+      !/^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(options.key)
+    )
+      throw new TypeError('Invalid command key');
     const deadline = AbortSignal.timeout(15000);
     const revision = authRevision;
     const response = await fetcher(path, {
@@ -61,6 +67,7 @@ export function createAdminTransport(fetcher: typeof fetch = fetch) {
             ? { 'Content-Type': 'application/json' }
             : {}),
         ...(options.csrf ? { 'X-CSRF-Token': options.csrf } : {}),
+        ...(options.key ? { 'Idempotency-Key': options.key } : {}),
       },
       signal: options.signal
         ? AbortSignal.any([options.signal, deadline])

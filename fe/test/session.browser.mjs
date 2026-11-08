@@ -114,6 +114,8 @@ export async function checkAdminSession(base) {
       ].includes(path)
     )
       return send({ error: { code: 'INTERNAL_ERROR' } }, 503);
+    if (path === '/api/admin/payments')
+      return send({ data: { items: [], next_cursor: null } });
     throw new Error('Unexpected protected API path');
   });
   const page = await context.newPage();
@@ -248,7 +250,11 @@ export async function checkAdminSession(base) {
           exact: true,
         })
         .waitFor();
-      if (!['Produk', 'Pengaturan'].includes(name))
+      if (name === 'Pembayaran')
+        await page
+          .getByRole('heading', { name: 'Daftar pembayaran', exact: true })
+          .waitFor();
+      if (!['Produk', 'Pengaturan', 'Pembayaran'].includes(name))
         assert.match(
           await page.getByRole('main').innerText(),
           /belum tersedia/,

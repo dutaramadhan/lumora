@@ -356,6 +356,15 @@ policy and production-provider access remain gated.
 
 ## 7. Selected Admin endpoint groups
 
+**Payment workspace (#46):** [ADMIN_PAYMENTS.md](development/ADMIN_PAYMENTS.md)
+defines Admin/Owner operational reads: `GET /api/admin/payments` with exact
+source/status/booking_code and scoped after cursor (25 rows),
+`GET /api/admin/payments/:id` with independent events_after/refunds_after history
+cursors (50 events/25 refunds), and `GET /api/admin/payment-bookings/:code` for
+no-payment lookup. Snapshot reads recheck authority, retain exact money and
+necessary references/actors, and exclude capabilities/secrets/customer contacts.
+Owner-only refund/case commands remain unchanged. All reads are private/no-store.
+
 **Payment review (#44):** [PAYMENT_REVIEW.md](development/PAYMENT_REVIEW.md) defines
 Owner-only `GET /api/admin/payment-review-cases[/:reservationId]` and explicit
 `POST /api/admin/payment-review-cases/:reservationId/resolve`. Commands require

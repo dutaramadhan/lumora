@@ -145,6 +145,14 @@ Backend derives `subtotal + delivery + approved adjustments = rental_total`. Def
 
 ## 7. Payment integration and reconciliation
 
+**Admin payments (#46):** [ADMIN_PAYMENTS.md](development/ADMIN_PAYMENTS.md)
+adds authenticated client ledger/receipt/refund/review presentation. A thin Express
+read controller/repository provides operational snapshot reads, filter-bound keyset
+cursors and bounded normalized history from existing ledgers. Mutations reuse
+#43/#44 with CSRF, explicit approval, preserved uncertain command identity and no
+automatic replay. Backend authority, privacy, exact money and separate deposit/
+production-policy boundaries remain.
+
 **Local sandbox fixture (#114):** [LOCAL_SANDBOX.md](development/LOCAL_SANDBOX.md)
 defines explicit development/loopback/sandbox-credential and marked-database gates.
 Only this opt-in bootstrap shares a synthetic allocator across availability,

@@ -12,6 +12,8 @@ import { createCheckoutService } from '../../src/modules/reservations/checkout.s
 import { createCheckoutRouter } from '../../src/modules/reservations/checkout.controller.js';
 import { createSnapService } from '../../src/modules/payments/snap.service.js';
 import { createMidtransSandboxAdapter } from '../../src/modules/payments/midtrans.adapter.js';
+import { createNotificationService } from '../../src/modules/payments/notification.service.js';
+import { createMidtransNotificationRouter } from '../../src/modules/payments/notification.controller.js';
 import type { MidtransSandboxConfig } from '../../src/modules/payments/midtrans.config.js';
 import { startServer } from '../../src/lifecycle.js';
 import { loadConfig } from '../../src/config/environment.js';
@@ -112,6 +114,10 @@ export async function createSnapFixture(
         secureCookie: true,
         sessionSecret: 'snap-test-only-secret-longer-than-32-bytes',
       }),
+      undefined,
+      createMidtransNotificationRouter(
+        createNotificationService(db.pool, config, adapter, allocator),
+      ),
     );
     const address = runtime.server.address();
     assert.ok(address && typeof address !== 'string');
@@ -133,6 +139,27 @@ export async function createSnapFixture(
       snap,
       service,
       input,
+      async notify(
+        body: unknown,
+        headers: Record<string, string> = {
+          'Content-Type': 'application/json',
+        },
+      ) {
+        const response = await fetch(
+          `http://127.0.0.1:${address.port}/api/webhooks/midtrans`,
+          {
+            method: 'POST',
+            headers,
+            body: typeof body === 'string' ? body : JSON.stringify(body),
+            signal: AbortSignal.timeout(15000),
+          },
+        );
+        return {
+          status: response.status,
+          body: await response.json(),
+          headers: response.headers,
+        };
+      },
       async post(body: unknown = input(), key = randomUUID()) {
         const response = await fetch(
           `http://127.0.0.1:${address.port}/api/reservations/checkout`,

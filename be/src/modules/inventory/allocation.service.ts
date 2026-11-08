@@ -22,6 +22,7 @@ export interface AllocationTransaction {
   client: PoolClient;
   available: (requested: AllocationPeriod) => Promise<string[]>;
   allocate: (reservation: string) => Promise<string[]>;
+  confirmHeld: (reservation: string) => Promise<boolean>;
   assertMaintenance: (
     units: string[],
     requested: AllocationPeriod,
@@ -109,6 +110,59 @@ export function createAllocationService(
                 reservation.status === 'AWAITING_PAYMENT' ? 'HELD' : 'RESERVED',
               );
               return selected;
+            },
+            async confirmHeld(id) {
+              scope();
+              uuid(id);
+              // Missing approval must never prevent recording genuine money, but
+              // it cannot grant an inventory confirmation either.
+              if (!policy || process.env.NODE_ENV === 'production')
+                return false;
+              const scheduling = requirePolicy();
+              const reservation = await queries.reservation(id);
+              if (
+                reservation.status !== 'AWAITING_PAYMENT' ||
+                !reservation.hold_live
+              )
+                return false;
+              const held = await client.query<{
+                unit_id: string;
+                allocation_state: string;
+                handed_over_at: string | null;
+              }>(
+                'SELECT unit_id,allocation_state,handed_over_at FROM lumora.reservation_units WHERE reservation_id=$1 ORDER BY unit_id FOR UPDATE',
+                [id],
+              );
+              const eligible = await queries.eligible(
+                {
+                  start: reservation.rental_start,
+                  end: reservation.rental_end,
+                },
+                scheduling,
+                id,
+              );
+              if (
+                held.rows.length !== reservation.quantity ||
+                held.rows.some(
+                  (row) =>
+                    row.allocation_state !== 'HELD' ||
+                    row.handed_over_at !== null ||
+                    !eligible.includes(row.unit_id),
+                )
+              )
+                return false;
+              // Recheck the deadline at mutation time, after any lock wait. Never
+              // replace assignments or choose a different unit for late money.
+              const confirmed = await client.query(
+                "UPDATE lumora.reservations SET status='CONFIRMED',version=version+1,updated_at=clock_timestamp() WHERE id=$1 AND status='AWAITING_PAYMENT' AND hold_expires_at>clock_timestamp() RETURNING id",
+                [id],
+              );
+              if (!confirmed.rowCount) return false;
+              await client.query(
+                "UPDATE lumora.reservation_units SET allocation_state='RESERVED' WHERE reservation_id=$1",
+                [id],
+              );
+              return true;
             },
             async assertMaintenance(units, requested) {
               scope();

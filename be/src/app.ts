@@ -12,6 +12,7 @@ export function createApp(
   availability?: Router,
   checkout?: Router,
   booking?: Router,
+  webhooks?: Router,
 ) {
   const app = express();
   app.disable('x-powered-by');
@@ -22,6 +23,7 @@ export function createApp(
   if (availability) api.use('/availability', availability);
   if (checkout) api.use('/reservations', checkout);
   if (booking) api.use('/booking', booking);
+  if (webhooks) api.use('/webhooks', webhooks);
   if (adminRouter) api.use('/admin', adminRouter);
   app.use('/api', api);
   app.use(authErrorHandler);

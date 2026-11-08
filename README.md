@@ -111,6 +111,11 @@ and a disposable test database. Token creation/replay was verified against the
 real sandbox; payment/settlement is not implemented here. Public checkout remains
 gated. See [MIDTRANS_SNAP.md](docs/MIDTRANS_SNAP.md) for setup and recovery limits.
 
+Verified sandbox notifications (#40) now authenticate signatures and fetch current
+provider status before atomic receipt/hold confirmation or review. See
+[MIDTRANS_NOTIFICATIONS.md](docs/MIDTRANS_NOTIFICATIONS.md) for endpoint setup,
+retry behavior, test evidence and remaining reconciliation/delivery boundaries.
+
 ### Prerequisites
 
 - **Node.js 22.23.1** (pinned in `.nvmrc`, `.node-version` and `package.json`).

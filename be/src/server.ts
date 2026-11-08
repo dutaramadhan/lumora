@@ -23,6 +23,8 @@ import { createBookingRouter } from './modules/reservations/booking.controller.j
 import { loadMidtransSandboxConfig } from './modules/payments/midtrans.config.js';
 import { createMidtransSandboxAdapter } from './modules/payments/midtrans.adapter.js';
 import { createSnapService } from './modules/payments/snap.service.js';
+import { createNotificationService } from './modules/payments/notification.service.js';
+import { createMidtransNotificationRouter } from './modules/payments/notification.controller.js';
 import {
   createAdminMediaRouter,
   createPublicMediaRouter,
@@ -46,15 +48,14 @@ try {
   const availability = await createAvailabilityService(database.pool);
   const inventory = await createInventoryService(database.pool);
   const midtransConfig = loadMidtransSandboxConfig(process.env);
+  const midtrans = midtransConfig
+    ? createMidtransSandboxAdapter(midtransConfig)
+    : undefined;
   const snap = midtransConfig
-    ? await createSnapService(
-        database.pool,
-        midtransConfig,
-        createMidtransSandboxAdapter(midtransConfig),
-      )
+    ? await createSnapService(database.pool, midtransConfig, midtrans!)
     : undefined;
   // Credentials alone never approve scheduling or expose an unverified payment
-  // workflow. #12/#40/#41/#45 gates still apply; no test allocator in bootstrap.
+  // workflow. #12/#41/#45 gates still apply; no test allocator in bootstrap.
   const checkout = await createCheckoutService(database.pool, undefined, snap);
   const booking = await createBookingService(database.pool, authConfig);
   const admin = createAdminRouter(auth, authConfig);
@@ -74,6 +75,11 @@ try {
     createAvailabilityRouter(availability),
     createCheckoutRouter(checkout, authConfig),
     createBookingRouter(booking, authConfig),
+    midtransConfig && midtrans
+      ? createMidtransNotificationRouter(
+          createNotificationService(database.pool, midtransConfig, midtrans),
+        )
+      : undefined,
   );
   console.info(JSON.stringify({ event: 'server_listening' }));
 

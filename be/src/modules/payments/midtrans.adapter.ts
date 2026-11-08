@@ -133,6 +133,28 @@ export function createMidtransSandboxAdapter(
   return {
     merchantId: config.merchantId,
     methods: [...config.methods],
+    async status(order: string): Promise<unknown> {
+      if (!/^[A-Za-z0-9._~-]{1,50}$/.test(order))
+        throw new SnapFailure('NOT_SENT');
+      try {
+        const response = await fetcher(
+          `https://api.sandbox.midtrans.com/v2/${encodeURIComponent(order)}/status`,
+          {
+            method: 'GET',
+            headers,
+            redirect: 'error',
+            signal: AbortSignal.timeout(timeoutMs),
+          },
+        );
+        if (response.status !== 200) {
+          await response.body?.cancel();
+          throw new SnapFailure('UNKNOWN');
+        }
+        return await boundedJson(response);
+      } catch {
+        throw new SnapFailure('UNKNOWN');
+      }
+    },
     async create(attempt: SnapAttempt): Promise<SnapSession> {
       if (attempt.merchant_id !== config.merchantId)
         throw new SnapFailure('UNKNOWN');

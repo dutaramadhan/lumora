@@ -161,6 +161,12 @@ real BCA sandbox simulation for DP, final and full payment with backend-verified
 confirmation, exact balances and duplicate observations in disposable test DBs.
 See [acceptance evidence and remaining provider limits](docs/development/PAYMENT_ACCEPTANCE.md).
 
+Admin reservation commands (#48) support manual holds, safe date edits,
+cancellation and Owner-only unpaid approval. See
+[contracts and policy gates](docs/development/ADMIN_RESERVATIONS.md); original
+prices and actual payment/refund records remain separate from operational status.
+Apply the reviewed backend migration before restart. List/calendar/UI remain #49/#50.
+
 ### Prerequisites
 
 - **Node.js 22.23.1** (pinned in `.nvmrc`, `.node-version` and `package.json`).

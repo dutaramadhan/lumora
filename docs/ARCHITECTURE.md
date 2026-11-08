@@ -141,6 +141,17 @@ Scheduled rental end may have passed while the item is still out or awaiting ins
 
 ## 6. Pricing and snapshot
 
+**Admin commands #48:** [manual reservations/date edits/cancellation](development/ADMIN_RESERVATIONS.md)
+reuse the Product-first allocator and checkout snapshot writer. Fresh authority,
+actor-scoped command replay, reservation version and physical-history checks
+precede mutations. Creation holds units without creating money; Owner-only unpaid
+approval uses the original-held-set confirmation path. `cancelFuture` releases
+eligible pre-handoff stock atomically and never refunds. Rescheduling preserves
+all original agreements and money; only explicit non-production same-duration
+fixtures run until commercial amendment policy #12 is approved. Event, command
+receipt and redacted activity audit commit with the mutation; failures roll back
+the complete command. Operational reads/UI are separate #49/#50.
+
 Backend derives `subtotal + delivery + approved adjustments = rental_total`. Default `dp_amount = ceil(rental_total * 50 / 100)` until owner changes approved setting. `remaining = rental_total - net rental payments`. `expected_deposit` is shown separately and not added to rental revenues. Persist a full price/policy snapshot at booking time, so later owner edits do not rewrite past agreements.
 
 ## 7. Payment integration and reconciliation

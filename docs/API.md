@@ -418,6 +418,17 @@ The PRD requires `/api/admin/*` functionality but does not name individual comma
 
 ## 8. Authorization, CSRF and scope
 
+**Implemented reservation commands #48:** [Admin reservations](development/ADMIN_RESERVATIONS.md)
+defines POST `/api/admin/reservations`, `/:id/reschedule`, `/:id/cancel` and
+Owner-only `/:id/approve-without-payment`. They require actor-scoped idempotency,
+fresh session/CSRF, reason and version on existing agreements; cancellation and
+approval/date changes record a policy reference. Creation snapshots the current
+backend quote and holds stock without inventing payment. Shared Product locking,
+physical-history checks, immutable prices and original hold expiry apply.
+Production rescheduling stays gated pending #12; only explicit synthetic
+same-duration/no-price-change fixtures run. Cancellation never creates a refund;
+late verified funds require review. Reads/screens remain #49/#50.
+
 **Implemented inventory #31:** [INVENTORY.md](development/INVENTORY.md) documents Admin/Owner `GET /api/admin/inventory`, paginated `GET /:unitId/history`, and POST `/:unitId/condition`, `/:unitId/maintenance`, `/:unitId/maintenance/:maintenanceId/cancel`. Commands require JSON, CSRF, reason, optimistic version and actor-scoped `Idempotency-Key`. Product serialization and fresh session/role/conflict checks govern both first execution and replay. No public inventory IDs/history are exposed; maintenance creation still requires #12 scheduling approval and repair closure remains #54.
 
 | Actor | Authentication | Authorization |

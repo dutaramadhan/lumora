@@ -9,6 +9,13 @@ administration is #31; checkout is #32; reschedule business commands are #48.
 
 ## Command integration
 
+#48 adds `cancelFuture` in the same Product transaction and consumes `allocate`
+for [manual reservations and safe date edits](ADMIN_RESERVATIONS.md). Cancellation
+validates future pre-handoff state and the complete never-handed-over unit set,
+then changes status/version and releases units atomically. It grants no refund.
+Owner unpaid approval uses `confirmHeld`, retaining its scheduling/deadline/safety
+checks. No alternate allocator or production policy is introduced.
+
 #41 adds `releaseExpiredHold` within this same Product transaction. Trusted callers
 must already verify all payment/session release evidence. It only expires an
 elapsed AWAITING_PAYMENT hold with the complete original never-handed-over HELD

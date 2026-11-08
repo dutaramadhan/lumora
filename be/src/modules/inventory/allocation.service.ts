@@ -24,6 +24,7 @@ export interface AllocationTransaction {
   allocate: (reservation: string) => Promise<string[]>;
   confirmHeld: (reservation: string) => Promise<boolean>;
   releaseExpiredHold: (reservation: string) => Promise<boolean>;
+  cancelFuture: (reservation: string) => Promise<void>;
   assertMaintenance: (
     units: string[],
     requested: AllocationPeriod,
@@ -197,6 +198,52 @@ export function createAllocationService(
                 [id],
               );
               return true;
+            },
+            async cancelFuture(id) {
+              scope();
+              uuid(id);
+              const r = await queries.reservation(id);
+              if (
+                ![
+                  'AWAITING_PAYMENT',
+                  'CONFIRMED',
+                  'PREPARING',
+                  'READY',
+                ].includes(r.status)
+              )
+                throw new AuthError(409, 'INVALID_STATUS_TRANSITION');
+              const future = await client.query(
+                "SELECT rental_start >= (clock_timestamp() AT TIME ZONE 'Asia/Jakarta')::date ok FROM lumora.reservations WHERE id=$1",
+                [id],
+              );
+              await client.query(
+                'SELECT id FROM lumora.inventory_units WHERE product_id=$1 ORDER BY id FOR UPDATE',
+                [product],
+              );
+              const history = await client.query(
+                'SELECT handed_over_at,returned_at,inspection_cleared_at,allocation_state FROM lumora.reservation_units WHERE reservation_id=$1 ORDER BY unit_id,id FOR UPDATE',
+                [id],
+              );
+              if (
+                !future.rows[0].ok ||
+                history.rows.length !== r.quantity ||
+                history.rows.some(
+                  (u) =>
+                    u.handed_over_at !== null ||
+                    u.returned_at !== null ||
+                    u.inspection_cleared_at !== null ||
+                    !['HELD', 'RESERVED'].includes(u.allocation_state),
+                )
+              )
+                throw new AuthError(409, 'INVALID_STATUS_TRANSITION');
+              await client.query(
+                "UPDATE lumora.reservations SET status='CANCELLED',version=version+1,updated_at=clock_timestamp() WHERE id=$1",
+                [id],
+              );
+              await client.query(
+                "UPDATE lumora.reservation_units SET allocation_state='RELEASED' WHERE reservation_id=$1",
+                [id],
+              );
             },
             async assertMaintenance(units, requested) {
               scope();

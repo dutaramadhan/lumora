@@ -91,11 +91,12 @@ export function checkoutQueries(client: PoolClient) {
       terms: unknown,
       key: string,
       request: string,
+      commandScope = 'guest_checkout_v1',
     ) {
       const id = randomUUID();
       await client.query(
-        "INSERT INTO lumora.checkout_idempotency_keys(command_scope,key_digest,request_digest,reservation_id) VALUES('guest_checkout_v1',$1,$2,$3)",
-        [key, request, id],
+        'INSERT INTO lumora.checkout_idempotency_keys(command_scope,key_digest,request_digest,reservation_id) VALUES($1,$2,$3,$4)',
+        [commandScope, key, request, id],
       );
       // A public guest cannot edit an existing customer profile just by knowing
       // its phone. Agreement-specific contact fields remain immutable snapshots.

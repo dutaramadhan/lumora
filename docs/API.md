@@ -271,6 +271,14 @@ revokes it atomically with audit and returns `{logged_out:true}`. See
 
 ## 6. Final payment, Midtrans and reconciliation
 
+**Sandbox initiation #39:** [MIDTRANS_SNAP.md](MIDTRANS_SNAP.md) records the
+optional initial-payment engine: atomic hold/attempt before unlocked provider
+request, cached session replay, compensation and durable uncertain-state handoff.
+Enabled non-production engine receipts can return `payment:{integration_status:
+READY,payment_id,order_id,status:PENDING,snap_token,redirect_url}`. This does not
+verify payment. Normal bootstrap remains CHECKOUT_NOT_READY; production scheduling,
+verified callbacks/release and frontend integration are not enabled by credentials.
+
 **Storage foundation #38:** [PAYMENT_PERSISTENCE.md](PAYMENT_PERSISTENCE.md)
 implements internal attempts/events/refunds and derived balances, not the routes
 below. Booking DTOs remain unchanged (`financials.available:false`); no client

@@ -1,5 +1,11 @@
 # Backend module boundaries
 
+#39 adds a fixed-host sandbox adapter, durable initial-payment orchestration and
+checkout hook. Provider I/O follows the committed hold/attempt, outside locks.
+`docs/MIDTRANS_SNAP.md` distinguishes compensation, diagnostic recovery and still-
+closed production/verification/frontend gates. No webhook/payment confirmation
+or automatic expiry scheduler is implied.
+
 #38 adds payment persistence guards/views and an internal summary repository.
 `docs/PAYMENT_PERSISTENCE.md` defines identity/refund invariants and the lock/proof/
 audit contract for future writers. There is no payment controller, provider client

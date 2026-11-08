@@ -204,6 +204,15 @@ At the Owner's request, frontend styling uses Tailwind CSS 4 through Next.js's P
 
 ## 12. Related docs
 
+**Sandbox Snap initiation (#39):** Checkout can compose an initial-payment hook
+inside its existing Product transaction, then claim a durable once-only dispatch
+and call the fixed sandbox provider after commit. Finalization rechecks the
+reservation and persists a private cached session/audit, or tracks uncertainty
+for #40/#41. Provider I/O never holds inventory/money locks. Bootstrap may load
+sandbox credentials but has no synthetic scheduling path; no payment/stock truth
+comes from the browser. [MIDTRANS_SNAP.md](MIDTRANS_SNAP.md) defines contracts,
+recovery/activation boundaries and the explicit real-sandbox smoke command.
+
 **Payment persistence (#38):** The payments data boundary adds durable attempts,
 bounded normalized events, a separate verified-refund ledger and exact internal
 summary reads. Database guards preserve identities/evidence, prevent paid-state

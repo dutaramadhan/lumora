@@ -4,6 +4,12 @@
 
 ## 1. Storage conventions
 
+**Verification #37:** [INVENTORY_CONTENTION.md](INVENTORY_CONTENTION.md) maps
+persisted invariants to real eligibility/rollback tests and new process-isolated
+checkout/Admin races. PostgreSQL wait graphs prove Product serialization;
+committed rows prove no overlap/partial quantity-two state and same-key replay.
+No schema migration, policy approval or deadline-driven release is introduced.
+
 - PostgreSQL; entity identifiers are `uuid` (except business codes), with referential integrity via FKs under the #18 baseline.
 - Monetary amounts stored as **`BIGINT` integer rupiah**, `CHECK(amount >= 0)` where appropriate; no float currency.
 - Rental start/end as `DATE` in business timezone `Asia/Jakarta`; all actual event/created/paid timestamps as `TIMESTAMPTZ` UTC.

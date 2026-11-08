@@ -1,5 +1,9 @@
 # Sandbox Snap initiation (#39)
 
+Follow-up #40 now implements [verified notifications](MIDTRANS_NOTIFICATIONS.md).
+References below to #40 describe the boundary of this original initiation slice;
+the scheduler, frontend and production scheduling gates still remain separate.
+
 Express can orchestrate an initial DP/FULL Snap session around the #32 hold engine
 and #38 payment ledger. This slice does not implement verified notifications (#40),
 the pending-payment scheduler/release authority (#41), final payment (#42), Snap

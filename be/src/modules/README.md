@@ -1,5 +1,11 @@
 # Backend module boundaries
 
+#40 adds the sandbox notification controller/service/repository in `payments`.
+Signature plus authoritative Status API checks precede Product locking; receipts,
+normalized dedup/events/audit and same-unit allocator confirmation commit together.
+`docs/MIDTRANS_NOTIFICATIONS.md` defines late/reversal review, retry behavior and
+the separate scheduler/refund/production gates. Existing #38 tables are reused.
+
 #39 adds a fixed-host sandbox adapter, durable initial-payment orchestration and
 checkout hook. Provider I/O follows the committed hold/attempt, outside locks.
 `docs/MIDTRANS_SNAP.md` distinguishes compensation, diagnostic recovery and still-

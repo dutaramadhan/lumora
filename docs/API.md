@@ -301,6 +301,15 @@ not fabricated from reservation status or agreement amounts.
 
 ### `POST /api/webhooks/midtrans`
 
+**Implemented sandbox handler (#40):** [MIDTRANS_NOTIFICATIONS.md](MIDTRANS_NOTIFICATIONS.md)
+defines bounded JSON/signature + authoritative Status API verification, exact
+identity/fraud checks, atomic receipt/hold confirmation, replay and late/reversal
+review. Success is `200 {"received":true}` without private IDs. 400/401 reject
+malformed/forged input, 422 rejects known mismatches, 503 requests retry when
+provider proof is unavailable. No Admin cookie/CSRF authenticates this route.
+Missing sandbox configuration leaves it unmounted. Release scheduling, final
+payments and review/refund resolution remain #41–#44.
+
 - Public HTTPS endpoint, **not** authenticated by Admin cookies.
 - Verify the notification using provider signature and/or authoritative Midtrans Status API as applicable.
 - Compare order ID, merchant identity, amount, transaction status and fraud indicators before storing any financial state change.

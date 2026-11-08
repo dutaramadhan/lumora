@@ -1,5 +1,9 @@
 # Payment persistence and internal balances (#38)
 
+Follow-ups #39 and #40 now provide [sandbox initiation](MIDTRANS_SNAP.md) and
+[verified notifications](MIDTRANS_NOTIFICATIONS.md). The boundaries below describe
+this original storage slice; review/refund commands and reconciliation remain separate.
+
 Migration `202611080001_payment_persistence.sql` implements storage for PRD
 PAY-02/04/06 and AC-08, following the #18 receipt/refund baseline. It adds
 `payments`, `payment_events`, `payment_refunds`, two aggregate views and one

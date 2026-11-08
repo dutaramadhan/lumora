@@ -4,6 +4,13 @@
 
 ## 1. Storage conventions
 
+**Notification writer (#40):** [MIDTRANS_NOTIFICATIONS.md](MIDTRANS_NOTIFICATIONS.md)
+uses existing payments/events/audit tables with Product-first serialization and
+same-transaction normalized dedup, receipt and allocator confirmation. Existing
+BIGINT/immutable receipt/unique transaction guards remain unchanged; no migration
+or raw webhook storage is introduced. Late/unsafe/reversal funds enter review;
+refunds and inventory release remain explicit separate workflows.
+
 **Verification #37:** [INVENTORY_CONTENTION.md](INVENTORY_CONTENTION.md) maps
 persisted invariants to real eligibility/rollback tests and new process-isolated
 checkout/Admin races. PostgreSQL wait graphs prove Product serialization;

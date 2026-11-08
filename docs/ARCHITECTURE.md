@@ -145,6 +145,13 @@ Backend derives `subtotal + delivery + approved adjustments = rental_total`. Def
 
 ## 7. Payment integration and reconciliation
 
+**Verified notifications (#40):** [MIDTRANS_NOTIFICATIONS.md](MIDTRANS_NOTIFICATIONS.md)
+implements signature plus authoritative sandbox status retrieval outside locks,
+then event dedup, exact receipts and atomic same-unit confirmation through the
+shared allocator. Unsafe/late funds and reversal/refund signals enter review
+without reassignment, refund or release. Missing scheduling prevents confirmation;
+#41 owns unattended reconciliation/release. No schema or production provider is added.
+
 1. Snapshot+hold safely committed.
 2. Create unique `Payment` attempt and Midtrans order ID (DP or full); provider secret resides in backend.
 3. Expose Snap token/redirect to FE, never server key.

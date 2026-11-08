@@ -105,12 +105,18 @@ views. No provider integration, public balance or payment command is enabled.
 See [PAYMENT_PERSISTENCE.md](docs/PAYMENT_PERSISTENCE.md) for migration, lock order,
 aggregate semantics, production boundaries and PostgreSQL tests.
 
+Sandbox Snap initiation (#39) now has a durable once-only provider flow and an
+explicit `npm run test:sandbox --workspace be` probe using private local credentials
+and a disposable test database. Token creation/replay was verified against the
+real sandbox; payment/settlement is not implemented here. Public checkout remains
+gated. See [MIDTRANS_SNAP.md](docs/MIDTRANS_SNAP.md) for setup and recovery limits.
+
 ### Prerequisites
 
 - **Node.js 22.23.1** (pinned in `.nvmrc`, `.node-version` and `package.json`).
 - **npm 10.9.8** (pinned in `packageManager` and `engines`). Use the npm version bundled with the pinned Node distribution, or install that exact npm version.
 - `.npmrc` enforces engine versions and exact dependency saves. Change runtime pins together in a reviewed upgrade; [Node 22 reaches end of support on 30 April 2027](https://github.com/nodejs/Release#release-schedule), so upgrade before then.
-- PostgreSQL 17 is the verified database baseline. Backend startup/migrations require a dedicated database and `DATABASE_URL`; real DB tests and backend smoke require a separate test admin connection. Routine `npm run check` does not require PostgreSQL. Midtrans remains unused.
+- PostgreSQL 17 is the verified database baseline. Backend startup/migrations require a dedicated database and `DATABASE_URL`; real DB tests and backend smoke require a separate test admin connection. Routine `npm run check` does not require PostgreSQL. Midtrans sandbox is used only by the explicit probe described above.
 
 ### Install and run quality checks
 

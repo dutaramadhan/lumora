@@ -100,6 +100,13 @@ Some operations can skip states for pickup. Those skips must be explicit busines
 
 ## 6. Payment and deposit computations
 
+**Initiation addition #39:** `202611080002_snap_initiation.sql` adds durable
+initial-provider session/dispatch state and indexed diagnostic due work; existing
+payment and financial totals are unchanged. A dispatch cannot reset to resend and
+once-known session identity is immutable. Provider tokens remain private; source
+payment attempts still start PENDING. [MIDTRANS_SNAP.md](MIDTRANS_SNAP.md) describes
+compensation, authoritative future release and conservative rollback.
+
 **Implemented storage #38:** [PAYMENT_PERSISTENCE.md](PAYMENT_PERSISTENCE.md)
 defines physical payments/events/refunds, immutable receipt identity, serialized
 verified refund caps and internal aggregate views. Pending funds do not count;

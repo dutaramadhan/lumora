@@ -1,5 +1,10 @@
 # Guest checkout foundation (#32)
 
+**Follow-up #39:** [MIDTRANS_SNAP.md](MIDTRANS_SNAP.md) now documents the optional
+sandbox payment hook/orchestration around this hold engine. It commits attempt
+identity with the hold and makes provider calls after commit; normal public
+bootstrap remains closed and legacy hold-only receipts never gain a charge on replay.
+
 Express implements the validation/atomic hold engine behind `POST
 /api/reservations/checkout`. #39 owns real Snap initiation, attempts, failure
 recovery and the completed checkout response. Current bootstrap deliberately

@@ -72,6 +72,7 @@ export function checkoutInput(value: unknown) {
     throw new AuthError(400, 'INVALID_REQUEST');
   if (input.payment_choice !== 'DP' && input.payment_choice !== 'FULL')
     throw new AuthError(400, 'INVALID_REQUEST');
+  const paymentChoice: 'DP' | 'FULL' = input.payment_choice;
   const customer = object(input.customer, ['full_name', 'whatsapp', 'email']);
   const email = text(customer.email, 254, true);
   if (email !== null && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
@@ -119,7 +120,7 @@ export function checkoutInput(value: unknown) {
     },
     event: { date: eventDate, notes: text(event.notes, 2500, true) },
     fulfillment: delivery,
-    payment_choice: input.payment_choice,
+    payment_choice: paymentChoice,
     accepted_terms_version: uuid(input.accepted_terms_version).toLowerCase(),
   };
 }

@@ -6,6 +6,7 @@ import { createBusinessConfigRepository } from '../catalog/business-config.repos
 import { missingPolicy } from '../catalog/business-config.validation.js';
 import { quote } from '../catalog/business-quote.js';
 import { checkoutInput } from './checkout.validation.js';
+import type { InitialPaymentService } from '../payments/snap.service.js';
 import {
   createCheckoutRepository,
   checkoutQueries,
@@ -14,6 +15,7 @@ import {
 export async function createCheckoutService(
   pool: Pool,
   allocator?: ReturnType<typeof createAllocationService>,
+  payments?: InitialPaymentService,
 ) {
   const repository = createCheckoutRepository(pool),
     settings = createBusinessConfigRepository(pool);
@@ -23,8 +25,8 @@ export async function createCheckoutService(
       const input = checkoutInput(value);
       if (typeof key !== 'string' || !/^[a-zA-Z0-9_-]{32,128}$/.test(key))
         throw new AuthError(400, 'INVALID_REQUEST');
-      // Real payment integration is #39. Bootstrap cannot create unpayable public
-      // holds. Only explicitly injected non-production test allocation runs here.
+      // Bootstrap has no approved scheduling boundary yet. Credentials alone
+      // cannot enable holds; only explicit non-production fixture injection runs.
       if (!allocator || process.env.NODE_ENV === 'production')
         throw new AuthError(503, 'CHECKOUT_NOT_READY');
       const keyHash = createHash('sha256').update(key).digest('hex');
@@ -33,10 +35,22 @@ export async function createCheckoutService(
         .update(JSON.stringify(input))
         .digest('hex');
       const product = await repository.product();
-      return allocator.withProduct(product, async (tx) => {
+      const held = await allocator.withProduct(product, async (tx) => {
         const queries = checkoutQueries(tx.client);
         const existing = await queries.replay(keyHash, requestHash);
-        if (existing) return { receipt: existing, replayed: true };
+        if (existing)
+          return {
+            receipt: existing,
+            replayed: true,
+            paymentId: await payments?.prepare(
+              tx.client,
+              existing,
+              input.payment_choice,
+              keyHash,
+              requestHash,
+              true,
+            ),
+          };
         const policy = await settings.checkoutPolicy(tx.client, product);
         if (
           !policy ||
@@ -66,8 +80,28 @@ export async function createCheckoutService(
         );
         await tx.allocate(result.id);
         await queries.audit(result.id);
-        return { receipt: result.receipt, replayed: false };
+        return {
+          receipt: result.receipt,
+          replayed: false,
+          paymentId: await payments?.prepare(
+            tx.client,
+            result.receipt,
+            input.payment_choice,
+            keyHash,
+            requestHash,
+            false,
+          ),
+        };
       });
+      // All provider work starts only after the complete hold/attempt commit.
+      if (payments && held.paymentId) {
+        const payment = await payments.initiate(held.paymentId);
+        return {
+          receipt: { ...held.receipt, payment },
+          replayed: held.replayed,
+        };
+      }
+      return { receipt: held.receipt, replayed: held.replayed };
     },
   };
 }

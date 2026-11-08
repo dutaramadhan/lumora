@@ -36,12 +36,13 @@ function receipt(row: Agreement) {
       remaining_after_initial_payment: snapshot.remaining_after_initial_payment,
     },
     payment: {
-      integration_status: 'NOT_INTEGRATED',
+      integration_status: 'NOT_INTEGRATED' as const,
       snap_token: null,
       redirect_url: null,
     },
   };
 }
+export type CheckoutReceipt = ReturnType<typeof receipt>;
 export function createCheckoutRepository(pool: Pool) {
   return {
     async checkSchema() {

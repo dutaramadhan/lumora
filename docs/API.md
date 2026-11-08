@@ -293,6 +293,14 @@ not fabricated from reservation status or agreement amounts.
 
 ### `POST /api/payments/:reservationId/final`
 
+**Implemented scoped engine (#42):** [FINAL_PAYMENTS.md](development/FINAL_PAYMENTS.md)
+defines Admin/Owner or booking-scoped session + CSRF, empty JSON body and UUID
+idempotency key, exact current net outstanding, immutable ledger-basis checks,
+unique FINAL orders, once-only Snap dispatch and verified receipt/review behavior.
+Success is the common envelope with READY payment fields, 201/new or 200/replay.
+Unapproved scheduling returns `503 FINAL_PAYMENT_NOT_READY`; normal bootstrap
+remains gated. No browser amount or automatic final cancellation/replacement is enabled.
+
 - Requires verified access to **this** reservation or Admin authorization.
 - Backend checks actual net paid rental amount and outstanding balance; never trusts a caller-specified balance.
 - Creates a **new** payment attempt and unique Midtrans order ID, never reuses the DP order ID.

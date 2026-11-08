@@ -126,6 +126,11 @@ with bounded retry/review and atomic verified hold release. See
 [PAYMENT_RECONCILIATION.md](docs/development/PAYMENT_RECONCILIATION.md), including
 the `payments:reconcile` operator command and sandbox cancellation access limits.
 
+Scoped final-balance payments (#42) now reuse current verified ledger amounts and
+the once-only Snap flow, with booking/Admin authorization and CSRF. Normal runtime
+remains gated until approved final scheduling is integrated. See
+[FINAL_PAYMENTS.md](docs/development/FINAL_PAYMENTS.md) for contracts and recovery limits.
+
 ### Prerequisites
 
 - **Node.js 22.23.1** (pinned in `.nvmrc`, `.node-version` and `package.json`).

@@ -167,20 +167,30 @@ export function createNotificationRepository(
                 [row.reservation_id, row.id],
               )
             ).rowCount;
-            // Only the original initial-payment amount can confirm this hold.
-            // FINAL commands and their outstanding validation remain #42.
+            // Initial money can confirm only its original held agreement.
+            // FINAL credit checks the current ledger without changing inventory.
             const agreement = (
               await client.query(
                 "SELECT (pricing_snapshot->>'initial_payment')=$2 AS amount_matches FROM lumora.reservations WHERE id=$1",
                 [row.reservation_id, row.amount],
               )
             ).rows[0];
+            const finalSafe =
+              row.kind === 'FINAL' &&
+              (
+                await client.query<{ safe: boolean }>(
+                  'SELECT lumora.final_payment_eligible($1) safe',
+                  [row.id],
+                )
+              ).rows[0]!.safe;
             const safe =
-              row.status === 'PENDING' &&
-              ['DP', 'FULL'].includes(row.kind) &&
-              !otherFunds &&
-              agreement.amount_matches &&
-              (await tx.confirmHeld(row.reservation_id));
+              finalSafe ||
+              (row.kind !== 'FINAL' &&
+                row.status === 'PENDING' &&
+                ['DP', 'FULL'].includes(row.kind) &&
+                !otherFunds &&
+                agreement.amount_matches &&
+                (await tx.confirmHeld(row.reservation_id)));
             const next = safe ? 'PAID' : 'PAID_NEEDS_REVIEW';
             await client.query(
               `UPDATE lumora.payments SET status=$2,provider_transaction_id=$3,method=coalesce(method,$4),received_at=$5,
@@ -196,7 +206,9 @@ export function createNotificationRepository(
             );
             if (!safe) reason = 'REVIEW_REQUIRED';
             action = safe
-              ? 'MIDTRANS_PAYMENT_CONFIRMED'
+              ? row.kind === 'FINAL'
+                ? 'MIDTRANS_FINAL_PAYMENT_RECEIVED'
+                : 'MIDTRANS_PAYMENT_CONFIRMED'
               : 'MIDTRANS_PAYMENT_REVIEW_REQUIRED';
           }
         } else if (

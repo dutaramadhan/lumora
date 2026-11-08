@@ -16,7 +16,10 @@ interface Initiation extends SnapAttempt {
   active: boolean;
   status: string;
 }
-export function createSnapRepository(pool: Pool) {
+export function createSnapRepository(
+  pool: Pool,
+  access?: (client: PoolClient, reservationId: string) => Promise<void>,
+) {
   const allocator = createAllocationService(pool);
   async function locked<T>(
     id: string,
@@ -36,11 +39,11 @@ export function createSnapRepository(pool: Pool) {
       );
       const row = (
         await tx.client.query<Initiation>(
-          `SELECT p.id,p.reservation_id,p.provider_order_id,p.merchant_id,p.amount,p.created_at,p.expires_at,p.status,r.created_at hold_created_at,
+          `SELECT p.id,p.kind,p.reservation_id,p.provider_order_id,p.merchant_id,p.amount,p.created_at,p.expires_at,p.status,CASE WHEN p.kind='FINAL' THEN p.created_at ELSE r.created_at END hold_created_at,
         i.state,i.enabled_payments,i.dispatch_id,i.snap_token,i.redirect_url,(i.next_check_at<=clock_timestamp()) due,
-        (r.status='AWAITING_PAYMENT' AND r.hold_expires_at>clock_timestamp() AND p.status='PENDING'
+        CASE WHEN p.kind='FINAL' THEN lumora.final_payment_eligible(p.id) ELSE (r.status='AWAITING_PAYMENT' AND r.hold_expires_at>clock_timestamp() AND p.status='PENDING'
          AND NOT EXISTS(SELECT 1 FROM lumora.payments other WHERE other.reservation_id=r.id AND other.id<>p.id AND other.verified_at IS NOT NULL)
-         AND (SELECT count(*) FROM lumora.reservation_units u WHERE u.reservation_id=r.id AND u.allocation_state='HELD' AND u.handed_over_at IS NULL)=r.quantity) active
+         AND (SELECT count(*) FROM lumora.reservation_units u WHERE u.reservation_id=r.id AND u.allocation_state='HELD' AND u.handed_over_at IS NULL)=r.quantity) END active
         FROM lumora.payments p JOIN lumora.reservations r ON r.id=p.reservation_id JOIN lumora.payment_initiations i ON i.payment_id=p.id WHERE p.id=$1 FOR UPDATE OF p,i`,
           [id],
         )
@@ -131,6 +134,7 @@ export function createSnapRepository(pool: Pool) {
     },
     async claim(id: string) {
       return locked(id, async (client, row) => {
+        if (row.kind === 'FINAL') await access?.(client, row.reservation_id);
         if (!row.active) throw new AuthError(409, 'PAYMENT_EXPIRED');
         if (row.state === 'READY') return { ...row, claimed: false };
         if (row.state !== 'NEW') return { ...row, claimed: false };
@@ -149,6 +153,7 @@ export function createSnapRepository(pool: Pool) {
     },
     async success(id: string, dispatch: string, session: SnapSession) {
       return locked(id, async (client, row) => {
+        if (row.kind === 'FINAL') await access?.(client, row.reservation_id);
         if (
           row.state !== 'SENDING' ||
           row.dispatch_id !== dispatch ||
@@ -189,8 +194,32 @@ export function createSnapRepository(pool: Pool) {
     ) {
       return locked(id, async (client, row) => {
         if (row.state !== 'SENDING' || row.dispatch_id !== dispatch) return;
+        if (row.kind === 'FINAL') {
+          if (kind !== 'UNKNOWN' && row.status === 'PENDING') {
+            await client.query(
+              "UPDATE lumora.payments SET status='FAILED' WHERE id=$1 AND verified_at IS NULL",
+              [id],
+            );
+            await client.query(
+              "UPDATE lumora.payment_initiations SET state='COMPENSATED',failure_code=$2,next_check_at=NULL WHERE payment_id=$1",
+              [id, kind],
+            );
+            await event(
+              client,
+              id,
+              'FAILED',
+              'PROVIDER_FAILURE',
+              'compensated',
+            );
+            await client.query(
+              "INSERT INTO lumora.activity_logs(id,action,object_type,object_id) VALUES($1,'FINAL_PAYMENT_CREATION_FAILED','PAYMENT',$2)",
+              [randomUUID(), id],
+            );
+            return;
+          }
+        }
         const safe =
-          kind !== 'UNKNOWN' && row.status === 'PENDING'
+          row.kind !== 'FINAL' && kind !== 'UNKNOWN' && row.status === 'PENDING'
             ? (
                 await client.query<{ safe: boolean; expired: boolean }>(
                   `SELECT (r.status='AWAITING_PAYMENT'

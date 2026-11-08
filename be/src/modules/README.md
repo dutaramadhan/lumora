@@ -1,5 +1,10 @@
 # Backend module boundaries
 
+#42 adds the scoped final-payment command/controller, fresh authority checks,
+immutable balance-basis/expiry metadata and shared FINAL receipt verification.
+It reuses Snap dispatch without initial-hold compensation or inventory mutation;
+approved scheduling remains fail-closed. See `docs/development/FINAL_PAYMENTS.md`.
+
 #41 adds durable reconciliation tasks, a sequential lifecycle-managed worker and
 shared verified hold release. Network calls stay outside Product transactions;
 leases fence stale completion and bounded failures enter audited review. See

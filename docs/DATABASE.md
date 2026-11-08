@@ -107,6 +107,12 @@ Some operations can skip states for pickup. Those skips must be explicit busines
 
 ## 6. Payment and deposit computations
 
+**Final attempt #42:** [FINAL_PAYMENTS.md](development/FINAL_PAYMENTS.md) extends
+`payment_initiations` with immutable nullable `balance_snapshot` and `final_deadline`.
+SQL helpers compare the current exact ledger, including refund identities/states,
+against that basis before dispatch/exposure/credit. Initial metadata/guards remain
+compatible. New FINAL attempts/order IDs do not rewrite DP or inventory history.
+
 **Initiation addition #39:** `202611080002_snap_initiation.sql` adds durable
 initial-provider session/dispatch state and indexed diagnostic due work; existing
 payment and financial totals are unchanged. A dispatch cannot reset to resend and

@@ -24,6 +24,28 @@ export class SnapFailure extends Error {
   }
 }
 const uuid = /^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
+function validateFinishUrl(value: string) {
+  let url: URL;
+  try {
+    url = new URL(value);
+  } catch {
+    throw new SnapFailure('NOT_SENT');
+  }
+  if (
+    (url.protocol !== 'https:' &&
+      !(
+        url.protocol === 'http:' &&
+        ['127.0.0.1', 'localhost', '[::1]'].includes(url.hostname)
+      )) ||
+    url.username ||
+    url.password ||
+    url.pathname !== '/booking' ||
+    url.search ||
+    url.hash
+  )
+    throw new SnapFailure('NOT_SENT');
+  return url.href;
+}
 export function decodeSnapSession(value: unknown): SnapSession {
   if (
     !value ||
@@ -55,6 +77,7 @@ export function snapPayload(
   attempt: SnapAttempt,
   timeoutMs = 5000,
   now = Date.now(),
+  finishUrl?: string,
 ) {
   if (
     !attempt.enabled_payments.length ||
@@ -90,6 +113,9 @@ export function snapPayload(
       .slice(0, 19)
       .replace('T', ' ') + ' +0700';
   const rest = {
+    ...(finishUrl
+      ? { callbacks: { finish: validateFinishUrl(finishUrl) } }
+      : {}),
     enabled_payments: attempt.enabled_payments,
     expiry: { start_time: start, unit: 'minutes', duration },
     language: 'id',
@@ -129,6 +155,7 @@ export function createMidtransSandboxAdapter(
   config: MidtransSandboxConfig,
   fetcher: typeof fetch = fetch,
   timeoutMs = 5000,
+  finishUrl?: string,
 ) {
   const headers = {
     Accept: 'application/json',
@@ -248,7 +275,7 @@ export function createMidtransSandboxAdapter(
     async create(attempt: SnapAttempt): Promise<SnapSession> {
       if (attempt.merchant_id !== config.merchantId)
         throw new SnapFailure('UNKNOWN');
-      const body = snapPayload(attempt, timeoutMs);
+      const body = snapPayload(attempt, timeoutMs, Date.now(), finishUrl);
       try {
         const response = await fetcher(
           'https://app.sandbox.midtrans.com/snap/v1/transactions',

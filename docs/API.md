@@ -248,9 +248,12 @@ Implemented in #33. Full session, throttling, projection and failure contract:
 
 Return: **one booking only**, with current reservation status, rental period,
 quantity, product slug and original agreement amounts, plus `csrf_token` and
-`context_expires_at`. Financial ledger integration is pending: `financials.available`
-is false and all paid/outstanding/deposit lifecycle amounts are null. No payment
-instructions or invented balance is exposed. Never reveal customer PII, internal
+`context_expires_at`. #45 adds `server_time` and a separate `rental_payments`
+projection of exact current net/outstanding/refunds/review/overpaid, aggregate state,
+pending/review counts and the newest ten redacted local attempts. The legacy
+`financials.available:false`/null placeholder remains for compatibility and unknown
+deposit lifecycle; rental consumers use the additive projection. See
+[CUSTOMER_PAYMENTS.md](development/CUSTOMER_PAYMENTS.md). Never reveal customer PII, internal
 unit IDs, sensitive events or Admin notes. Failed pairing of code and immutable
 booking-time WhatsApp returns generic `404 NOT_FOUND`. Fixed 15-minute quotas
 allow 20 attempts per socket source and 5 per code; excess returns 429.
@@ -283,13 +286,14 @@ verified callbacks/release and frontend integration are not enabled by credentia
 implements internal attempts/events/refunds and derived balances, not the routes
 below. Booking DTOs remain unchanged (`financials.available:false`); no client
 amount/status gains authority. Provider verification, CSRF/RBAC commands and live
-financial projection remain the owning payment issues.
+financial projection are implemented by #40/#42/#45 as documented above.
 
 **Customer consumer #36:** `/booking` and `/booking/[code]` use the preceding
 lookup/read/logout contracts with no-store transport, exact scope validation and
 CSRF logout. See [CUSTOMER_BOOKING.md](development/CUSTOMER_BOOKING.md). The consumer adds no
-response fields: current financial/review state and event history are unavailable,
-not fabricated from reservation status or agreement amounts.
+response fields in its original scope. Follow-up #45 now adds the explicit rental
+projection, Snap redirect and scoped final consumer; operational event history
+and deposit lifecycle remain unavailable.
 
 ### `POST /api/payments/:reservationId/final`
 

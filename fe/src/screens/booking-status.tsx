@@ -6,6 +6,7 @@ import {
   useRef,
   useState,
   type FormEvent,
+  type ReactNode,
 } from 'react';
 import { CustomerShell } from '../components/customer/site-shell';
 import { usePathname } from 'next/navigation';
@@ -18,6 +19,14 @@ import {
   type Booking,
 } from '../lib/api/booking';
 import { rupiah } from '../lib/api/public-catalog';
+import { BookingPayments } from '../components/customer/booking-payments';
+import { PaymentHandoff } from '../components/customer/payment-handoff';
+import {
+  createFinalPayment,
+  paymentFailure,
+  PaymentError,
+  type PaymentSession,
+} from '../lib/api/payments';
 
 const client = createBookingClient();
 type Scope = Pick<Booking, 'id' | 'code' | 'csrf' | 'expires'>;
@@ -36,7 +45,13 @@ function localDate(value: string) {
     timeZone: 'UTC',
   }).format(new Date(`${value}T00:00:00Z`));
 }
-function BookingDetails({ booking }: { booking: Booking }) {
+function BookingDetails({
+  booking,
+  paymentControls,
+}: {
+  booking: Booking;
+  paymentControls: ReactNode;
+}) {
   return (
     <div
       data-booking-private
@@ -108,49 +123,61 @@ function BookingDetails({ booking }: { booking: Booking }) {
         </p>
       </section>
       <section className="p-6 md:p-8 bg-surface border border-solid border-border rounded-card self-start">
-        <h2 className="text-2xl mt-0">Pembayaran & jaminan</h2>
-        <p className="text-sm leading-relaxed">
-          Status pembayaran belum tersedia. Status reservasi dikonfirmasi tidak
-          berarti biaya sewa sudah lunas. Informasi peninjauan dana belum
-          tersedia.
-        </p>
-        <h3 className="text-lg">Perjanjian awal</h3>
-        <dl className="grid grid-cols-[1fr_auto] gap-3 text-sm [&_dd]:m-0 [&_dd]:text-right">
-          <dt>Total sewa awal</dt>
-          <dd>{rupiah(booking.agreement.rental)}</dd>
-          <dt>DP sesuai perjanjian</dt>
-          <dd>{rupiah(booking.agreement.dp)}</dd>
-          <dt>Jaminan yang diharapkan</dt>
-          <dd>{rupiah(booking.agreement.deposit)}</dd>
-        </dl>
-        <p className="text-xs text-text-muted">
-          Nominal perjanjian awal adalah catatan historis, bukan saldo
-          pembayaran terkini. Jaminan manual terpisah dari penerimaan sewa.
-        </p>
-        <dl className="grid grid-cols-[1fr_auto] gap-3 border-x-0 border-y border-solid border-border py-5 text-sm [&_dd]:m-0 [&_dd]:text-right">
-          {[
-            'Pembayaran bersih',
-            'Sisa tagihan',
-            'Jaminan diterima',
-            'Jaminan digunakan',
-            'Jaminan dikembalikan',
-          ].map((label) => (
-            <div key={label} className="contents">
-              <dt>{label}</dt>
-              <dd className="text-text-muted">Belum tersedia</dd>
-            </div>
-          ))}
-        </dl>
-        <p className="text-sm">
-          Instruksi pelunasan belum tersedia. Halaman ini tidak memulai atau
-          mengonfirmasi pembayaran.
-        </p>
+        {booking.payments ? (
+          <BookingPayments booking={booking}>{paymentControls}</BookingPayments>
+        ) : (
+          <>
+            <h2 className="text-2xl mt-0">Pembayaran & jaminan</h2>
+            <p className="text-sm leading-relaxed">
+              Status pembayaran belum tersedia. Status reservasi dikonfirmasi
+              tidak berarti biaya sewa sudah lunas. Informasi peninjauan dana
+              belum tersedia.
+            </p>
+            <h3 className="text-lg">Perjanjian awal</h3>
+            <dl className="grid grid-cols-[1fr_auto] gap-3 text-sm [&_dd]:m-0 [&_dd]:text-right">
+              <dt>Total sewa awal</dt>
+              <dd>{rupiah(booking.agreement.rental)}</dd>
+              <dt>DP sesuai perjanjian</dt>
+              <dd>{rupiah(booking.agreement.dp)}</dd>
+              <dt>Jaminan yang diharapkan</dt>
+              <dd>{rupiah(booking.agreement.deposit)}</dd>
+            </dl>
+            <p className="text-xs text-text-muted">
+              Nominal perjanjian awal adalah catatan historis, bukan saldo
+              pembayaran terkini. Jaminan manual terpisah dari penerimaan sewa.
+            </p>
+            <dl className="grid grid-cols-[1fr_auto] gap-3 border-x-0 border-y border-solid border-border py-5 text-sm [&_dd]:m-0 [&_dd]:text-right">
+              {[
+                'Pembayaran bersih',
+                'Sisa tagihan',
+                'Jaminan diterima',
+                'Jaminan digunakan',
+                'Jaminan dikembalikan',
+              ].map((label) => (
+                <div key={label} className="contents">
+                  <dt>{label}</dt>
+                  <dd className="text-text-muted">Belum tersedia</dd>
+                </div>
+              ))}
+            </dl>
+            <p className="text-sm">
+              Instruksi pelunasan belum tersedia. Halaman ini tidak memulai atau
+              mengonfirmasi pembayaran.
+            </p>
+          </>
+        )}
       </section>
     </div>
   );
 }
 function BookingView() {
   const [booking, setBooking] = useState<Booking | null>(null);
+  const [payBusy, setPayBusy] = useState(false),
+    [finalStarted, setFinalStarted] = useState(false),
+    [payMessage, setPayMessage] = useState(''),
+    [paySession, setPaySession] = useState<PaymentSession | null>(null);
+  const finalAttempt = useRef<{ id: string; key: string } | null>(null),
+    paying = useRef(false);
   const [busy, setBusy] = useState(false);
   const [retryRead, setRetryRead] = useState(false);
   const [logoutPending, setLogoutPending] = useState(false);
@@ -169,6 +196,15 @@ function BookingView() {
   });
   const channel = useRef<BroadcastChannel | null>(null);
   const shield = useCallback((forget = false) => {
+    setPaySession(null);
+    setPayMessage('');
+    setPayBusy(false);
+    paying.current = false;
+    if (forget) {
+      setFinalStarted(false);
+      finalAttempt.current = null;
+      setPayMessage('');
+    }
     document.documentElement.dataset.bookingHidden = 'true';
     request.current.sequence++;
     request.current.abort?.abort();
@@ -178,6 +214,58 @@ function BookingView() {
     if (phone.current) phone.current.value = '';
     if (forget) scope.current = null;
   }, []);
+  async function finalPayment() {
+    const current = scope.current;
+    if (
+      !booking ||
+      !current ||
+      paying.current ||
+      document.hidden ||
+      pendingLogout.current
+    )
+      return;
+    finalAttempt.current ??= { id: current.id, key: crypto.randomUUID() };
+    if (finalAttempt.current.id !== current.id) return;
+    const attempt = finalAttempt.current,
+      sequence = request.current.sequence;
+    setFinalStarted(true);
+    paying.current = true;
+    setPayBusy(true);
+    setPaySession(null);
+    setPayMessage('Menyiapkan pelunasan dari saldo yang diverifikasi server…');
+    try {
+      const result = await createFinalPayment(
+        current.id,
+        current.csrf,
+        attempt.key,
+      );
+      if (
+        sequence !== request.current.sequence ||
+        document.hidden ||
+        scope.current?.id !== current.id
+      )
+        return;
+      setPaySession(result);
+      setPayMessage(
+        'Halaman pelunasan tersedia. Ini belum merupakan pembayaran yang terverifikasi.',
+      );
+    } catch (error) {
+      if (sequence !== request.current.sequence) return;
+      setPayMessage(paymentFailure(error));
+      if (
+        error instanceof PaymentError &&
+        [401, 403, 404].includes(error.status)
+      ) {
+        shield(true);
+        setMessage(paymentFailure(error));
+      }
+    } finally {
+      if (sequence === request.current.sequence) {
+        paying.current = false;
+        setPayBusy(false);
+      }
+    }
+  }
   const publish = useCallback((result: Booking) => {
     if (Date.parse(result.expires) <= Date.now()) throw new BookingError(401);
     scope.current = {
@@ -226,6 +314,13 @@ function BookingView() {
     }
   }, [shield, publish]);
   useEffect(() => {
+    // Provider return parameters are untrusted and unnecessary for paired lookup.
+    if (window.location.search)
+      window.history.replaceState(
+        window.history.state,
+        '',
+        window.location.pathname,
+      );
     const segment = window.location.pathname.split('/')[2];
     if (segment && code.current) {
       try {
@@ -408,7 +503,40 @@ function BookingView() {
                 Tutup akses booking
               </Button>
             </div>
-            <BookingDetails booking={booking} />
+            <BookingDetails
+              booking={booking}
+              paymentControls={
+                <>
+                  {booking.payments &&
+                    booking.status === 'CONFIRMED' &&
+                    BigInt(booking.payments.outstanding) > 0n &&
+                    booking.payments.review_attempts === '0' &&
+                    booking.payments.unresolved_received_funds === '0' &&
+                    (booking.payments.pending_attempts === '0' ||
+                      finalStarted) && (
+                      <Button
+                        pending={payBusy}
+                        onClick={() => void finalPayment()}
+                      >
+                        {finalStarted
+                          ? 'Lanjutkan permintaan pelunasan yang sama'
+                          : 'Siapkan pelunasan'}
+                      </Button>
+                    )}
+                  {payMessage && (
+                    <p role="status" className="text-sm text-text-muted">
+                      {payMessage}
+                    </p>
+                  )}
+                  {paySession && (
+                    <PaymentHandoff
+                      session={paySession}
+                      label="Buka pelunasan Midtrans"
+                    />
+                  )}
+                </>
+              }
+            />
           </>
         )}
         {retryRead && (

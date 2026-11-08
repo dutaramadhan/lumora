@@ -29,6 +29,22 @@ const attempt: SnapAttempt = {
   expires_at: '2026-11-08T00:30:00.123456Z',
   enabled_payments: ['bca_va'],
 };
+test('Snap finish callback is a fixed configured booking route and carries no customer/payment authority', () => {
+  const now = Date.parse('2026-11-08T00:00:00Z');
+  assert.deepEqual(
+    JSON.parse(
+      snapPayload(attempt, 5000, now, 'https://lumora.example/booking'),
+    ).callbacks,
+    { finish: 'https://lumora.example/booking' },
+  );
+  for (const url of [
+    'https://lumora.example/booking?paid=true',
+    'https://lumora.example/other',
+    'javascript:alert(1)',
+    'http://evil.test/booking',
+  ])
+    assert.throws(() => snapPayload(attempt, 5000, now, url));
+});
 test('sandbox configuration is optional, rejects partial/live/unsafe configuration and never reveals secret values', () => {
   assert.equal(loadMidtransSandboxConfig({}), null);
   const env = {

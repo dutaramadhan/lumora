@@ -140,6 +140,12 @@ Payment review (#44) adds Owner-only case APIs and explicit refund/rebooking
 outcomes. See [payment review](docs/development/PAYMENT_REVIEW.md). The Admin
 workspace remains separate; rebooking retains production scheduling gates.
 
+Customer payment UI (#45) now supports validated sandbox Snap Redirect, protected
+current rental balances and explicit same-key final-payment recovery. See
+[customer payments](docs/development/CUSTOMER_PAYMENTS.md); approved scheduling
+and real-provider launch acceptance remain gated. No browser SDK/client key is
+required for Redirect mode.
+
 ### Prerequisites
 
 - **Node.js 22.23.1** (pinned in `.nvmrc`, `.node-version` and `package.json`).

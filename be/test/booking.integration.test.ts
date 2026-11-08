@@ -365,8 +365,10 @@ test('paired lookup mints independent opaque cookie/CSRF, uses immutable phone a
     ).rows[0];
     assert.equal(row.token_hash, digest(token));
     assert.equal(row.exact, true);
+    const refreshed = (await f.get(f.bookings[0]!.id, result.cookie)).json.data;
+    assert.match(refreshed.server_time, /Z$/);
     assert.deepEqual(
-      (await f.get(f.bookings[0]!.id, result.cookie)).json.data,
+      { ...refreshed, server_time: result.json.data.server_time },
       result.json.data,
     );
     assert.equal(

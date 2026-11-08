@@ -58,7 +58,12 @@ try {
   const inventory = await createInventoryService(database.pool);
   const midtransConfig = loadMidtransSandboxConfig(process.env);
   const midtrans = midtransConfig
-    ? createMidtransSandboxAdapter(midtransConfig)
+    ? createMidtransSandboxAdapter(
+        midtransConfig,
+        fetch,
+        5000,
+        new URL('/booking', authConfig.publicOrigin).href,
+      )
     : undefined;
   const snap =
     midtransConfig && midtrans

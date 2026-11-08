@@ -66,6 +66,9 @@ Money remains decimal strings of integer rupiah. The original agreement is not
 a live balance. Until financial ledger integration, `financials` explicitly has
 `available:false` and `net_paid`, `outstanding`, `deposit_collected`,
 `deposit_used`, `deposit_refunded` all `null`. No fake zero/paid status is inferred.
+Follow-up #45 retains that legacy placeholder and adds separate `rental_payments`
+and `server_time` for the reviewed rental ledger contract. See
+[CUSTOMER_PAYMENTS.md](CUSTOMER_PAYMENTS.md); deposits remain unavailable.
 The response excludes customer identity/contact/address, notes, policy text,
 physical unit IDs, internal events and provider details.
 

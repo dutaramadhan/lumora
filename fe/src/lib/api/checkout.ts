@@ -1,5 +1,6 @@
 import { ApiError } from './client';
 import { PRODUCT_SLUG } from './public-catalog';
+import { decodePaymentSession, type PaymentSession } from './payments';
 
 export interface QuoteRequest {
   rental_start: string;
@@ -47,6 +48,9 @@ export interface CreationReceipt {
   created_at: string;
   hold_expires_at: string;
   price: CheckoutPrice;
+  payment: PaymentSession | null;
+  serverTime: string;
+  receivedAt: number;
 }
 export class CheckoutError extends ApiError {
   constructor(
@@ -131,8 +135,8 @@ export function decodeReceipt(
 ): CreationReceipt {
   const r = object(object(value).data),
     payment = object(r.payment);
-  // This slice accepts only the implemented creation-only contract. The payment
-  // adapter must explicitly integrate its new contract in #45, never auto-redirect.
+  // This remains a historical creation receipt. A validated payment capability
+  // authorizes a handoff only, never paid/current reservation state.
   if (
     r.is_creation_receipt !== true ||
     r.creation_status !== 'AWAITING_PAYMENT' ||
@@ -141,21 +145,33 @@ export function decodeReceipt(
     r.quantity !== request.quantity ||
     typeof r.booking_code !== 'string' ||
     !/^[A-Za-z0-9_-]{1,64}$/.test(r.booking_code) ||
-    payment.integration_status !== 'NOT_INTEGRATED' ||
-    payment.snap_token !== null ||
-    payment.redirect_url !== null
+    !['NOT_INTEGRATED', 'READY'].includes(String(payment.integration_status))
   )
     throw new TypeError('Invalid creation receipt');
   const created = instant(r.created_at),
     expires = instant(r.hold_expires_at);
   if (Date.parse(expires) <= Date.parse(created))
     throw new TypeError('Invalid hold deadline');
+  if (
+    payment.integration_status === 'NOT_INTEGRATED' &&
+    (payment.snap_token !== null || payment.redirect_url !== null)
+  )
+    throw new TypeError('Invalid payment');
   return {
     reservation_id: uuid(r.reservation_id),
     booking_code: r.booking_code,
     created_at: created,
     hold_expires_at: expires,
     price: price(r.price),
+    payment:
+      payment.integration_status === 'READY'
+        ? decodePaymentSession(payment)
+        : null,
+    serverTime:
+      object(value).server_time === undefined
+        ? new Date().toISOString()
+        : instant(object(value).server_time),
+    receivedAt: Date.now(),
   };
 }
 export function createCheckoutClient(fetcher: typeof fetch = fetch) {
@@ -191,7 +207,13 @@ export function createCheckoutClient(fetcher: typeof fetch = fetch) {
       }
       throw new CheckoutError(response.status, code);
     }
-    return response.json() as Promise<unknown>;
+    const value = (await response.json()) as unknown;
+    return path === '/api/reservations/checkout'
+      ? {
+          ...object(value),
+          server_time: response.headers.get('X-Server-Time') ?? undefined,
+        }
+      : value;
   }
   return {
     async quote(request: QuoteRequest, signal?: AbortSignal) {

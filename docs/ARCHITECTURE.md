@@ -145,6 +145,15 @@ Backend derives `subtotal + delivery + approved adjustments = rental_total`. Def
 
 ## 7. Payment integration and reconciliation
 
+**Customer payments (#45):** [CUSTOMER_PAYMENTS.md](development/CUSTOMER_PAYMENTS.md)
+integrates validated Snap Redirect into checkout and scoped booking/final-payment
+UI. Return hints never authorize paid state; lifecycle return refreshes the protected
+backend projection. Booking adds one-snapshot redacted rental aggregates/attempts,
+preserving legacy unknown deposit fields. Current checkout time travels in a
+header so immutable creation replay stays stable. The adapter's fixed configured
+booking finish URL carries no payment authority. Keys/capabilities remain in
+memory; privacy and production policy gates remain.
+
 **Review resolution (#44):** [PAYMENT_REVIEW.md](development/PAYMENT_REVIEW.md)
 adds Owner-only case queries and audited full-refund/same-agreement rebooking
 outcomes. Service/repository reuse existing exact financial aggregates, bounded

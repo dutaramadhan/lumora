@@ -24,6 +24,82 @@ export interface Booking {
   expires: string;
   csrf: string;
   agreement: { rental: string; dp: string; deposit: string };
+  payments: RentalPayments | null;
+  serverTime: string;
+  receivedAt: number;
+}
+export interface RentalPayments {
+  net_paid: string;
+  outstanding: string;
+  verified_refunds: string;
+  unresolved_received_funds: string;
+  overpaid: string;
+  state: 'UNPAID' | 'PARTIALLY_PAID' | 'PAID' | 'OVERPAID';
+  pending_attempts: string;
+  review_attempts: string;
+  attempts: {
+    id: string;
+    kind: 'DP' | 'FULL' | 'FINAL';
+    status:
+      | 'PENDING'
+      | 'PAID'
+      | 'FAILED'
+      | 'EXPIRED'
+      | 'CANCELLED'
+      | 'PAID_NEEDS_REVIEW';
+    amount: string;
+    expires_at: string | null;
+  }[];
+}
+function rentalPayments(value: unknown): RentalPayments | null {
+  if (value === undefined) return null;
+  const p = object(value);
+  if (
+    p.currency !== 'IDR' ||
+    !['UNPAID', 'PARTIALLY_PAID', 'PAID', 'OVERPAID'].includes(
+      String(p.state),
+    ) ||
+    !Array.isArray(p.attempts) ||
+    p.attempts.length > 10
+  )
+    throw new TypeError('Invalid rental payments');
+  const amount = (v: unknown) => {
+    if (typeof v !== 'string' || !/^(0|[1-9][0-9]{0,39})$/.test(v))
+      throw new TypeError('Invalid aggregate');
+    return v;
+  };
+  return {
+    state: p.state as RentalPayments['state'],
+    net_paid: amount(p.net_paid),
+    outstanding: amount(p.outstanding),
+    verified_refunds: amount(p.verified_refunds),
+    unresolved_received_funds: amount(p.unresolved_received_funds),
+    overpaid: amount(p.overpaid),
+    pending_attempts: amount(p.pending_attempts),
+    review_attempts: amount(p.review_attempts),
+    attempts: p.attempts.map((value) => {
+      const a = object(value);
+      if (
+        !['DP', 'FULL', 'FINAL'].includes(String(a.kind)) ||
+        ![
+          'PENDING',
+          'PAID',
+          'FAILED',
+          'EXPIRED',
+          'CANCELLED',
+          'PAID_NEEDS_REVIEW',
+        ].includes(String(a.status))
+      )
+        throw new TypeError('Invalid attempt');
+      return {
+        id: uuid(a.id),
+        kind: a.kind as RentalPayments['attempts'][number]['kind'],
+        status: a.status as RentalPayments['attempts'][number]['status'],
+        amount: money(a.amount),
+        expires_at: a.expires_at === null ? null : instant(a.expires_at),
+      };
+    }),
+  };
 }
 export class BookingError extends ApiError {
   constructor(
@@ -131,6 +207,12 @@ export function decodeBooking(
       dp: money(p.dp_due),
       deposit: money(p.deposit_expected),
     },
+    payments: rentalPayments(b.rental_payments),
+    serverTime:
+      b.server_time === undefined
+        ? new Date().toISOString()
+        : instant(b.server_time),
+    receivedAt: Date.now(),
   };
 }
 export function createBookingClient(fetcher: typeof fetch = fetch) {

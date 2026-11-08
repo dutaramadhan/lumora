@@ -100,6 +100,14 @@ Some operations can skip states for pickup. Those skips must be explicit busines
 
 ## 6. Payment and deposit computations
 
+**Implemented storage #38:** [PAYMENT_PERSISTENCE.md](PAYMENT_PERSISTENCE.md)
+defines physical payments/events/refunds, immutable receipt identity, serialized
+verified refund caps and internal aggregate views. Pending funds do not count;
+review funds are separately visible and excluded from rental credit until explicit
+resolution. Refund states derive from the ledger without rewriting receipts.
+Internal NUMERIC sums preserve large totals; no public DTO, payment verifier,
+deposit ledger or reservation/allocation transition is enabled by this migration.
+
 Payment attempt types: `DP`, `FULL`, `FINAL` (proposed identifiers; business meaning sourced in PRD). Gateway order IDs unique per attempt. Manual cash records need actor, method, reference/evidence and timestamp. Provider transitions must be monotonic and only after verified status.
 
 Derived aggregates:

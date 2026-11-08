@@ -117,6 +117,12 @@ cross-package payload integration is deferred until that contract exists.
 
 ## Verification
 
+#37 adds [process-isolated HTTP contention evidence](INVENTORY_CONTENTION.md)
+using the real checkout and authenticated inventory routes. It observes actual
+Product lock wait graphs and checks committed overlap, quantity and idempotency
+invariants across two workers. Existing eligibility cases below remain part of
+the full evidence; their synthetic policy is not a production approval.
+
 `npm run test:db --workspace be` includes isolated real PostgreSQL tests for
 one/four-day and adjacent intervals, unit condition/maintenance, partial return,
 inspection and overdue gates, explicit synthetic buffers, stale holds,

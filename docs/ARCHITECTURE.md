@@ -204,6 +204,14 @@ At the Owner's request, frontend styling uses Tailwind CSS 4 through Next.js's P
 
 ## 12. Related docs
 
+**Contention proof (#37):** Separate Node workers mount real checkout/Admin
+inventory routers with independent pools in a disposable database. A held
+Product gate and observed PostgreSQL wait graph prove actual overlapping lock
+waits before release; committed-state assertions prove one winner, atomic
+quantity two and same-key replay. No runtime/schema/production gate changes.
+See [INVENTORY_CONTENTION.md](INVENTORY_CONTENTION.md) for the eligibility matrix
+and explicit synthetic scheduling/manual-endpoint boundaries.
+
 **Customer booking status (#36):** Next booking pages consume Express lookup/read/
 logout with strict code/ID projection checks. Memory-only view/scope state, an
 independent CSS privacy shield, stale-response cancellation, expiry and cross-tab

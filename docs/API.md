@@ -372,6 +372,13 @@ For session-authenticated unsafe methods (`POST`, `PATCH`, etc.), apply CSRF pro
 
 ## 10. Contract test matrix and unresolved decisions
 
+#37's [contention evidence](INVENTORY_CONTENTION.md) verifies the implemented
+checkout hold engine and authenticated inventory command routes in separate
+processes against PostgreSQL. Conflicting commands must return
+`409 INVENTORY_NOT_AVAILABLE` and leave no partial state. This adds no HTTP route
+or production enabling switch; manual reservation APIs and provider verification
+remain their owning issues.
+
 | PRD scenario | API and service proof |
 |---|---|
 | AC-01–04 | `GET /availability`, `POST /reservations/checkout`, Admin reservation/maintenance commands; DB-backed concurrency tests |

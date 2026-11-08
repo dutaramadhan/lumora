@@ -17,7 +17,10 @@
     "format:check": "prettier --check .",
     "typecheck": "tsc --project tsconfig.json && npm run typecheck --workspaces --if-present",
     "test": "node --test tooling/tooling.test.mjs && npm run test --workspaces --if-present",
-    "check": "npm run lint && npm run format:check && npm run typecheck && npm test"
+    "check": "npm run lint && npm run format:check && npm run typecheck && npm test",
+    "sandbox": "node --env-file-if-exists=.env --import tsx be/scripts/start-local-sandbox.ts",
+    "sandbox:setup": "node --env-file-if-exists=.env --import tsx be/scripts/setup-local-sandbox.ts",
+    "sandbox:sync": "node --env-file-if-exists=.env --import tsx be/scripts/sync-local-sandbox.ts"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

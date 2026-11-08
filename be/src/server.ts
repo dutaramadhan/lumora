@@ -34,6 +34,11 @@ import { createManualFinanceRouter } from './modules/payments/manual.controller.
 import { createReviewService } from './modules/payments/review.service.js';
 import { createReviewRouter } from './modules/payments/review.controller.js';
 import {
+  validateLocalSandbox,
+  assertSandboxDatabase,
+} from './config/local-sandbox.js';
+import { createAllocationService } from './modules/inventory/allocation.service.js';
+import {
   createAdminMediaRouter,
   createPublicMediaRouter,
 } from './modules/media/media.controller.js';
@@ -48,14 +53,26 @@ let paymentWorker: ReturnType<typeof startReconciliationWorker> | undefined;
 try {
   const config = loadConfig(process.env);
   const authConfig = loadAuthConfig(process.env);
+  const sandbox = validateLocalSandbox(process.env);
   database = createDatabase(loadDatabaseUrl(process.env));
   if (!(await database.checkReady())) throw new Error('DATABASE_UNAVAILABLE');
+  if (sandbox) await assertSandboxDatabase(database.pool);
+  const allocator = sandbox
+    ? createAllocationService(database.pool, {
+        purpose: 'SYNTHETIC',
+        turnaround_days: 0,
+        allow_future_unreturned: false,
+      })
+    : undefined;
   const auth = await createAuthService(database.pool, authConfig);
   const businessConfig = await createBusinessConfigService(database.pool);
   const catalog = await createCatalogService(database.pool, businessConfig);
   const media = await createMediaService(database.pool);
-  const availability = await createAvailabilityService(database.pool);
-  const inventory = await createInventoryService(database.pool);
+  const availability = await createAvailabilityService(
+    database.pool,
+    allocator,
+  );
+  const inventory = await createInventoryService(database.pool, allocator);
   const midtransConfig = loadMidtransSandboxConfig(process.env);
   const midtrans = midtransConfig
     ? createMidtransSandboxAdapter(
@@ -75,21 +92,34 @@ try {
           database.pool,
           midtransConfig,
           midtrans,
+          allocator,
         )
       : undefined;
-  // Credentials alone never approve scheduling or expose an unverified payment
-  // workflow. #12/#45 gates still apply; no test allocator in bootstrap.
-  const checkout = await createCheckoutService(database.pool, undefined, snap);
+  // Only the explicit development/loopback/marked-DB mode receives a synthetic
+  // allocator. Normal bootstrap still requires approved production scheduling.
+  const checkout = await createCheckoutService(database.pool, allocator, snap);
   const booking = await createBookingService(database.pool, authConfig);
   const finalPayment =
     midtransConfig && midtrans
-      ? await createFinalService(database.pool, midtransConfig, midtrans)
+      ? await createFinalService(
+          database.pool,
+          midtransConfig,
+          midtrans,
+          sandbox
+            ? {
+                purpose: 'SYNTHETIC',
+                deadline: new Date(Date.now() + 86400000).toISOString(),
+                attempt_minutes: 30,
+              }
+            : undefined,
+        )
       : undefined;
   const admin = createAdminRouter(auth, authConfig);
   const manualFinance = await createManualFinanceService(
     database.pool,
     midtransConfig ?? undefined,
     midtrans,
+    allocator,
   );
   admin.use(createManualFinanceRouter(manualFinance));
   admin.use(
@@ -98,6 +128,7 @@ try {
         database.pool,
         midtransConfig ?? undefined,
         midtrans,
+        allocator,
       ),
     ),
   );
@@ -122,7 +153,12 @@ try {
     createBookingRouter(booking, authConfig),
     midtransConfig && midtrans
       ? createMidtransNotificationRouter(
-          createNotificationService(database.pool, midtransConfig, midtrans),
+          createNotificationService(
+            database.pool,
+            midtransConfig,
+            midtrans,
+            allocator,
+          ),
         )
       : undefined,
     createFinalRouter(finalPayment, auth, booking, authConfig),

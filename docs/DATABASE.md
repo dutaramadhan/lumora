@@ -4,6 +4,13 @@
 
 ## 1. Storage conventions
 
+**Local fixture database (#114):** [LOCAL_SANDBOX.md](development/LOCAL_SANDBOX.md)
+describes explicit creation of `lumora_sandbox` with normal reviewed migrations,
+synthetic publication/configuration data and a dev-only `local_sandbox_guard`
+marker. This marker belongs only to the isolated fixture database and is not a
+production migration. Setup refuses unmarked existing data; normal application
+data, real prices/policies and payment evidence are not copied or overwritten.
+
 **Review outcomes (#44):** [PAYMENT_REVIEW.md](development/PAYMENT_REVIEW.md)
 documents additive `202611080006_payment_review.sql`: immutable per-reservation
 outcomes with actor/media/booking FKs, command/request/state digests and private

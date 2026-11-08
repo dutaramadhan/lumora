@@ -145,6 +145,14 @@ Backend derives `subtotal + delivery + approved adjustments = rental_total`. Def
 
 ## 7. Payment integration and reconciliation
 
+**Local sandbox fixture (#114):** [LOCAL_SANDBOX.md](development/LOCAL_SANDBOX.md)
+defines explicit development/loopback/sandbox-credential and marked-database gates.
+Only this opt-in bootstrap shares a synthetic allocator across availability,
+checkout, notifications, reconciliation and Admin commands. Normal bootstrap is
+unchanged and production refuses the fixture. A scoped CLI Status GET reuses the
+payment verifier when localhost cannot receive public webhooks. No force-paid API,
+alternate allocator, production policy or new provider is introduced.
+
 **Customer payments (#45):** [CUSTOMER_PAYMENTS.md](development/CUSTOMER_PAYMENTS.md)
 integrates validated Snap Redirect into checkout and scoped booking/final-payment
 UI. Return hints never authorize paid state; lifecycle return refreshes the protected

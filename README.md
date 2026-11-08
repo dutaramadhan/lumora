@@ -146,6 +146,11 @@ current rental balances and explicit same-key final-payment recovery. See
 and real-provider launch acceptance remain gated. No browser SDK/client key is
 required for Redirect mode.
 
+For a runnable isolated UI trial, see [local Midtrans sandbox](docs/development/LOCAL_SANDBOX.md):
+`npm run sandbox:setup`, then `npm run sandbox`; after the bank simulator, use
+`npm run sandbox:sync -- KODE_BOOKING`. It uses a separate marked database and
+clearly synthetic rates/scheduling, preserving ordinary local data and production gates.
+
 ### Prerequisites
 
 - **Node.js 22.23.1** (pinned in `.nvmrc`, `.node-version` and `package.json`).

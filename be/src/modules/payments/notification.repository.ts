@@ -25,6 +25,7 @@ type Allocator = ReturnType<typeof createAllocationService>;
 export function createNotificationRepository(
   pool: Pool,
   allocator: Allocator = createAllocationService(pool),
+  source: 'WEBHOOK' | 'RECONCILIATION' = 'WEBHOOK',
 ) {
   async function expected(order: string) {
     return (
@@ -46,7 +47,7 @@ export function createNotificationRepository(
     return (
       await client.query(
         `INSERT INTO lumora.payment_events(id,payment_id,event_digest,source,outcome,reason_code,provider_status,status_code,fraud_status)
-       VALUES($1,$2,$3,'WEBHOOK',$4,$5,$6,$7,$8) ON CONFLICT(payment_id,event_digest) DO NOTHING RETURNING id`,
+       VALUES($1,$2,$3,$9,$4,$5,$6,$7,$8) ON CONFLICT(payment_id,event_digest) DO NOTHING RETURNING id`,
         [
           randomUUID(),
           id,
@@ -56,6 +57,7 @@ export function createNotificationRepository(
           status.state,
           status.code,
           status.fraud,
+          source,
         ],
       )
     ).rowCount;

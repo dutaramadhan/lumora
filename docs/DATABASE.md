@@ -4,6 +4,12 @@
 
 ## 1. Storage conventions
 
+**Reconciliation #41:** [PAYMENT_RECONCILIATION.md](development/PAYMENT_RECONCILIATION.md)
+documents additive `payment_reconciliation_tasks`, per-reservation identity,
+finite lease/retry bounds and append-only activity history. Release rechecks all
+current attempts and physical history under Product-first locking. No raw provider
+payloads or credentials enter this table; down refuses populated/future history.
+
 **Notification writer (#40):** [MIDTRANS_NOTIFICATIONS.md](MIDTRANS_NOTIFICATIONS.md)
 uses existing payments/events/audit tables with Product-first serialization and
 same-transaction normalized dedup, receipt and allocator confirmation. Existing

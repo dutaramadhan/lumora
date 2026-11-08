@@ -180,6 +180,17 @@ payloads or credentials enter this table; down refuses populated/future history.
 
 ## 7. Migration and seed rules
 
+**Admin reservation history #48:** migration `202611080007_admin_reservations.sql`
+adds append-only `reservation_events` (reservation/actor/action/reason/policy and
+bounded before/after operative/unit state) and `reservation_command_keys`
+(actor/key/request digests, reservation FK and immutable command result). Keys
+are actor-scoped across command types. Neither table is another money ledger or
+a mutable pricing/policy snapshot. Original agreement immutability and deferred
+unit cardinality/terminal-state checks stay in force. Date/status/assignment,
+history, keys and redacted activity audit share one Product-locked transaction.
+Down refuses populated history or unknown later tables; use forward repair. See
+[Admin reservations](development/ADMIN_RESERVATIONS.md).
+
 - All schema changes via versioned migrations committed with code and covered by integration tests.
 - Seed product slug `standing-rotary-premium` and two unit codes; do **not** publish an arbitrary price or fabricated specifications.
 - Use local dev-only admin account bootstrap with secure secret configuration, never hardcoded production credentials.

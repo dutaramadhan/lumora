@@ -1,0 +1,100 @@
+import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
+import { createManualFinanceFixture } from './manual-finance-fixture.js';
+import { createAdminReservationService } from '../../src/modules/reservations/admin-reservation.service.js';
+import { createAdminReservationRouter } from '../../src/modules/reservations/admin-reservation.controller.js';
+import { createAuthService } from '../../src/modules/auth/auth.service.js';
+import { createAdminRouter } from '../../src/modules/auth/auth.controller.js';
+import { startServer } from '../../src/lifecycle.js';
+import { loadConfig } from '../../src/config/environment.js';
+
+export async function createAdminReservationFixture() {
+  const f = await createManualFinanceFixture();
+  let runtime: Awaited<ReturnType<typeof startServer>> | undefined;
+  try {
+    const service = await createAdminReservationService(
+      f.db.pool,
+      f.allocator,
+      { purpose: 'SYNTHETIC', same_duration_no_price_change: true },
+    );
+    const config = {
+      publicOrigin: 'https://reservations.example.test',
+      secureCookie: true,
+      sessionSecret: 'synthetic-admin-reservation-secret-more-than-32-bytes',
+    };
+    const auth = await createAuthService(f.db.pool, config),
+      router = createAdminRouter(auth, config);
+    router.use(createAdminReservationRouter(service));
+    runtime = await startServer(
+      { ...loadConfig({ PORT: '3001' }), port: 0 },
+      async () => {},
+      f.db.checkReady,
+      router,
+    );
+    const addr = runtime.server.address();
+    assert.ok(addr && typeof addr !== 'string');
+    return {
+      ...f,
+      service,
+      manual(quantity = 2, start = '2091-11-05', end = '2091-11-06') {
+        return {
+          booking: {
+            ...f.input(quantity),
+            rental_start: start,
+            rental_end: end,
+            event: { date: start },
+          },
+          reason: 'Synthetic WhatsApp agreement',
+        };
+      },
+      command(version = 1) {
+        return {
+          version,
+          reason: 'Synthetic documented operator request',
+          policy_reference:
+            'Synthetic fixture terms; no fee or automatic refund',
+        };
+      },
+      async postAdmin(
+        path: string,
+        body: unknown,
+        role: 'OWNER' | 'ADMIN' | 'NONE' = 'ADMIN',
+        key: string = randomUUID(),
+        headers: Record<string, string> = {},
+      ) {
+        const session = role === 'OWNER' ? f.owner : f.admin;
+        const r = await fetch(
+          `http://127.0.0.1:${addr.port}/api/admin${path}`,
+          {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              Origin: config.publicOrigin,
+              'Idempotency-Key': key,
+              ...(role === 'NONE'
+                ? {}
+                : {
+                    Cookie:
+                      'lumora_admin=' +
+                      (role === 'OWNER' ? f.ownerToken : f.adminToken),
+                    'X-CSRF-Token': session.csrf_token,
+                  }),
+              ...headers,
+            },
+            body: JSON.stringify(body),
+            signal: AbortSignal.timeout(15000),
+          },
+        );
+        return { status: r.status, body: await r.json(), headers: r.headers };
+      },
+      async close() {
+        await runtime!.shutdown();
+        await f.close();
+      },
+    };
+  } catch (e) {
+    await runtime?.shutdown();
+    await f.close();
+    throw e;
+  }
+}

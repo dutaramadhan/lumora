@@ -34,6 +34,8 @@ import { createManualFinanceRouter } from './modules/payments/manual.controller.
 import { createReviewService } from './modules/payments/review.service.js';
 import { createReviewRouter } from './modules/payments/review.controller.js';
 import { createLedgerRouter } from './modules/payments/ledger.controller.js';
+import { createAdminReservationService } from './modules/reservations/admin-reservation.service.js';
+import { createAdminReservationRouter } from './modules/reservations/admin-reservation.controller.js';
 import {
   validateLocalSandbox,
   assertSandboxDatabase,
@@ -116,6 +118,17 @@ try {
         )
       : undefined;
   const admin = createAdminRouter(auth, authConfig);
+  admin.use(
+    createAdminReservationRouter(
+      await createAdminReservationService(
+        database.pool,
+        allocator,
+        sandbox
+          ? { purpose: 'SYNTHETIC', same_duration_no_price_change: true }
+          : undefined,
+      ),
+    ),
+  );
   admin.use(createLedgerRouter(database.pool));
   const manualFinance = await createManualFinanceService(
     database.pool,

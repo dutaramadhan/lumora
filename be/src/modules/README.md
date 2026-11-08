@@ -61,3 +61,5 @@ when a module actually stores data; health has no persistence and needs none.
 All authoritative business APIs belong under the Express `/api` router, never
 in the Next.js frontend. Inventory writers must share the allocation service
 and PostgreSQL locking protocol implemented in #29.
+
+Payment review case queries and explicit Owner resolutions use payments/review controller, service and repository. See [review workflow](../../../docs/development/PAYMENT_REVIEW.md); no automatic refund or inventory bypass.

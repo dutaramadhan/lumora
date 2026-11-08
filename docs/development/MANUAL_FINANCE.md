@@ -3,7 +3,7 @@
 Implements FR-07, PAY-06, BR-11 and AC-08. These Express commands record actual
 rental money and explicit refund actions. They calculate no cancellation penalty,
 refund entitlement or deposit settlement, and send no provider refund/transfer
-request. Published policy remains #12; operational review/UI remain #44/#46.
+request. Published policy remains #12; review resolution is documented in [PAYMENT_REVIEW.md](PAYMENT_REVIEW.md); UI remains #46.
 
 ## API and authority
 

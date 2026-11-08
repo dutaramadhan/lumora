@@ -14,6 +14,7 @@ import { checkAvailability } from './availability.browser.mjs';
 import { checkCheckout } from './checkout.browser.mjs';
 import { checkBooking } from './booking.browser.mjs';
 import { checkPayments } from './payments.browser.mjs';
+import { checkPaymentAdmin } from './payment-admin.browser.mjs';
 
 const require = createRequire(import.meta.url);
 const next = require.resolve('next/dist/bin/next');
@@ -126,6 +127,11 @@ for (const mode of ['start', 'dev']) {
           await context.test(
             'Snap return, scoped final payment and interrupted recovery',
             () => checkPayments(base),
+          );
+        if (mode === 'start')
+          await context.test(
+            'Admin payment ledger, manual/refund/review and privacy journeys',
+            () => checkPaymentAdmin(base),
           );
       } finally {
         if (process.platform === 'win32') {

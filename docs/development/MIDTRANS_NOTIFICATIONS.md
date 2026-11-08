@@ -119,8 +119,9 @@ credit money or confirm a booking. It uses a unique disposable database and emit
 redacted metadata only; no bank selection or funds transfer occurs. This is not
 proof of inbound public HTTPS delivery or settlement. An exploratory sandbox
 Core-VA request returned HTTP 403; that flow is not application checkout. Actual
-settlement/delivery and complete booking acceptance evidence remain #47, requiring
-reachable test-origin/provider access. These tests do not establish production readiness.
+settlement was subsequently verified through trusted reconciliation in
+[acceptance #47](PAYMENT_ACCEPTANCE.md). Public inbound delivery still needs a
+reachable test origin before deployment (#67). These tests do not establish production readiness.
 
 Official references checked during implementation:
 

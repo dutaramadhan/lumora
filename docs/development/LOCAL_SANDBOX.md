@@ -114,4 +114,7 @@ shared quantity-two stock, normal checkout denial and verified/deduplicated fund
 On 8 November 2026 the actual local UI created a real Snap sandbox session and
 loaded the provider page with HTTP 200 using synthetic data. This evidence stops
 at handoff: no bank simulation, settlement or public webhook success is claimed.
-Complete sandbox acceptance and the Admin workspace remain #47/#46.
+Subsequent [payment acceptance #47](PAYMENT_ACCEPTANCE.md) verified real BCA
+sandbox DP/final/full settlement and backend confirmation in disposable databases.
+The Admin workspace is covered by [#46](ADMIN_PAYMENTS.md); this preserved customer
+sandbox still has no active Admin fixture account by default.

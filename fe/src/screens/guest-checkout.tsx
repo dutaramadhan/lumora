@@ -28,6 +28,10 @@ import {
   type QuoteRequest,
 } from '../lib/api/checkout';
 import { usagePeriod, type UsageSelection } from '../lib/availability-period';
+import {
+  HoldCountdown,
+  PaymentHandoff,
+} from '../components/customer/payment-handoff';
 
 const client = createCheckoutClient(),
   catalog = createPublicCatalogClient();
@@ -59,11 +63,18 @@ function PriceSummary({ price }: { price: CheckoutPrice }) {
 }
 function Receipt({ receipt }: { receipt: CreationReceipt }) {
   const [expired, setExpired] = useState(
-    Date.now() >= Date.parse(receipt.hold_expires_at),
+    Date.parse(receipt.serverTime) +
+      Math.max(0, Date.now() - receipt.receivedAt) >=
+      Date.parse(receipt.hold_expires_at),
   );
   useEffect(() => {
     const timer = setInterval(
-      () => setExpired(Date.now() >= Date.parse(receipt.hold_expires_at)),
+      () =>
+        setExpired(
+          Date.parse(receipt.serverTime) +
+            Math.max(0, Date.now() - receipt.receivedAt) >=
+            Date.parse(receipt.hold_expires_at),
+        ),
       1000,
     );
     return () => clearInterval(timer);
@@ -99,9 +110,19 @@ function Receipt({ receipt }: { receipt: CreationReceipt }) {
         </time>
       </p>
       <PriceSummary price={receipt.price} />
+      <HoldCountdown
+        deadline={receipt.hold_expires_at}
+        serverTime={receipt.serverTime}
+        receivedAt={receipt.receivedAt}
+      />
+      {receipt.payment && !expired && (
+        <PaymentHandoff session={receipt.payment} />
+      )}
       <Feedback kind="notice">
-        Pembayaran belum tersedia. Tidak ada pembayaran yang dilakukan dari
-        halaman ini. Jaminan dicatat secara manual dan terpisah dari biaya sewa.
+        {receipt.payment
+          ? 'Halaman pembayaran tersedia; pembukaan halaman bukan bukti pembayaran.'
+          : 'Pembayaran online belum tersedia untuk bukti ini.'}{' '}
+        Jaminan dicatat secara manual dan terpisah dari biaya sewa.
       </Feedback>
     </section>
   );

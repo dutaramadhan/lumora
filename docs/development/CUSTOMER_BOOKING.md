@@ -1,5 +1,10 @@
 # Private customer booking status (#36)
 
+Follow-up #45 adds [current rental finances and payment handoff](CUSTOMER_PAYMENTS.md)
+through a separate scoped rental projection. The unavailable financial/payment
+boundary below records the original #36 scope; operational history and deposit
+movements remain unavailable. Existing privacy and paired access rules still apply.
+
 `/booking` and `/booking/[code]` provide paired code/WhatsApp verification and
 consume the Express #33 scoped lookup/read/logout contract. The receipt links to
 the code route, and the customer footer links to the empty lookup form. A code

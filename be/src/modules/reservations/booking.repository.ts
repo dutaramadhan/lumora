@@ -72,8 +72,13 @@ export function createBookingRepository(pool: Pool) {
           dp_due: string;
           deposit_expected: string;
         };
+        server_time: string;
+        rental_payments: Record<string, unknown>;
       }>(
-        'SELECT r.id,r.code,r.status,r.rental_start,r.rental_end,r.quantity,r.hold_expires_at,p.slug,r.pricing_snapshot FROM lumora.reservations r JOIN lumora.products p ON p.id=r.product_id WHERE r.id=$1',
+        `SELECT r.id,r.code,r.status,r.rental_start,r.rental_end,r.quantity,r.hold_expires_at,p.slug,r.pricing_snapshot,clock_timestamp()::text server_time,
+        jsonb_build_object('currency','IDR','net_paid',t.net_paid::text,'outstanding',t.outstanding::text,'verified_refunds',t.verified_refunds::text,'unresolved_received_funds',t.unresolved_received_funds::text,'overpaid',t.overpaid::text,'state',t.aggregate_payment_state,'pending_attempts',t.pending_attempts::text,'review_attempts',t.review_attempts::text,
+        'attempts',coalesce((SELECT jsonb_agg(a) FROM (SELECT id,kind,status,amount::text,CASE WHEN expires_at IS NULL THEN NULL ELSE to_char(expires_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') END expires_at FROM lumora.payments WHERE reservation_id=r.id ORDER BY created_at DESC,id DESC LIMIT 10) a),'[]'::jsonb)) rental_payments
+        FROM lumora.reservations r JOIN lumora.products p ON p.id=r.product_id JOIN lumora.reservation_payment_totals t ON t.reservation_id=r.id WHERE r.id=$1`,
         [id],
       )
     ).rows[0];
@@ -86,6 +91,8 @@ export function createBookingRepository(pool: Pool) {
       rental_end: row.rental_end,
       quantity: row.quantity,
       hold_expires_at: iso(row.hold_expires_at),
+      server_time: iso(row.server_time),
+      rental_payments: row.rental_payments,
       product: { slug: row.slug },
       agreement_price: {
         currency: 'IDR',
@@ -113,7 +120,7 @@ export function createBookingRepository(pool: Pool) {
     async checkSchema() {
       const row = (
         await pool.query(
-          "SELECT to_regclass('lumora.booking_sessions') IS NOT NULL AND to_regclass('lumora.booking_lookup_limits') IS NOT NULL AS ready",
+          "SELECT to_regclass('lumora.booking_sessions') IS NOT NULL AND to_regclass('lumora.booking_lookup_limits') IS NOT NULL AND to_regclass('lumora.reservation_payment_totals') IS NOT NULL AS ready",
         )
       ).rows[0];
       if (!row?.ready)

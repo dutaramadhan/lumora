@@ -24,6 +24,7 @@ export function createCheckoutRouter(
         req.body as unknown,
         req.get('Idempotency-Key'),
       );
+      res.set('X-Server-Time', result.server_time);
       authSuccess(res.status(result.replayed ? 200 : 201), result.receipt);
     },
   );

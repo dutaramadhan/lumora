@@ -138,6 +138,23 @@ export async function checkCheckout(base) {
       heldCheckout = { route, body };
       return;
     }
+    if (checkoutMode === 'ready') {
+      const result = receipt(body);
+      result.data.created_at = '2026-11-08T00:00:00Z';
+      result.data.hold_expires_at = '2026-11-08T00:30:00Z';
+      result.data.payment = {
+        integration_status: 'READY',
+        payment_id: version,
+        status: 'PENDING',
+        snap_token: version,
+        redirect_url: `https://app.sandbox.midtrans.com/snap/v4/redirection/${version}`,
+      };
+      return route.fulfill({
+        status: 201,
+        headers: { 'X-Server-Time': '2026-11-08T00:00:00Z' },
+        json: result,
+      });
+    }
     return route.fulfill({
       status: checkoutMode === 'unavailable' ? 503 : 409,
       json: {
@@ -330,7 +347,10 @@ export async function checkCheckout(base) {
       .getByRole('heading', { name: 'Bukti pembuatan pesanan' })
       .waitFor();
     await page.getByText(/Batas waktu awal telah lewat/).waitFor();
-    assert.match(await page.innerText('body'), /Pembayaran belum tersedia/);
+    assert.match(
+      await page.innerText('body'),
+      /Pembayaran online belum tersedia/,
+    );
     assert.equal(
       await page.getByRole('form', { name: 'Form pemesanan' }).count(),
       0,
@@ -345,6 +365,30 @@ export async function checkCheckout(base) {
     assert.equal(
       await page.locator('meta[name="robots"]').getAttribute('content'),
       'noindex, nofollow',
+    );
+    // Server time drives the countdown even if the browser's calendar is later.
+    checkoutMode = 'ready';
+    await page.goto(`${base}/checkout?mode=single&start=2090-11-05&quantity=1`);
+    await form.getByLabel('Nama lengkap').fill('Pemesan sintetis');
+    await form.getByLabel('Nomor WhatsApp').fill('081111111111');
+    await form.getByLabel('Tanggal acara').fill('2090-11-05');
+    await check.click();
+    await form.getByText(/Rincian biaya siap/).waitFor();
+    await consent.check();
+    await send.click();
+    const handoff = page.getByRole('link', {
+      name: /Buka pembayaran Midtrans/,
+    });
+    await handoff.waitFor();
+    assert.equal(
+      await handoff.getAttribute('href'),
+      `https://app.sandbox.midtrans.com/snap/v4/redirection/${version}`,
+    );
+    assert.equal(await handoff.getAttribute('rel'), 'noopener noreferrer');
+    await page.getByText(/Sisa waktu hold: 29:/).waitFor();
+    assert.doesNotMatch(
+      await page.innerText('body'),
+      /Pembayaran berhasil|Sewa sudah lunas/,
     );
     assert.deepEqual(errors, []);
   } finally {

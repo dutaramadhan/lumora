@@ -26,8 +26,8 @@ requests reject redirects and have a five-second timeout and 16 KiB response cap
 permata_va,echannel`; the engineering sandbox default is `bca_va`. Credit-card,
 wallet, store-payment and alias groups are not silently enabled. This test
 allowlist is not Owner approval of production methods, pricing or timing.
-The browser client key remains frontend #45 work and is unnecessary for backend
-token creation. Never put server keys in `NEXT_PUBLIC_*`, command arguments,
+Follow-up #45 uses [Snap Redirect](CUSTOMER_PAYMENTS.md), so a browser client key
+is unnecessary for that handoff or backend token creation. Never put server keys in `NEXT_PUBLIC_*`, command arguments,
 request/audit logs, issue/PR text or test output.
 
 **Credentials alone do not open public checkout.** Normal bootstrap supplies no

@@ -1,5 +1,10 @@
 # Guest checkout UI (#35)
 
+Follow-up #45 adds [Snap handoff](CUSTOMER_PAYMENTS.md): READY sessions are
+validated before a native new-tab redirect, with server-time countdown and
+protected status recovery. The NOT_INTEGRATED-only boundary described below is
+the historical #35 slice; production scheduling remains gated by #12.
+
 `/checkout` implements the customer/event/fulfillment/consent form from PRD FR-03,
 BR-09/10 and DESIGN §4.6. It consumes Express catalog, quote and checkout APIs;
 Next.js adds no business endpoint, price authority or payment verification.

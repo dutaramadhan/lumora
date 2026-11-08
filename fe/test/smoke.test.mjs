@@ -13,6 +13,7 @@ import { checkPublicCatalog } from './public-catalog.browser.mjs';
 import { checkAvailability } from './availability.browser.mjs';
 import { checkCheckout } from './checkout.browser.mjs';
 import { checkBooking } from './booking.browser.mjs';
+import { checkPayments } from './payments.browser.mjs';
 
 const require = createRequire(import.meta.url);
 const next = require.resolve('next/dist/bin/next');
@@ -120,6 +121,11 @@ for (const mode of ['start', 'dev']) {
           await context.test(
             'Private booking lookup, lifecycle and session privacy',
             () => checkBooking(base),
+          );
+        if (mode === 'start')
+          await context.test(
+            'Snap return, scoped final payment and interrupted recovery',
+            () => checkPayments(base),
           );
       } finally {
         if (process.platform === 'win32') {

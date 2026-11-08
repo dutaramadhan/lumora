@@ -94,14 +94,27 @@ export async function createCheckoutService(
         };
       });
       // All provider work starts only after the complete hold/attempt commit.
+      const serverTime = async () => {
+        const time = (await pool.query('SELECT clock_timestamp()::text stamp'))
+          .rows[0].stamp as string;
+        return time.replace(' ', 'T').replace(/\+00(?::00)?$/, 'Z');
+      };
       if (payments && held.paymentId) {
         const payment = await payments.initiate(held.paymentId);
         return {
-          receipt: { ...held.receipt, payment },
+          receipt: {
+            ...held.receipt,
+            payment,
+          },
+          server_time: await serverTime(),
           replayed: held.replayed,
         };
       }
-      return { receipt: held.receipt, replayed: held.replayed };
+      return {
+        receipt: held.receipt,
+        server_time: await serverTime(),
+        replayed: held.replayed,
+      };
     },
   };
 }

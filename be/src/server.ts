@@ -27,6 +27,8 @@ import { createNotificationService } from './modules/payments/notification.servi
 import { createMidtransNotificationRouter } from './modules/payments/notification.controller.js';
 import { createReconciliationService } from './modules/payments/reconciliation.service.js';
 import { startReconciliationWorker } from './modules/payments/reconciliation.worker.js';
+import { createFinalService } from './modules/payments/final.service.js';
+import { createFinalRouter } from './modules/payments/final.controller.js';
 import {
   createAdminMediaRouter,
   createPublicMediaRouter,
@@ -70,6 +72,10 @@ try {
   // workflow. #12/#45 gates still apply; no test allocator in bootstrap.
   const checkout = await createCheckoutService(database.pool, undefined, snap);
   const booking = await createBookingService(database.pool, authConfig);
+  const finalPayment =
+    midtransConfig && midtrans
+      ? await createFinalService(database.pool, midtransConfig, midtrans)
+      : undefined;
   const admin = createAdminRouter(auth, authConfig);
   admin.use('/products', createAdminCatalogRouter(catalog));
   admin.use('/media', createAdminMediaRouter(media));
@@ -95,6 +101,7 @@ try {
           createNotificationService(database.pool, midtransConfig, midtrans),
         )
       : undefined,
+    createFinalRouter(finalPayment, auth, booking, authConfig),
   );
   if (reconciliation) paymentWorker = startReconciliationWorker(reconciliation);
   console.info(JSON.stringify({ event: 'server_listening' }));

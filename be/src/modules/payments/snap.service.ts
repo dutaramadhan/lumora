@@ -27,8 +27,9 @@ export async function createSnapService(
   pool: Pool,
   config: MidtransSandboxConfig,
   adapter: MidtransSandboxAdapter,
+  access?: (client: PoolClient, reservationId: string) => Promise<void>,
 ) {
-  const repository = createSnapRepository(pool);
+  const repository = createSnapRepository(pool, access);
   await repository.checkSchema();
   const reconcile = async (id: string) => {
     const row = await repository.claimObservation(id);

@@ -1,5 +1,9 @@
 # Pending-payment reconciliation (#41)
 
+Follow-up #42 implements [scoped final attempts](FINAL_PAYMENTS.md). This worker
+still owns initial holds; uncertain final capabilities block replacement and need
+explicit reconciliation/review, rather than being treated as rental-hold expiry.
+
 Implements PRD PAY-05, BR-07 and AC-05–07 using the shared payment verifier and
 Product-first allocator. Backend bootstrap starts one sequential worker when
 sandbox credentials are configured. Multiple backend instances may run workers;

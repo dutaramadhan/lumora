@@ -15,6 +15,7 @@ export async function startServer(
   checkout?: Router,
   booking?: Router,
   webhooks?: Router,
+  payments?: Router,
 ) {
   const health = createHealthService(checkDependency);
   const server = createServer(
@@ -27,6 +28,7 @@ export async function startServer(
       checkout,
       booking,
       webhooks,
+      payments,
     ),
   );
   // Bound incomplete requests even before application-level input validation exists.

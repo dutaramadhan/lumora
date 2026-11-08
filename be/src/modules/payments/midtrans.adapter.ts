@@ -3,6 +3,7 @@ import {
   type MidtransSandboxConfig,
 } from './midtrans.config.js';
 export interface SnapAttempt {
+  kind?: 'DP' | 'FULL' | 'FINAL';
   id: string;
   reservation_id: string;
   provider_order_id: string;
@@ -71,10 +72,14 @@ export function snapPayload(
   const created = Date.parse(attempt.hold_created_at),
     expires = Date.parse(attempt.expires_at);
   const pageMinutes = Math.floor((expires - now - timeoutMs) / 60000);
+  const duration =
+    attempt.kind === 'FINAL' ? Math.floor((expires - created) / 60000) : 30;
   if (
     !Number.isFinite(created) ||
     !Number.isFinite(expires) ||
-    expires - created !== 1800000 ||
+    (attempt.kind !== 'FINAL' && expires - created !== 1800000) ||
+    duration < 5 ||
+    duration > 30 ||
     pageMinutes < 5
   )
     throw new SnapFailure('NOT_SENT');
@@ -86,7 +91,7 @@ export function snapPayload(
       .replace('T', ' ') + ' +0700';
   const rest = {
     enabled_payments: attempt.enabled_payments,
-    expiry: { start_time: start, unit: 'minutes', duration: 30 },
+    expiry: { start_time: start, unit: 'minutes', duration },
     language: 'id',
   };
   // gross_amount is a JSON integer, emitted from validated digits without Number

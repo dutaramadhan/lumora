@@ -1,5 +1,8 @@
 # Sandbox Snap initiation (#39)
 
+Follow-up #42 also reuses this dispatch protocol for [final balances](FINAL_PAYMENTS.md),
+with separate attempt/deadline/ledger checks and no rental-hold compensation.
+
 Follow-up #40 now implements [verified notifications](MIDTRANS_NOTIFICATIONS.md).
 References below to #40 describe the boundary of this original initiation slice;
 the scheduler, frontend and production scheduling gates still remain separate.

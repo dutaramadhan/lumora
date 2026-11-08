@@ -1,5 +1,9 @@
 # Verified Midtrans notifications (#40)
 
+Follow-up #42 now adds [final receipt eligibility](FINAL_PAYMENTS.md) to the same
+verifier, without reservation or inventory mutation. The original initial-payment
+boundaries below remain the context for this slice.
+
 Follow-up #41 now adds the [durable worker](https://github.com/dutaramadhan/lumora/blob/main/docs/development/PAYMENT_RECONCILIATION.md).
 References below describe this original notification slice; review resolution,
 final-payment commands and production approvals remain separate.

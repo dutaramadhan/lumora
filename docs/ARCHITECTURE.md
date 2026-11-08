@@ -145,6 +145,12 @@ Backend derives `subtotal + delivery + approved adjustments = rental_total`. Def
 
 ## 7. Payment integration and reconciliation
 
+**Final balance (#42):** [FINAL_PAYMENTS.md](development/FINAL_PAYMENTS.md) adds a
+session/CSRF-scoped command, exact current-ledger amount and immutable financial
+basis before unlocked once-only Snap dispatch. Verified final receipts affect only
+money, not reservation/allocation. Unknown capabilities block replacements; the
+initial-hold worker is unchanged. Approved final scheduling remains #12.
+
 **Verified notifications (#40):** [MIDTRANS_NOTIFICATIONS.md](development/MIDTRANS_NOTIFICATIONS.md)
 implements signature plus authoritative sandbox status retrieval outside locks,
 then event dedup, exact receipts and atomic same-unit confirmation through the

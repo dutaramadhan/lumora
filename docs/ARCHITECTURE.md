@@ -145,13 +145,6 @@ Backend derives `subtotal + delivery + approved adjustments = rental_total`. Def
 
 ## 7. Payment integration and reconciliation
 
-**Worker (#41):** [PAYMENT_RECONCILIATION.md](development/PAYMENT_RECONCILIATION.md)
-adds a sequential bootstrap loop coordinated across instances by durable leases.
-It shares #40 verification and allocator release, performs all network I/O outside
-locks and fences stale completion. Bounded failures enter visible review; no
-provider outage/404 alone releases stock. Shutdown aborts worker requests before
-pool close; scheduling approval and production access remain separate.
-
 **Verified notifications (#40):** [MIDTRANS_NOTIFICATIONS.md](MIDTRANS_NOTIFICATIONS.md)
 implements signature plus authoritative sandbox status retrieval outside locks,
 then event dedup, exact receipts and atomic same-unit confirmation through the
@@ -168,6 +161,13 @@ without reassignment, refund or release. Missing scheduling prevents confirmatio
 7. Scheduled reconciliation checks unresolved payments before hold release; refund is a separate verified action, never implied by cancellation.
 
 Do **not** keep a database lock open across Midtrans network calls. Align Snap expiry and hold window; provider methods not supporting the agreed window must not be enabled pending policy.
+
+**Worker (#41):** [PAYMENT_RECONCILIATION.md](development/PAYMENT_RECONCILIATION.md)
+adds a sequential bootstrap loop coordinated across instances by durable leases.
+It shares #40 verification and allocator release, performs all network I/O outside
+locks and fences stale completion. Bounded failures enter visible review; no
+provider outage/404 alone releases stock. Shutdown aborts worker requests before
+pool close; scheduling approval and production access remain separate.
 
 ## 8. Identity, permissions and privacy
 

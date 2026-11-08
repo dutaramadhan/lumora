@@ -4,12 +4,6 @@
 
 ## 1. Storage conventions
 
-**Reconciliation #41:** [PAYMENT_RECONCILIATION.md](development/PAYMENT_RECONCILIATION.md)
-documents additive `payment_reconciliation_tasks`, per-reservation identity,
-finite lease/retry bounds and append-only activity history. Release rechecks all
-current attempts and physical history under Product-first locking. No raw provider
-payloads or credentials enter this table; down refuses populated/future history.
-
 **Notification writer (#40):** [MIDTRANS_NOTIFICATIONS.md](MIDTRANS_NOTIFICATIONS.md)
 uses existing payments/events/audit tables with Product-first serialization and
 same-transaction normalized dedup, receipt and allocator confirmation. Existing
@@ -143,6 +137,12 @@ held_deposit_liability = collected - used - refunded
 `PAID_NEEDS_REVIEW` is a payment-review state and must not silently count as a `CONFIRMED` reservation allocation. Reconciliation of verified funds and reporting treatment should be audited, not hidden.
 
 Deposit movement invariants (within transaction): positive amounts; cannot refund/use more than current collected unallocated balance; `used+refunded <= collected`. Actual physical collection differs from the configured expected deposit. Damage above deposit creates a separately tracked receivable / manual settlement (specific implementation requires an issue).
+
+**Reconciliation #41:** [PAYMENT_RECONCILIATION.md](development/PAYMENT_RECONCILIATION.md)
+documents additive `payment_reconciliation_tasks`, per-reservation identity,
+finite lease/retry bounds and append-only activity history. Release rechecks all
+current attempts and physical history under Product-first locking. No raw provider
+payloads or credentials enter this table; down refuses populated/future history.
 
 ## 7. Migration and seed rules
 

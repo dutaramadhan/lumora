@@ -1,6 +1,6 @@
 # Verified Midtrans notifications (#40)
 
-Follow-up #41 now adds the [durable worker](development/PAYMENT_RECONCILIATION.md).
+Follow-up #41 now adds the [durable worker](https://github.com/dutaramadhan/lumora/blob/main/docs/development/PAYMENT_RECONCILIATION.md).
 References below describe this original notification slice; review resolution,
 final-payment commands and production approvals remain separate.
 

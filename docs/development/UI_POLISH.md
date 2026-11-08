@@ -71,7 +71,7 @@ static utility candidates; build success alone is not utility validation.
 
 Screenshots use synthetic intercepted API responses, not real private accounts
 or approved commercial content. Compare the `before-*` and `after-*` images in
-[the review assets](proposals/0087/assets/). Empty/error/long-content captures
+[the review assets](proposals/0087/assets). Empty/error/long-content captures
 complement populated editor journey screenshots. These browser fixtures do not
 replace PostgreSQL transaction tests or full WCAG/device certification.
 

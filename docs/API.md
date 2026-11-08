@@ -1,14 +1,14 @@
 # Lumora — REST API Contract (MVP)
 
-> **Status:** Interface specification derived from PRD §§5–9. Issue #18 selects the common technical contracts in [MVP contract decisions](decisions/0018-mvp-contracts.md). Minimum routes are PRD requirements; common envelopes, scalar encoding, sessions, pagination and the §7 Admin command paths are the implementation baseline. Endpoint-specific examples remain illustrative and need validation in their owning issues. Foundation health/404, Admin authentication/user access in §12 and catalog endpoints in §4 are implemented. Other domain endpoints and unapproved commercial policy are not implied.
+> **Status:** Interface specification derived from PRD §§5–9. Issue #18 selects the common technical contracts in [MVP contract decisions](development/decisions/0018-mvp-contracts.md). Minimum routes are PRD requirements; common envelopes, scalar encoding, sessions, pagination and the §7 Admin command paths are the implementation baseline. Endpoint-specific examples remain illustrative and need validation in their owning issues. Foundation health/404, Admin authentication/user access in §12 and catalog endpoints in §4 are implemented. Other domain endpoints and unapproved commercial policy are not implied.
 >
 > **Backend authority:** `be/` Express.js + TypeScript. **Frontend consumer:** `fe/` Next.js + TypeScript. **Business timezone:** `Asia/Jakarta`.
 
 ## 1. Interface principles
 
-**Internal allocator #29:** [ALLOCATION.md](ALLOCATION.md) defines the shared Product-locked transaction and fresh eligibility checks for subsequent booking/maintenance/reschedule commands. Conflicts use `409 INVENTORY_NOT_AVAILABLE`; scheduling without recorded policy fails closed with `503 BUSINESS_CONFIGURATION_REQUIRED`. This adds no HTTP endpoint or public inventory hold. Synthetic scheduling fixtures cannot enable production behavior; #30/#31/#32 own route integration and #12 still blocks unresolved operational policy.
+**Internal allocator #29:** [ALLOCATION.md](development/ALLOCATION.md) defines the shared Product-locked transaction and fresh eligibility checks for subsequent booking/maintenance/reschedule commands. Conflicts use `409 INVENTORY_NOT_AVAILABLE`; scheduling without recorded policy fails closed with `503 BUSINESS_CONFIGURATION_REQUIRED`. This adds no HTTP endpoint or public inventory hold. Synthetic scheduling fixtures cannot enable production behavior; #30/#31/#32 own route integration and #12 still blocks unresolved operational policy.
 
-**Persistence milestone #28:** reservation/customer/allocation/maintenance/idempotency tables are now defined by [RESERVATION_PERSISTENCE.md](RESERVATION_PERSISTENCE.md). This adds no endpoint or implemented checkout/availability/lookup behavior. #29/#30/#32/#33 remain the owners of locking, eligibility, commands, replay, public-safe projection and authorization. Paired lookup must use immutable booking-time WhatsApp, not a later mutable customer profile. No internal snapshots or customer tables are automatically exposed over HTTP.
+**Persistence milestone #28:** reservation/customer/allocation/maintenance/idempotency tables are now defined by [RESERVATION_PERSISTENCE.md](development/RESERVATION_PERSISTENCE.md). This adds no endpoint or implemented checkout/availability/lookup behavior. #29/#30/#32/#33 remain the owners of locking, eligibility, commands, replay, public-safe projection and authorization. Paired lookup must use immutable booking-time WhatsApp, not a later mutable customer profile. No internal snapshots or customer tables are automatically exposed over HTTP.
 
 - All authoritative business APIs are served by Express.js at `/api/*`. A same-origin reverse proxy routes browser requests to the backend; Next.js does not implement a parallel business API.
 - Request/response encoding: JSON UTF-8, except uploads and the incoming Midtrans provider webhook as required by provider specification.
@@ -71,7 +71,7 @@ Do not expose detailed internal error stacks in public responses. Decide API ver
 
 ### `GET /api/products/:slug`
 
-Customer UI in #27 consumes this public read for `/`, the fixed product detail, `/terms` and `/privacy`. [PUBLIC_CATALOG.md](PUBLIC_CATALOG.md) records safe projections, unknown/error states, metadata and remaining contact/booking/launch gates. No request can preview drafts or establish booking/payment truth through the customer frontend.
+Customer UI in #27 consumes this public read for `/`, the fixed product detail, `/terms` and `/privacy`. [PUBLIC_CATALOG.md](development/PUBLIC_CATALOG.md) records safe projections, unknown/error states, metadata and remaining contact/booking/launch gates. No request can preview drafts or establish booking/payment truth through the customer frontend.
 
 Implemented by #23. Unpublished/withdrawn or unknown products return `404 NOT_FOUND` using the common envelope; query parameters never enable draft preview. Only an explicitly Owner-approved content revision is public. The response is `Cache-Control: no-store`. Example shape (the name is illustrative, not a seed/default):
 
@@ -96,17 +96,17 @@ The backend must not present an unapproved price or fabricated size, material, t
 
 `specifications` is null or an ordered array of `{label,value}` strings supplied and approved by Owner. The public DTO excludes draft content, user/approval identifiers, internal unit IDs/conditions and audit data. #24 supplies `photos` as approved `{url,alt,width,height}` projections in upload order, or `[]`. #25 supplies approved PRODUCTION rental/deposit policies, region fees and legal terms with version IDs; absent/unapproved/synthetic policy stays null/empty. `configuration_readiness` separates commercial approval from checkout, and `is_bookable` remains false pending booking/payment/operational gates. Descriptive publication does not approve prices or media rights; commercial policy and photos require their own explicit Owner approvals.
 
-Owner UI for these existing catalog/media/settings contracts is implemented in #26; [OWNER_EDITOR.md](OWNER_EDITOR.md) documents save/approve/withdraw/archive, unsaved/conflict and privacy behavior. Express remains authoritative; no contract or schema changes are introduced by the frontend.
+Owner UI for these existing catalog/media/settings contracts is implemented in #26; [OWNER_EDITOR.md](development/OWNER_EDITOR.md) documents save/approve/withdraw/archive, unsaved/conflict and privacy behavior. Express remains authoritative; no contract or schema changes are introduced by the frontend.
 
 ### Implemented business configuration and quote (#25)
 
-[BUSINESS_CONFIG.md](BUSINESS_CONFIG.md) defines the complete configuration schema, scalar limits, missing-setting codes and arithmetic. Owner `GET/PATCH /api/admin/settings`, `POST /api/admin/settings/approve`, `/withdraw` and `/preview` use authenticated RBAC, CSRF, version checks and atomic audit. Drafts append sealed revisions; approval requires complete explicit rates/deposit/fulfillment/terms. Synthetic versions never supply public commercial data.
+[BUSINESS_CONFIG.md](development/BUSINESS_CONFIG.md) defines the complete configuration schema, scalar limits, missing-setting codes and arithmetic. Owner `GET/PATCH /api/admin/settings`, `POST /api/admin/settings/approve`, `/withdraw` and `/preview` use authenticated RBAC, CSRF, version checks and atomic audit. Drafts append sealed revisions; approval requires complete explicit rates/deposit/fulfillment/terms. Synthetic versions never supply public commercial data.
 
 Public `POST /api/products/:slug/quote` accepts `{rental_start,rental_end,quantity,fulfillment:{method,region?},payment_choice}` and returns `{snapshot,readiness}` with approved configuration/terms UUIDs and canonical integer-rupiah strings. Exact-duration unit rates, per-order delivery and separate per-unit deposit must be Owner-configured. DP defaults to ceil 50%; public adjustments/client prices are forbidden. No approved production policy gives `503 BUSINESS_CONFIGURATION_REQUIRED`; invalid period/region gives 400. Quotes are advisory/no-store and do not hold inventory or enable checkout. Owner preview can record an explicitly reasoned signed adjustment with immutable private authorization/audit. Actual reservation snapshots and terms/version recheck under Product lock remain #28/#32; client quotes are never charge authority.
 
 ### Implemented media routes (#24)
 
-The binary upload, public/private access and Owner approval/withdraw/archive contracts are in [MEDIA.md](MEDIA.md). Express owns `/api/admin/media/*` and `/api/media/:id`. Supported JPEG/PNG/WebP originals are private, bounded and immutable; only sanitized, explicitly approved product previews may be public. Evidence never becomes public catalog media. Owner archive is a soft removal preserving originals/FK references and audit. No public original URL, path/URL storage or destructive delete is provided.
+The binary upload, public/private access and Owner approval/withdraw/archive contracts are in [MEDIA.md](development/MEDIA.md). Express owns `/api/admin/media/*` and `/api/media/:id`. Supported JPEG/PNG/WebP originals are private, bounded and immutable; only sanitized, explicitly approved product previews may be public. Evidence never becomes public catalog media. Owner archive is a soft removal preserving originals/FK references and audit. No public original URL, path/URL storage or destructive delete is provided.
 
 ### Implemented Owner catalog commands (#23)
 
@@ -125,9 +125,9 @@ Conflicts: `PRODUCT_VERSION_CONFLICT` for stale version/revision, `PRODUCT_CONTE
 
 ### `GET /api/availability?start=2026-12-12&end=2026-12-13&quantity=2`
 
-Customer integration #34 uses [CUSTOMER_AVAILABILITY.md](CUSTOMER_AVAILABILITY.md): inclusive usage-date selection normalizes to the existing `start/end/quantity` query; responses must echo that request and satisfy the typed provisional-count contract. Input edits abort/invalidate old results; 409/errors preserve input for recheck. No frontend quote, hold or checkout command is added, and missing #12 operational approval remains a visible unavailable state.
+Customer integration #34 uses [CUSTOMER_AVAILABILITY.md](development/CUSTOMER_AVAILABILITY.md): inclusive usage-date selection normalizes to the existing `start/end/quantity` query; responses must echo that request and satisfy the typed provisional-count contract. Input edits abort/invalidate old results; 409/errors preserve input for recheck. No frontend quote, hold or checkout command is added, and missing #12 operational approval remains a visible unavailable state.
 
-Implemented by #30 using the shared #29 eligibility query. The example assumes published configuration and approved scheduling; current unresolved #12 operational policy fails closed rather than advertising a count. See [AVAILABILITY.md](AVAILABILITY.md).
+Implemented by #30 using the shared #29 eligibility query. The example assumes published configuration and approved scheduling; current unresolved #12 operational policy fails closed rather than advertising a count. See [AVAILABILITY.md](development/AVAILABILITY.md).
 
 Response shape (also includes standard `meta.request_id`):
 
@@ -158,7 +158,7 @@ Validation and guarantees:
 
 ### `POST /api/reservations/checkout`
 
-**#32 foundation:** [CHECKOUT.md](CHECKOUT.md) implements server validation, immutable agreement, exact 30-minute atomic hold and durable idempotency. Normal bootstrap currently returns `503 CHECKOUT_NOT_READY` for valid requests until #39 provider integration and approved scheduling are ready. Hold-only execution is explicit isolated non-production test wiring, never an environment/request toggle. No Snap success or payment state is fabricated.
+**#32 foundation:** [CHECKOUT.md](development/CHECKOUT.md) implements server validation, immutable agreement, exact 30-minute atomic hold and durable idempotency. Normal bootstrap currently returns `503 CHECKOUT_NOT_READY` for valid requests until #39 provider integration and approved scheduling are ready. Hold-only execution is explicit isolated non-production test wiring, never an environment/request toggle. No Snap success or payment state is fabricated.
 
 Required header: `Idempotency-Key: <unique client-generated opaque key>`. Decision §3 defines scope, normalized request matching, retry and retention safety.
 
@@ -230,14 +230,14 @@ The receipt example uses **synthetic illustrative amounts**, not production pric
 **Backend transaction sequence:** validate request → lock product/allocation domain → recheck inventory/maintenance/physical readiness → assign `quantity` specific units atomically → store hold + immutable price/policy snapshot + request idempotency record → commit → create Snap attempt with expiry aligned to 30-minute hold → return token/redirect. Compensation and reconciliation must safely handle provider creation failure without leaving indefinite holds. Network calls must not hold DB transaction locks open.
 
 The #35 `/checkout` frontend consumes the preceding quote/creation contracts;
-see [CUSTOMER_CHECKOUT.md](CUSTOMER_CHECKOUT.md) for stale quote invalidation,
+see [CUSTOMER_CHECKOUT.md](development/CUSTOMER_CHECKOUT.md) for stale quote invalidation,
 current consent and same-payload/key retries. This adds no API field, business
 policy or provider integration. Public checkout remains fail-closed under #32.
 
 ### `POST /api/booking/lookup`
 
 Implemented in #33. Full session, throttling, projection and failure contract:
-[BOOKING_ACCESS.md](BOOKING_ACCESS.md). Request:
+[BOOKING_ACCESS.md](development/BOOKING_ACCESS.md). Request:
 
 ```json
 {
@@ -267,11 +267,11 @@ token with private no-store caching. Missing/expired context returns
 independent `lumora_booking` HttpOnly cookie expires after 15 minutes. JSON
 `POST /api/booking/logout` with `{}`, exact Origin/Referer and `X-CSRF-Token`
 revokes it atomically with audit and returns `{logged_out:true}`. See
-[BOOKING_ACCESS.md](BOOKING_ACCESS.md) for cookie flags and future-command guards.
+[BOOKING_ACCESS.md](development/BOOKING_ACCESS.md) for cookie flags and future-command guards.
 
 ## 6. Final payment, Midtrans and reconciliation
 
-**Sandbox initiation #39:** [MIDTRANS_SNAP.md](MIDTRANS_SNAP.md) records the
+**Sandbox initiation #39:** [MIDTRANS_SNAP.md](development/MIDTRANS_SNAP.md) records the
 optional initial-payment engine: atomic hold/attempt before unlocked provider
 request, cached session replay, compensation and durable uncertain-state handoff.
 Enabled non-production engine receipts can return `payment:{integration_status:
@@ -279,7 +279,7 @@ READY,payment_id,order_id,status:PENDING,snap_token,redirect_url}`. This does no
 verify payment. Normal bootstrap remains CHECKOUT_NOT_READY; production scheduling,
 verified callbacks/release and frontend integration are not enabled by credentials.
 
-**Storage foundation #38:** [PAYMENT_PERSISTENCE.md](PAYMENT_PERSISTENCE.md)
+**Storage foundation #38:** [PAYMENT_PERSISTENCE.md](development/PAYMENT_PERSISTENCE.md)
 implements internal attempts/events/refunds and derived balances, not the routes
 below. Booking DTOs remain unchanged (`financials.available:false`); no client
 amount/status gains authority. Provider verification, CSRF/RBAC commands and live
@@ -287,7 +287,7 @@ financial projection remain the owning payment issues.
 
 **Customer consumer #36:** `/booking` and `/booking/[code]` use the preceding
 lookup/read/logout contracts with no-store transport, exact scope validation and
-CSRF logout. See [CUSTOMER_BOOKING.md](CUSTOMER_BOOKING.md). The consumer adds no
+CSRF logout. See [CUSTOMER_BOOKING.md](development/CUSTOMER_BOOKING.md). The consumer adds no
 response fields: current financial/review state and event history are unavailable,
 not fabricated from reservation status or agreement amounts.
 
@@ -301,7 +301,7 @@ not fabricated from reservation status or agreement amounts.
 
 ### `POST /api/webhooks/midtrans`
 
-**Implemented sandbox handler (#40):** [MIDTRANS_NOTIFICATIONS.md](MIDTRANS_NOTIFICATIONS.md)
+**Implemented sandbox handler (#40):** [MIDTRANS_NOTIFICATIONS.md](development/MIDTRANS_NOTIFICATIONS.md)
 defines bounded JSON/signature + authoritative Status API verification, exact
 identity/fraud checks, atomic receipt/hold confirmation, replay and late/reversal
 review. Success is `200 {"received":true}` without private IDs. 400/401 reject
@@ -376,7 +376,7 @@ The PRD requires `/api/admin/*` functionality but does not name individual comma
 
 ## 8. Authorization, CSRF and scope
 
-**Implemented inventory #31:** [INVENTORY.md](INVENTORY.md) documents Admin/Owner `GET /api/admin/inventory`, paginated `GET /:unitId/history`, and POST `/:unitId/condition`, `/:unitId/maintenance`, `/:unitId/maintenance/:maintenanceId/cancel`. Commands require JSON, CSRF, reason, optimistic version and actor-scoped `Idempotency-Key`. Product serialization and fresh session/role/conflict checks govern both first execution and replay. No public inventory IDs/history are exposed; maintenance creation still requires #12 scheduling approval and repair closure remains #54.
+**Implemented inventory #31:** [INVENTORY.md](development/INVENTORY.md) documents Admin/Owner `GET /api/admin/inventory`, paginated `GET /:unitId/history`, and POST `/:unitId/condition`, `/:unitId/maintenance`, `/:unitId/maintenance/:maintenanceId/cancel`. Commands require JSON, CSRF, reason, optimistic version and actor-scoped `Idempotency-Key`. Product serialization and fresh session/role/conflict checks govern both first execution and replay. No public inventory IDs/history are exposed; maintenance creation still requires #12 scheduling approval and repair closure remains #54.
 
 | Actor | Authentication | Authorization |
 |---|---|---|
@@ -402,7 +402,7 @@ For session-authenticated unsafe methods (`POST`, `PATCH`, etc.), apply CSRF pro
 
 ## 10. Contract test matrix and unresolved decisions
 
-#37's [contention evidence](INVENTORY_CONTENTION.md) verifies the implemented
+#37's [contention evidence](development/INVENTORY_CONTENTION.md) verifies the implemented
 checkout hold engine and authenticated inventory command routes in separate
 processes against PostgreSQL. Conflicting commands must return
 `409 INVENTORY_NOT_AVAILABLE` and leave no partial state. This adds no HTTP route
@@ -417,7 +417,7 @@ remain their owning issues.
 | AC-09 | Admin per-unit return/inspection and deposit settlement; damaged unit remains blocked |
 | AC-10 | Booking lookup and Admin RBAC/CSRF; no leakage and rate limits |
 
-**Selected common decisions:** see [issue #18 baseline](decisions/0018-mvp-contracts.md) for booking-scoped sessions, pagination/sorting, Admin command routes, money/time encoding, snapshots/refunds and lock/reconciliation ordering. Provider-specific signatures/response details, method expiries, upload/storage/retention, owner policies and permitted recovery actions remain in their owning issues. The decision's eligibility table explicitly identifies owner-blocked semantics.
+**Selected common decisions:** see [issue #18 baseline](development/decisions/0018-mvp-contracts.md) for booking-scoped sessions, pagination/sorting, Admin command routes, money/time encoding, snapshots/refunds and lock/reconciliation ordering. Provider-specific signatures/response details, method expiries, upload/storage/retention, owner policies and permitted recovery actions remain in their owning issues. The decision's eligibility table explicitly identifies owner-blocked semantics.
 
 No endpoint in this document should be described as implemented until source code, tests and actual runtime behavior confirm it.
 
@@ -460,4 +460,4 @@ All routes below require a live OWNER session; POST/PATCH also require JSON, exa
 
 `user` is exactly `{id,email,role,is_active,version}`; no password hash, cookie, CSRF or other session fields. Omit password on edits to retain it (empty/null password is invalid). Omitted fields retain their current values; `is_active` must be boolean. There is no delete, customer registration or arbitrary permissions API.
 
-409 codes: `EMAIL_ALREADY_EXISTS`, `USER_VERSION_CONFLICT` (reload before retry), `LAST_ACTIVE_OWNER` (cannot deactivate/demote the last active Owner, including simultaneous commands). Missing user returns `404 NOT_FOUND`; malformed inputs return `400 INVALID_REQUEST`. Edits invalidate sessions even if initiated by the target Owner; the UI must request sign-in again after self-edit. Password hashing precedes the short DB transaction; updates/session revocation/redacted audits commit together. Bootstrap and operator recovery are backend CLI only (README), never HTTP endpoints. The focused UI is `/admin/settings/users`; #21 now supplies sign-in and the protected admin shell, as documented in [ADMIN_SESSION.md](ADMIN_SESSION.md). API contracts are unchanged.
+409 codes: `EMAIL_ALREADY_EXISTS`, `USER_VERSION_CONFLICT` (reload before retry), `LAST_ACTIVE_OWNER` (cannot deactivate/demote the last active Owner, including simultaneous commands). Missing user returns `404 NOT_FOUND`; malformed inputs return `400 INVALID_REQUEST`. Edits invalidate sessions even if initiated by the target Owner; the UI must request sign-in again after self-edit. Password hashing precedes the short DB transaction; updates/session revocation/redacted audits commit together. Bootstrap and operator recovery are backend CLI only (README), never HTTP endpoints. The focused UI is `/admin/settings/users`; #21 now supplies sign-in and the protected admin shell, as documented in [ADMIN_SESSION.md](development/ADMIN_SESSION.md). API contracts are unchanged.

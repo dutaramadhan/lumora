@@ -235,7 +235,7 @@ States: loading skeleton; populated grid; “Belum ada produk yang tersedia”; 
 
 ### 4.4 Availability checker [PRD]
 
-**Implemented frontend #34:** [CUSTOMER_AVAILABILITY.md](CUSTOMER_AVAILABILITY.md) records the shared homepage/product form, typed #30 client and state/accessibility tests. Owner-confirmed usage labels are **Tanggal acara** for Satu hari, or **Tanggal mulai / Tanggal terakhir dipakai** for Beberapa hari; the last day is included and normalized to the API's exclusive end. A duration helper explains the calendar-day count. No checkout or production scheduling approval is implied.
+**Implemented frontend #34:** [CUSTOMER_AVAILABILITY.md](development/CUSTOMER_AVAILABILITY.md) records the shared homepage/product form, typed #30 client and state/accessibility tests. Owner-confirmed usage labels are **Tanggal acara** for Satu hari, or **Tanggal mulai / Tanggal terakhir dipakai** for Beberapa hari; the last day is included and normalized to the API's exclusive end. A duration helper explains the calendar-day count. No checkout or production scheduling approval is implied.
 
 Recommended placement: raised card slightly overlapping the hero on larger screens, ordinary stacked card below the hero on mobile.
 
@@ -269,7 +269,7 @@ Never fill the site with example product dimensions such as “180 cm”, “5 t
 
 ### 4.6 Checkout `/checkout` [PRD]
 
-**Implemented frontend #35:** [CUSTOMER_CHECKOUT.md](CUSTOMER_CHECKOUT.md)
+**Implemented frontend #35:** [CUSTOMER_CHECKOUT.md](development/CUSTOMER_CHECKOUT.md)
 documents the responsive guest form, inclusive date selection, authoritative
 quote/terms consent, WIB delivery input and explicit same-key retry after an
 uncertain response. Current public checkout remains gated pending payment and
@@ -299,7 +299,7 @@ Form sections:
 
 ### 4.7 Booking status `/booking/[code]` [PRD]
 
-**Implemented frontend #36:** [CUSTOMER_BOOKING.md](CUSTOMER_BOOKING.md) documents
+**Implemented frontend #36:** [CUSTOMER_BOOKING.md](development/CUSTOMER_BOOKING.md) documents
 paired lookup, inclusive usage dates, a current-status stage guide and private
 session lifecycle. The present API supplies no activity history or current
 financial/review state; the UI explicitly shows unavailable values until the
@@ -513,7 +513,7 @@ Test at approximate widths **375, 390, 430, 768, 1024 and 1440 px**. Actual brea
 
 Target WCAG 2.2 AA where practical: sufficient contrast; semantic headings; properly associated form labels and error descriptions; visible focus; complete keyboard navigation; focus trapping/restoration for dialogs; live-region announcements for availability and payment state; meaningful alt text; no color-only status; reduced-motion support. Drag sorting needs keyboard-operable alternative.
 
-Implementation #22: [UI_PRIMITIVES.md](UI_PRIMITIVES.md) records shared controls/dialogs/feedback, contrast adjustments, system-font hosting/rights and scoped browser checks. Exact styling remains proposed for design review; this record does not approve brand assets or change business requirements.
+Implementation #22: [UI_PRIMITIVES.md](development/UI_PRIMITIVES.md) records shared controls/dialogs/feedback, contrast adjustments, system-font hosting/rights and scoped browser checks. Exact styling remains proposed for design review; this record does not approve brand assets or change business requirements.
 
 ### 7.3 Search and privacy
 
@@ -648,9 +648,9 @@ The design should accommodate configurable and as-yet-unapproved information wit
 
 ## 11. Implementation handoff instructions
 
-Issue #87 has a [visual audit and desktop/mobile proposal](proposals/0087/README.md), with an offline preview and fixture screenshots. Following Owner references, the clean-UI requirement, date/pool decisions and “buat sekalian lanjut”, implementation proceeds within those boundaries; [UI_POLISH.md](UI_POLISH.md) records actual changes and review evidence. Final visual review remains required before merge/closure. Neither the prototype nor implementation approves commercial assets, pricing, package contents or launch by itself.
+Issue #87 has a [visual audit and desktop/mobile proposal](development/proposals/0087/README.md), with an offline preview and fixture screenshots. Following Owner references, the clean-UI requirement, date/pool decisions and “buat sekalian lanjut”, implementation proceeds within those boundaries; [UI_POLISH.md](development/UI_POLISH.md) records actual changes and review evidence. Final visual review remains required before merge/closure. Neither the prototype nor implementation approves commercial assets, pricing, package contents or launch by itself.
 
-Owner-requested Tailwind migration (5 November 2026, preparatory slice of #87): existing customer/admin styling now uses Tailwind utilities and shared theme tokens. See [STYLING.md](STYLING.md) for configuration, authoring and verification. This preserves the current palette, fonts and layout; it does not constitute approval of a new visual direction. The broader desktop/mobile proposal and final visual review remain in #87.
+Owner-requested Tailwind migration (5 November 2026, preparatory slice of #87): existing customer/admin styling now uses Tailwind utilities and shared theme tokens. See [STYLING.md](development/STYLING.md) for configuration, authoring and verification. This preserves the current palette, fonts and layout; it does not constitute approval of a new visual direction. The broader desktop/mobile proposal and final visual review remain in #87.
 
 For every frontend GitHub Issue, link the relevant section of this document, PRD FR/BR/AC IDs, and the corresponding [`API.md`](API.md) contract. Specify responsive behavior, loading/empty/error/conflict states, accessibility acceptance, and backend dependencies. For proposed product lifecycle states or extra pages, first create a decision/tracking issue; do not silently treat them as PRD-approved MVP features.
 

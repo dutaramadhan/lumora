@@ -7,7 +7,7 @@ import { format, resolveConfig } from 'prettier';
 
 // Standalone review artifact. This does not build or modify the application.
 const themePath = fileURLToPath(
-  new URL('../../../fe/src/app/globals.css', import.meta.url),
+  new URL('../../../../fe/src/app/globals.css', import.meta.url),
 );
 const previewPath = fileURLToPath(new URL('./preview.html', import.meta.url));
 const source = relative(dirname(themePath), previewPath).replaceAll('\\', '/');

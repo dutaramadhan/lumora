@@ -45,6 +45,11 @@ This is a **target**, not proof all paths are present in the remote repository.
 
 ## Documentation guide
 
+Original product/system references remain directly under `docs/`. Guides, decision
+records and UI proposal artifacts created during development are grouped under
+[`docs/development/`](docs/development/README.md); use its index for navigation.
+This folder separation does not change any document's approval status.
+
 Read in this order:
 
 1. [`docs/PRD.md`](docs/PRD.md) — **business source of truth**; feature scope, BR/FR/PAY/DEP and AC-01–10.
@@ -56,26 +61,26 @@ Read in this order:
 
 If documents disagree, the PRD controls business requirements; record a conflict rather than changing business policy by assumption.
 
-[MVP contract decisions (#18)](docs/decisions/0018-mvp-contracts.md) select common API envelopes, precision-safe scalar encoding, sessions/CSRF, pagination, command routes, snapshots/refunds and lock/reconciliation ordering. This is a technical implementation baseline, not a claim of business API implementation or owner policy approval. Event notes are optional per the owner's clarification; other owner decisions remain in #12.
+[MVP contract decisions (#18)](docs/development/decisions/0018-mvp-contracts.md) select common API envelopes, precision-safe scalar encoding, sessions/CSRF, pagination, command routes, snapshots/refunds and lock/reconciliation ordering. This is a technical implementation baseline, not a claim of business API implementation or owner policy approval. Event notes are optional per the owner's clarification; other owner decisions remain in #12.
 
 ## Local development tooling
 
-The npm workspace, Express TypeScript backend, Next.js App Router frontend and PostgreSQL migration harness are initialized. Backend Admin/Owner authentication and Owner user-management APIs are implemented, with a focused `/admin/settings/users` screen. The admin shell/sign-in are implemented; operational pages still show unavailable states until their owning issues implement them. Catalog/physical-unit seeds and Owner-approved descriptive content APIs are now implemented; protected binary media upload/access is implemented in Express with PostgreSQL storage (see [MEDIA.md](docs/MEDIA.md)); versioned business configuration and server quote are implemented (see [BUSINESS_CONFIG.md](docs/BUSINESS_CONFIG.md)); Owner product/photo and business configuration editors are implemented at `/admin/products` and `/admin/settings` (see [OWNER_EDITOR.md](docs/OWNER_EDITOR.md)); customer landing/product/legal pages are implemented in #27 (see [PUBLIC_CATALOG.md](docs/PUBLIC_CATALOG.md)); checkout, approved contact and final launch gates remain separate work.
+The npm workspace, Express TypeScript backend, Next.js App Router frontend and PostgreSQL migration harness are initialized. Backend Admin/Owner authentication and Owner user-management APIs are implemented, with a focused `/admin/settings/users` screen. The admin shell/sign-in are implemented; operational pages still show unavailable states until their owning issues implement them. Catalog/physical-unit seeds and Owner-approved descriptive content APIs are now implemented; protected binary media upload/access is implemented in Express with PostgreSQL storage (see [MEDIA.md](docs/development/MEDIA.md)); versioned business configuration and server quote are implemented (see [BUSINESS_CONFIG.md](docs/development/BUSINESS_CONFIG.md)); Owner product/photo and business configuration editors are implemented at `/admin/products` and `/admin/settings` (see [OWNER_EDITOR.md](docs/development/OWNER_EDITOR.md)); customer landing/product/legal pages are implemented in #27 (see [PUBLIC_CATALOG.md](docs/development/PUBLIC_CATALOG.md)); checkout, approved contact and final launch gates remain separate work.
 
 The shared inventory allocator (#29) and provisional `GET /api/availability`
-(#30) are implemented; [AVAILABILITY.md](docs/AVAILABILITY.md) records strict query
+(#30) are implemented; [AVAILABILITY.md](docs/development/AVAILABILITY.md) records strict query
 validation, no-hold semantics and the unresolved #12 production scheduling gate.
 The current production wiring fails closed without approved scheduling. Customer
-availability UI is implemented in #34 (see [CUSTOMER_AVAILABILITY.md](docs/CUSTOMER_AVAILABILITY.md)); checkout and launch gates remain separate.
+availability UI is implemented in #34 (see [CUSTOMER_AVAILABILITY.md](docs/development/CUSTOMER_AVAILABILITY.md)); checkout and launch gates remain separate.
 
 Private inventory/history and reasoned, versioned condition/maintenance APIs are
-implemented in #31 (see [INVENTORY.md](docs/INVENTORY.md)). Commands share booking
+implemented in #31 (see [INVENTORY.md](docs/development/INVENTORY.md)). Commands share booking
 serialization and audited idempotency; the Admin inventory screen remains #51.
 Maintenance creation still requires approved #12 scheduling; repair closure is #54.
 
 The guest checkout hold engine (#32) is implemented in Express with canonical
 validation, immutable quotes and exact 30-minute atomic holds; see
-[CHECKOUT.md](docs/CHECKOUT.md). Public bootstrap intentionally returns
+[CHECKOUT.md](docs/development/CHECKOUT.md). Public bootstrap intentionally returns
 `CHECKOUT_NOT_READY` until approved scheduling and the real payment adapter (#39)
 are integrated. Receipt replay is not current booking/payment status or a renewed
 hold. No Snap token or production hold is fabricated.
@@ -83,7 +88,7 @@ hold. No Snap token or production hold is fabricated.
 Private booking lookup/status/logout (#33) is implemented in Express. Code plus
 booking-time WhatsApp creates a 15-minute booking-scoped HttpOnly session;
 throttling, CSRF and private no-store responses protect follow-up reads. See
-[BOOKING_ACCESS.md](docs/BOOKING_ACCESS.md) for routes and migration details.
+[BOOKING_ACCESS.md](docs/development/BOOKING_ACCESS.md) for routes and migration details.
 The customer status screen is documented below in #36; live financial balances and payment
 commands remain dependent work, represented as unavailable rather than zero.
 
@@ -91,29 +96,29 @@ The guest checkout UI (#35) at `/checkout` now collects guest/event/fulfillment
 details and consent, displays authoritative server quotes, and preserves the same
 payload/idempotency key on uncertain retries. Public checkout remains gated until
 payment/scheduling integration is ready; no payment success is simulated. See
-[CUSTOMER_CHECKOUT.md](docs/CUSTOMER_CHECKOUT.md) for behavior and verification.
+[CUSTOMER_CHECKOUT.md](docs/development/CUSTOMER_CHECKOUT.md) for behavior and verification.
 
 The protected booking screen (#36) at `/booking` or `/booking/[code]` now verifies
 code plus booking-time WhatsApp, displays scoped reservation status/usage and
 historical agreement amounts, and clears private data before session refresh or
 logout. Financial balances and activity history are explicitly unavailable until
-their backend integrations. See [CUSTOMER_BOOKING.md](docs/CUSTOMER_BOOKING.md).
+their backend integrations. See [CUSTOMER_BOOKING.md](docs/development/CUSTOMER_BOOKING.md).
 
 Payment persistence (#38) now includes durable attempts, append-only normalized
 events, verified refund records and exact internal net/outstanding/review-funds
 views. No provider integration, public balance or payment command is enabled.
-See [PAYMENT_PERSISTENCE.md](docs/PAYMENT_PERSISTENCE.md) for migration, lock order,
+See [PAYMENT_PERSISTENCE.md](docs/development/PAYMENT_PERSISTENCE.md) for migration, lock order,
 aggregate semantics, production boundaries and PostgreSQL tests.
 
 Sandbox Snap initiation (#39) now has a durable once-only provider flow and an
 explicit `npm run test:sandbox --workspace be` probe using private local credentials
 and a disposable test database. Token creation/replay was verified against the
 real sandbox; payment/settlement is not implemented here. Public checkout remains
-gated. See [MIDTRANS_SNAP.md](docs/MIDTRANS_SNAP.md) for setup and recovery limits.
+gated. See [MIDTRANS_SNAP.md](docs/development/MIDTRANS_SNAP.md) for setup and recovery limits.
 
 Verified sandbox notifications (#40) now authenticate signatures and fetch current
 provider status before atomic receipt/hold confirmation or review. See
-[MIDTRANS_NOTIFICATIONS.md](docs/MIDTRANS_NOTIFICATIONS.md) for endpoint setup,
+[MIDTRANS_NOTIFICATIONS.md](docs/development/MIDTRANS_NOTIFICATIONS.md) for endpoint setup,
 retry behavior, test evidence and remaining reconciliation/delivery boundaries.
 
 Pending-payment reconciliation (#41) now runs a lease-coordinated backend worker
@@ -242,7 +247,7 @@ Local backend startup without auth migrations/config fails safely. The admin she
 
 ### Frontend commands
 
-Shared accessible controls/dialogs/status presentation are documented in [UI_PRIMITIVES.md](docs/UI_PRIMITIVES.md), including proposed tokens, contrast and system-font hosting/rights. The user-access and sign-in screens consume them.
+Shared accessible controls/dialogs/status presentation are documented in [UI_PRIMITIVES.md](docs/development/UI_PRIMITIVES.md), including proposed tokens, contrast and system-font hosting/rights. The user-access and sign-in screens consume them.
 
 Frontend smoke now includes real browser interaction checks. After `npm ci`, install the matching test browser once:
 
@@ -264,7 +269,7 @@ Linux CI uses `playwright install --with-deps chromium`. Alternatively, Windows 
 
 Pass `-- --port 3002` to frontend dev/start to change the port. Both bind to loopback by default; a deployment may explicitly override `--hostname`. Next 16 does not run ESLint as part of `next build`, so run `npm run check` separately. Next/React and matching ESLint/types are pinned; no remote fonts or product images are required for the foundation build.
 
-Public `/` is still a non-indexed content placeholder. `/admin` now supplies an authenticated presentation shell with responsive navigation and sign-in; business sections remain explicit unavailable states. Session behavior, privacy boundaries and local setup are recorded in [ADMIN_SESSION.md](docs/ADMIN_SESSION.md).
+Public `/` is still a non-indexed content placeholder. `/admin` now supplies an authenticated presentation shell with responsive navigation and sign-in; business sections remain explicit unavailable states. Session behavior, privacy boundaries and local setup are recorded in [ADMIN_SESSION.md](docs/development/ADMIN_SESSION.md).
 
 `fe/src/lib/api/client.ts` remains the public same-origin GET boundary. Admin workflows share `lib/api/admin.ts` for typed login/logout/me, bounded no-store requests, safe errors, CSRF and session invalidation; private values stay in memory. No Next business handlers/Server Actions are added. Enable the optional development proxy by placing `LUMORA_DEV_API_ORIGIN=http://127.0.0.1:3001` in `fe/.env.development.local`, with backend `PUBLIC_ORIGIN=http://127.0.0.1:3000`, then start both apps and open `http://127.0.0.1:3000/admin/login`. Only explicit HTTP loopback origins are accepted. Production ignores this setting and uses the deployment same-origin reverse proxy (#67). Without the dev setting or an external proxy, separate dev servers alone do not forward `/api`.
 
@@ -319,9 +324,9 @@ npm run test:contention --workspace be
 npm run smoke --workspace be
 ```
 
-Missing test admin configuration fails explicitly, without silently skipping. Tests use independent PostgreSQL connections and cover migration idempotency/replay, atomic failure recovery, precision round trips, transaction rollback, real DB outage/readiness and pool cleanup. Development tests launch the actual npm/watch workflow in isolated source copies, including config/SQL/DB/lock failure and restart behavior. Backend smoke builds and tests a separately copied release artifact, performs an offline production-only install from npm's cache (populated by the initial `npm ci`), proves tsx/TypeScript are absent, and tests release migration plus production startup with read-only connections. Both commands run in the CI database job. Issue #37 adds six independent-process checkout/Admin races with observed PostgreSQL lock waits; the focused `test:contention` command runs those cases alone. The full eligibility/rollback and synthetic-policy evidence is mapped in [INVENTORY_CONTENTION.md](docs/INVENTORY_CONTENTION.md).
+Missing test admin configuration fails explicitly, without silently skipping. Tests use independent PostgreSQL connections and cover migration idempotency/replay, atomic failure recovery, precision round trips, transaction rollback, real DB outage/readiness and pool cleanup. Development tests launch the actual npm/watch workflow in isolated source copies, including config/SQL/DB/lock failure and restart behavior. Backend smoke builds and tests a separately copied release artifact, performs an offline production-only install from npm's cache (populated by the initial `npm ci`), proves tsx/TypeScript are absent, and tests release migration plus production startup with read-only connections. Both commands run in the CI database job. Issue #37 adds six independent-process checkout/Admin races with observed PostgreSQL lock waits; the focused `test:contention` command runs those cases alone. The full eligibility/rollback and synthetic-policy evidence is mapped in [INVENTORY_CONTENTION.md](docs/development/INVENTORY_CONTENTION.md).
 
-- #23 seeds **one unpublished product** and **two inactive, unassessed units** (`ROTARY-001`, `ROTARY-002`). Owner content APIs use immutable revisions/explicit approval; public GET returns 404 until published and always remains unbookable until the owning pricing/booking integrations. Activation/condition commands remain #31; Owner editing is implemented in #26; customer landing/product/legal UI is implemented in #27; availability/booking remain dependent issues. #25 adds Owner-approved versioned commercial configuration and exact server quotes; no prices are seeded and checkout stays disabled pending booking/payment/operational gates. See [BUSINESS_CONFIG.md](docs/BUSINESS_CONFIG.md). #24 adds private image evidence and separately Owner-approved catalog previews; see [MEDIA.md](docs/MEDIA.md) for binary upload/access, 5 MiB limits, retained originals, approval/soft archive and deployment requirements. See API §4 and DATABASE §9.
+- #23 seeds **one unpublished product** and **two inactive, unassessed units** (`ROTARY-001`, `ROTARY-002`). Owner content APIs use immutable revisions/explicit approval; public GET returns 404 until published and always remains unbookable until the owning pricing/booking integrations. Activation/condition commands remain #31; Owner editing is implemented in #26; customer landing/product/legal UI is implemented in #27; availability/booking remain dependent issues. #25 adds Owner-approved versioned commercial configuration and exact server quotes; no prices are seeded and checkout stays disabled pending booking/payment/operational gates. See [BUSINESS_CONFIG.md](docs/development/BUSINESS_CONFIG.md). #24 adds private image evidence and separately Owner-approved catalog previews; see [MEDIA.md](docs/development/MEDIA.md) for binary upload/access, 5 MiB limits, retained originals, approval/soft archive and deployment requirements. See API §4 and DATABASE §9.
 - Do **not** treat PRD example prices (`Rp850.000`, `Rp200.000` deposit, etc.) as approved commercial values.
 - Do **not** publish fabricated physical dimensions/photos or accept live payments before business values/policies are approved.
 
@@ -394,7 +399,7 @@ No live payment acceptance or unqualified public product assertions until these 
 
 ## External documentation
 
-Frontend styling uses Tailwind CSS 4 via PostCSS. See [STYLING.md](docs/STYLING.md)
+Frontend styling uses Tailwind CSS 4 via PostCSS. See [STYLING.md](docs/development/STYLING.md)
 for setup, tokens, utility conventions, the deliberate omission of Preflight and
 verification commands. Install development dependencies before frontend builds.
 

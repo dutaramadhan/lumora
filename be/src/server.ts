@@ -31,6 +31,8 @@ import { createFinalService } from './modules/payments/final.service.js';
 import { createFinalRouter } from './modules/payments/final.controller.js';
 import { createManualFinanceService } from './modules/payments/manual.service.js';
 import { createManualFinanceRouter } from './modules/payments/manual.controller.js';
+import { createReviewService } from './modules/payments/review.service.js';
+import { createReviewRouter } from './modules/payments/review.controller.js';
 import {
   createAdminMediaRouter,
   createPublicMediaRouter,
@@ -85,6 +87,15 @@ try {
     midtrans,
   );
   admin.use(createManualFinanceRouter(manualFinance));
+  admin.use(
+    createReviewRouter(
+      await createReviewService(
+        database.pool,
+        midtransConfig ?? undefined,
+        midtrans,
+      ),
+    ),
+  );
   admin.use('/products', createAdminCatalogRouter(catalog));
   admin.use('/media', createAdminMediaRouter(media));
   admin.use('/settings', createBusinessConfigRouter(businessConfig));

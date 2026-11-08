@@ -347,6 +347,14 @@ policy and production-provider access remain gated.
 
 ## 7. Selected Admin endpoint groups
 
+**Payment review (#44):** [PAYMENT_REVIEW.md](development/PAYMENT_REVIEW.md) defines
+Owner-only `GET /api/admin/payment-review-cases[/:reservationId]` and explicit
+`POST /api/admin/payment-review-cases/:reservationId/resolve`. Commands require
+latest state token, CSRF, UUID idempotency, approval, reason and policy/evidence
+reference. Complete verified refunds or fresh provider proof plus safe shared
+allocation authorize closure. New evidence reopens cases; production scheduling
+gates remain. There is no automatic refund or force release.
+
 **Implemented manual finance (#43):** [MANUAL_FINANCE.md](development/MANUAL_FINANCE.md)
 defines Admin/Owner actual receipt records and Owner-only refund request/verify/
 manual-pending-cancel commands. Refunds reserve budget while PENDING and reduce

@@ -136,6 +136,10 @@ Owner-authorized refund request/verification with exact budgets and immutable
 proof. See [MANUAL_FINANCE.md](docs/development/MANUAL_FINANCE.md); no automatic
 provider disbursement or booking-cancellation refund is enabled.
 
+Payment review (#44) adds Owner-only case APIs and explicit refund/rebooking
+outcomes. See [payment review](docs/development/PAYMENT_REVIEW.md). The Admin
+workspace remains separate; rebooking retains production scheduling gates.
+
 ### Prerequisites
 
 - **Node.js 22.23.1** (pinned in `.nvmrc`, `.node-version` and `package.json`).

@@ -30,7 +30,7 @@ WAITING retries use 30, 60, 120, 240, 480, 960, then at most 1800 seconds. The e
 attempt ends in REVIEW if still unresolved; a crashed eighth lease also becomes
 audited REVIEW without a ninth request. Review retains stock and never fabricates
 a timeout permission to release. This is a technical retry budget, not an approved
-outage/grace policy. Owner decisions remain #12; review resolution remains #44.
+outage/grace policy. Owner decisions remain #12; explicit financial review resolution is documented in [PAYMENT_REVIEW.md](PAYMENT_REVIEW.md).
 
 Task states WAITING/RUNNING/DONE/REVIEW, attempts, next deadline, last normalized
 reason and timestamps are queryable in `lumora.payment_reconciliation_tasks`.

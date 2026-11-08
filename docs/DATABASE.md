@@ -4,6 +4,15 @@
 
 ## 1. Storage conventions
 
+**Review outcomes (#44):** [PAYMENT_REVIEW.md](development/PAYMENT_REVIEW.md)
+documents additive `202611080006_payment_review.sql`: immutable per-reservation
+outcomes with actor/media/booking FKs, command/request/state digests and private
+before/after unit/payment/refund context. No second money ledger is created.
+Shared Product transactions atomically persist safe reallocation, explicit review
+credit classification, normalized event and audit. Full-refund closure preserves
+original receipt state and allocation. New evidence reopens the financial case;
+stored outcomes block destructive rollback.
+
 **Notification writer (#40):** [MIDTRANS_NOTIFICATIONS.md](development/MIDTRANS_NOTIFICATIONS.md)
 uses existing payments/events/audit tables with Product-first serialization and
 same-transaction normalized dedup, receipt and allocator confirmation. Existing

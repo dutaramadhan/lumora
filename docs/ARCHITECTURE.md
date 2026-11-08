@@ -145,6 +145,15 @@ Backend derives `subtotal + delivery + approved adjustments = rental_total`. Def
 
 ## 7. Payment integration and reconciliation
 
+**Review resolution (#44):** [PAYMENT_REVIEW.md](development/PAYMENT_REVIEW.md)
+adds Owner-only case queries and audited full-refund/same-agreement rebooking
+outcomes. Service/repository reuse existing exact financial aggregates, bounded
+provider GET outside locks, complete-history optimistic tokens and Product-first
+shared allocation. Append-only outcomes retain original receipt/refund and unit
+evidence, with reopening on later changes. Rebooking preserves original agreement
+and scheduling gates; refund closure neither releases stock nor sends money. UI
+remains #46.
+
 **Manual finance (#43):** [MANUAL_FINANCE.md](development/MANUAL_FINANCE.md) reuses
 Product-first allocation and receipt/refund ledgers for authenticated staff commands.
 Manual confirmation never bypasses unit safety. Owner refund approval reserves

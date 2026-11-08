@@ -64,6 +64,8 @@ These guidelines apply to all coding agents working in this repository.
 
 ## Documentation discipline
 
+- Keep the original PRD, DESIGN, ARCHITECTURE, DATABASE, API and source PDF at `docs/`. Put guides created during development in `docs/development/`, with decision records and proposal assets in its `decisions/` and `proposals/` subdirectories. Update the development index and relative links; moving a document does not change its approval status or business authority.
+
 - Update `docs/ARCHITECTURE.md` for architectural decisions, `docs/DATABASE.md` for schema/invariants and `docs/API.md` for contracts.
 - Never overwrite product policy with a technical assumption. Track unresolved decisions in an issue and mark TODO/OPEN DECISION.
 - Keep `/README.md` commands accurate with real package scripts; never promise run/test commands that do not yet exist.

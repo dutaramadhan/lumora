@@ -82,17 +82,17 @@ Folders are **targets**, not evidence that application code already exists. `be/
 
 ## 4. Responsibility boundaries
 
-**Customer catalog (#27):** Static page metadata plus client presentation at home/product/legal routes consume only the same-origin public Express product read, with omitted credentials, no-store/abort/deadline and explicit DTO/media/version projection. Public photos use unoptimized same-origin previews; browser formatting preserves integer money and never computes authoritative quotes. Accessible mobile navigation/gallery and recoverable unknown/error states are presentation only. Official contact and unapproved legal/commercial values remain unavailable; root noindex and disabled booking stay in place until owner/launch and dependent booking work. [PUBLIC_CATALOG.md](PUBLIC_CATALOG.md) defines source/test boundaries; no Next business handler, backend schema or fabricated commercial data is introduced.
+**Customer catalog (#27):** Static page metadata plus client presentation at home/product/legal routes consume only the same-origin public Express product read, with omitted credentials, no-store/abort/deadline and explicit DTO/media/version projection. Public photos use unoptimized same-origin previews; browser formatting preserves integer money and never computes authoritative quotes. Accessible mobile navigation/gallery and recoverable unknown/error states are presentation only. Official contact and unapproved legal/commercial values remain unavailable; root noindex and disabled booking stay in place until owner/launch and dependent booking work. [PUBLIC_CATALOG.md](development/PUBLIC_CATALOG.md) defines source/test boundaries; no Next business handler, backend schema or fabricated commercial data is introduced.
 
-**Owner editor (#26):** Client screens at `/admin/products` and `/admin/settings` consume the existing Express catalog/media/configuration APIs inside the verified admin shell. Typed DTO projection keeps money as strings and media scoped to PRODUCT; binary uploads reuse same-origin/CSRF transport. Private images use abortable Blob fetches and unoptimized local previews with URL cleanup. Draft save and explicit approval are separate, with dirty/version/conflict/recovery states and no automatic command replay. Express preserves all snapshot, inventory, payment and permission authority. [OWNER_EDITOR.md](OWNER_EDITOR.md) defines behavior, test boundaries and remaining DESIGN proposals; no BE schema or business rule is added.
+**Owner editor (#26):** Client screens at `/admin/products` and `/admin/settings` consume the existing Express catalog/media/configuration APIs inside the verified admin shell. Typed DTO projection keeps money as strings and media scoped to PRODUCT; binary uploads reuse same-origin/CSRF transport. Private images use abortable Blob fetches and unoptimized local previews with URL cleanup. Draft save and explicit approval are separate, with dirty/version/conflict/recovery states and no automatic command replay. Express preserves all snapshot, inventory, payment and permission authority. [OWNER_EDITOR.md](development/OWNER_EDITOR.md) defines behavior, test boundaries and remaining DESIGN proposals; no BE schema or business rule is added.
 
-**Business configuration/quote (#25):** Catalog's business-config controller/service/repository stores sealed configuration revisions, BIGINT duration rates/region fees/deposit, immutable approvals and private reasoned adjustment snapshots. Product-first transactions recheck current Owner/session/version and commit redacted audit atomically. Server-side BigInt quote calculation uses explicit exact-duration per-unit rates and per-order delivery, ceil percentage DP and separate expected deposit; public callers cannot set prices/adjustments. Synthetic or incomplete/unapproved versions cannot supply public commercial data. Catalog exposes approved PRODUCTION policy/terms versions and readiness; checkout remains false pending allocation/payment/operational gates. Future checkout must re-read policy under Product lock, validate terms and persist a recomputed immutable snapshot (#28/#32), never trust a client quote. [BUSINESS_CONFIG.md](BUSINESS_CONFIG.md) documents bounds, routes, tests and remaining owner gates; no actual booking/payment path or commercial seed is added.
+**Business configuration/quote (#25):** Catalog's business-config controller/service/repository stores sealed configuration revisions, BIGINT duration rates/region fees/deposit, immutable approvals and private reasoned adjustment snapshots. Product-first transactions recheck current Owner/session/version and commit redacted audit atomically. Server-side BigInt quote calculation uses explicit exact-duration per-unit rates and per-order delivery, ceil percentage DP and separate expected deposit; public callers cannot set prices/adjustments. Synthetic or incomplete/unapproved versions cannot supply public commercial data. Catalog exposes approved PRODUCTION policy/terms versions and readiness; checkout remains false pending allocation/payment/operational gates. Future checkout must re-read policy under Product lock, validate terms and persist a recomputed immutable snapshot (#28/#32), never trust a client quote. [BUSINESS_CONFIG.md](development/BUSINESS_CONFIG.md) documents bounds, routes, tests and remaining owner gates; no actual booking/payment path or commercial seed is added.
 
 **Catalog foundation (#23):** Express now wires `catalog` controller/service/repository boundaries for the one public published-product GET and Owner-only editor/read/draft/publish/withdraw commands. Startup checks catalog schema before listening. Service validation owns content/approval/version rules; PostgreSQL operations serialize on the existing product-first locking protocol, recheck actor/session and preserve append-only content/approval evidence with atomic audit. Physical units are stable inactive/unassessed seed identities, not proof of date availability or inspected readiness. Media is extended below by #24; pricing/config #25, inventory/allocation #29/#31 and UI #26/#27 remain their own slices; no provider call, allocation, payment or Next business authority is added. API §4/DATABASE §9 document exact boundaries.
 
-**Admin shell/session presentation (#21):** [ADMIN_SESSION.md](ADMIN_SESSION.md) records the protected client presentation boundary, typed auth/CSRF transport, role-scoped responsive navigation, lifecycle privacy shield, stale-response guard, logout recovery and token-free cross-tab invalidation. Server/RSC payloads contain no private records; authenticated clients fetch them after verification. The optional development rewrite accepts only an explicit loopback HTTP origin and is disabled in production. Real deployment routing remains #67; no Next business authority is introduced.
+**Admin shell/session presentation (#21):** [ADMIN_SESSION.md](development/ADMIN_SESSION.md) records the protected client presentation boundary, typed auth/CSRF transport, role-scoped responsive navigation, lifecycle privacy shield, stale-response guard, logout recovery and token-free cross-tab invalidation. Server/RSC payloads contain no private records; authenticated clients fetch them after verification. The optional development rewrite accepts only an explicit loopback HTTP origin and is disabled in production. Real deployment routing remains #67; no Next business authority is introduced.
 
-**Accessible frontend primitives (#22):** `fe/src/components/ui/` holds small native button/field/dialog/status components used by user access. Tokens implement DESIGN's proposal for review; fonts use browser/OS fallbacks. Confirmation, labels, field errors, keyboard focus and loading/empty/error presentation stay in the frontend; API clients and Express commands retain authority. `docs/UI_PRIMITIVES.md` records use and limitations. Frontend CI adds pinned Playwright/Chromium interaction checks against a production build with deterministic API responses, alongside HTTP smoke. These do not replace PostgreSQL tests or full release QA.
+**Accessible frontend primitives (#22):** `fe/src/components/ui/` holds small native button/field/dialog/status components used by user access. Tokens implement DESIGN's proposal for review; fonts use browser/OS fallbacks. Confirmation, labels, field errors, keyboard focus and loading/empty/error presentation stay in the frontend; API clients and Express commands retain authority. `docs/development/UI_PRIMITIVES.md` records use and limitations. Frontend CI adds pinned Playwright/Chromium interaction checks against a production build with deterministic API responses, alongside HTTP smoke. These do not replace PostgreSQL tests or full release QA.
 
 **Admin auth implementation (#19):** The backend now wires a controller/service/repository auth module for password login, me, logout and shared role/CSRF guards. Startup validates external origin/secret and auth schema presence; production requires an HTTPS public origin and Secure cookies. Argon2id hashing happens outside short DB transactions; session creation rechecks current user/password under a row lock. Opaque session IDs are hashed in PostgreSQL, expire after eight hours and reload live role/active state. Quotas are DB-backed HMAC-keyed counters, not an in-memory limiter. Existing auth audit changes are atomic with sessions/bootstrap. The backend trusts the direct socket source, never arbitrary forwarded IP/Host data; explicit proxy trust remains deployment work. README/API §12 document the CLI and implemented endpoints. No customer account, booking session, owner settings/user-management endpoint or login UI is introduced by this issue.
 
@@ -109,15 +109,15 @@ Next.js route handlers/Server Actions **must not duplicate** Express business ru
 
 ## 5. Booking allocation algorithm — critical
 
-**Guest checkout #32:** [CHECKOUT.md](CHECKOUT.md) adds the guest validation/hold engine on the shared allocator with locked current-policy quote, durable normalized request fingerprint, atomic snapshot/unit/audit persistence and immutable creation-receipt replay. It does not overwrite profiles or infer current booking/payment state from receipt replay. Bootstrap exposes a fail-closed route until provider/scheduling integration (#39/#12); no network call, fake Snap token or Next backend is introduced.
+**Guest checkout #32:** [CHECKOUT.md](development/CHECKOUT.md) adds the guest validation/hold engine on the shared allocator with locked current-policy quote, durable normalized request fingerprint, atomic snapshot/unit/audit persistence and immutable creation-receipt replay. It does not overwrite profiles or infer current booking/payment state from receipt replay. Bootstrap exposes a fail-closed route until provider/scheduling integration (#39/#12); no network call, fake Snap token or Next backend is introduced.
 
-**Inventory commands #31:** [INVENTORY.md](INVENTORY.md) implements private condition/active and maintenance commands/history using #29's Product boundary, fresh session/role/conflict checks and atomic reason/event/audit/idempotency result. These writers cannot invalidate live allocations, clear inspection or close repair. Maintenance creation remains gated by #12; the Admin workspace and repair lifecycle remain #51/#54.
+**Inventory commands #31:** [INVENTORY.md](development/INVENTORY.md) implements private condition/active and maintenance commands/history using #29's Product boundary, fresh session/role/conflict checks and atomic reason/event/audit/idempotency result. These writers cannot invalidate live allocations, clear inspection or close repair. Maintenance creation remains gated by #12; the Admin workspace and repair lifecycle remain #51/#54.
 
-**Customer form #34:** [CUSTOMER_AVAILABILITY.md](CUSTOMER_AVAILABILITY.md) adds a shared client component and typed same-origin transport for homepage/product advisory checks. The browser normalizes inclusive usage calendar inputs only; sequence/abort guards prevent stale results and no browser price, allocation or payment authority is introduced. Express #30/#29 remains authoritative and #12 still blocks unapproved operational scheduling. Checkout integration remains separate.
+**Customer form #34:** [CUSTOMER_AVAILABILITY.md](development/CUSTOMER_AVAILABILITY.md) adds a shared client component and typed same-origin transport for homepage/product advisory checks. The browser normalizes inclusive usage calendar inputs only; sequence/abort guards prevent stale results and no browser price, allocation or payment authority is introduced. Express #30/#29 remains authoritative and #12 still blocks unapproved operational scheduling. Checkout integration remains separate.
 
-**Provisional read #30:** Express's [availability module](AVAILABILITY.md) uses the same #29 Product transaction and eligibility query, validates approved duration under that lock and projects only advisory counts. It creates no hold or session. Bootstrap exposes the route but keeps unresolved #12 scheduling fail-closed; counts are exercised only by explicit isolated synthetic test wiring until reviewed approval integration exists. Checkout must still revalidate independently.
+**Provisional read #30:** Express's [availability module](development/AVAILABILITY.md) uses the same #29 Product transaction and eligibility query, validates approved duration under that lock and projects only advisory counts. It creates no hold or session. Bootstrap exposes the route but keeps unresolved #12 scheduling fail-closed; counts are exercised only by explicit isolated synthetic test wiring until reviewed approval integration exists. Checkout must still revalidate independently.
 
-**Implemented core #29:** [ALLOCATION.md](ALLOCATION.md) documents the internal inventory service/repository, Product-first transaction boundary, fresh eligibility and deterministic all-or-nothing assignments. Future public/Admin/maintenance/reschedule commands share it. No booking/availability endpoint is enabled by this change; operational approval #12 still gates production and only explicit synthetic fixtures exercise scheduling. The algorithm below remains the integration target for later command/payment issues.
+**Implemented core #29:** [ALLOCATION.md](development/ALLOCATION.md) documents the internal inventory service/repository, Product-first transaction boundary, fresh eligibility and deterministic all-or-nothing assignments. Future public/Admin/maintenance/reschedule commands share it. No booking/availability endpoint is enabled by this change; operational approval #12 still gates production and only explicit synthetic fixtures exercise scheduling. The algorithm below remains the integration target for later command/payment issues.
 
 Rental date intervals are `DATE` fields, interpreted in `Asia/Jakarta` as `[start,end)`. A conflict exists when `new_start < old_end AND new_end > old_start` for allocation states that still hold inventory.
 
@@ -145,7 +145,7 @@ Backend derives `subtotal + delivery + approved adjustments = rental_total`. Def
 
 ## 7. Payment integration and reconciliation
 
-**Verified notifications (#40):** [MIDTRANS_NOTIFICATIONS.md](MIDTRANS_NOTIFICATIONS.md)
+**Verified notifications (#40):** [MIDTRANS_NOTIFICATIONS.md](development/MIDTRANS_NOTIFICATIONS.md)
 implements signature plus authoritative sandbox status retrieval outside locks,
 then event dedup, exact receipts and atomic same-unit confirmation through the
 shared allocator. Unsafe/late funds and reversal/refund signals enter review
@@ -164,7 +164,7 @@ Do **not** keep a database lock open across Midtrans network calls. Align Snap e
 
 ## 8. Identity, permissions and privacy
 
-**Media implementation (#24):** `media` controllers/services/repository store bounded immutable originals and derived WebP previews in PostgreSQL `bytea`, keeping binary data/approval/audit atomic within one backup workflow. Sharp validates/decode-limits raster input and strips preview metadata outside DB locks. PRODUCT/EVIDENCE scope is immutable; authenticated roles retrieve originals, while public reads require explicit Owner approval and a published product and return only derived previews. Product-first transactions recheck live authority/session/version before approval/replacement/soft archive. Evidence, approvals and references are retained; legal retention remains #12/#65, production capacity/backup/restore #67. [MEDIA.md](MEDIA.md) defines limits, routes and tests; domain attachment workflows remain with their owning issues.
+**Media implementation (#24):** `media` controllers/services/repository store bounded immutable originals and derived WebP previews in PostgreSQL `bytea`, keeping binary data/approval/audit atomic within one backup workflow. Sharp validates/decode-limits raster input and strips preview metadata outside DB locks. PRODUCT/EVIDENCE scope is immutable; authenticated roles retrieve originals, while public reads require explicit Owner approval and a published product and return only derived previews. Product-first transactions recheck live authority/session/version before approval/replacement/soft archive. Evidence, approvals and references are retained; legal retention remains #12/#65, production capacity/backup/restore #67. [MEDIA.md](development/MEDIA.md) defines limits, routes and tests; domain attachment workflows remain with their owning issues.
 
 - Customer: no account. Booking status via code and normalized WhatsApp, generic mismatch message, lookup attempt throttling. Consider scoped short-lived lookup authorization after successful verification (suggested).
 - Admin/Owner: account login and backend-owned secure session with `HttpOnly`, `Secure` in production and appropriately configured `SameSite`. Protect authenticated state-changing routes against CSRF.
@@ -192,11 +192,11 @@ Action dependencies are pinned by commit SHA, token permissions are contents-rea
 
 ## 11. Decisions / risks to resolve
 
-**Reservation persistence (#28):** PostgreSQL now stores bounded customers and booking agreements, same-product unit/maintenance links, independent physical phases and immutable idempotency references. Deferred per-reservation checks enforce unit cardinality and atomic terminal release; they do not replace the product-first transaction/overlap service in #29. #32/#33 still own command/replay and private lookup behavior. No reservation/payment API, generic CRUD, package inventory or new backend is introduced. [RESERVATION_PERSISTENCE.md](RESERVATION_PERSISTENCE.md) documents the writer/rollback contract and remaining boundaries.
+**Reservation persistence (#28):** PostgreSQL now stores bounded customers and booking agreements, same-product unit/maintenance links, independent physical phases and immutable idempotency references. Deferred per-reservation checks enforce unit cardinality and atomic terminal release; they do not replace the product-first transaction/overlap service in #29. #32/#33 still own command/replay and private lookup behavior. No reservation/payment API, generic CRUD, package inventory or new backend is introduced. [RESERVATION_PERSISTENCE.md](development/RESERVATION_PERSISTENCE.md) documents the writer/rollback contract and remaining boundaries.
 
 **Owner user access (#20):** Express auth now includes focused user controller/service/repository boundaries for listing, creating and editing ADMIN/OWNER access. The repository serializes access commands with the bootstrap lock, rechecks the acting Owner's live authorization, preserves a last active Owner and atomically writes versioned changes, session revocation and redacted audit. Argon2 hashing is outside locks. An explicitly confirmed, stdin-only operator CLI recovers existing Owners; there is no HTTP recovery endpoint. The Next `/admin/settings/users` screen consumes these APIs and uses an in-memory CSRF context, native responsive controls and role/error/loading states. Its static HTML contains no private records. Admin shell/sign-in (#21) and shared primitives (#22) now compose this screen; the screen introduces no Next business handlers.
 
-[Issue #18 technical baseline](decisions/0018-mvp-contracts.md) selects response/scalar/session/pagination/command, snapshot/refund and lock/reconciliation contracts without implementing domain features. It explicitly separates future-date allocation from physical handoff and lists blocked owner scheduling, expiry-outage and pickup-transition decisions. Notes are optional per the owner's 4 November 2026 clarification, synchronized in PRD FR-03. The remaining items below are not silently resolved by technical defaults.
+[Issue #18 technical baseline](development/decisions/0018-mvp-contracts.md) selects response/scalar/session/pagination/command, snapshot/refund and lock/reconciliation contracts without implementing domain features. It explicitly separates future-date allocation from physical handoff and lists blocked owner scheduling, expiry-outage and pickup-transition decisions. Notes are optional per the owner's 4 November 2026 clarification, synchronized in PRD FR-03. The remaining items below are not silently resolved by technical defaults.
 
 1. Exact rental duration, owner-approved pricing/deposit/delivery area and policy.
 2. End-date reuse versus prep/transport buffer and handoff windows.
@@ -207,7 +207,7 @@ Action dependencies are pinned by commit SHA, token permissions are contents-rea
 
 ### Frontend presentation tooling (#87, preparatory slice)
 
-At the Owner's request, frontend styling uses Tailwind CSS 4 through Next.js's PostCSS pipeline. Utilities live directly in JSX, with small local maps for component variants and a shared input/select treatment. Companion `styles.ts` maps from the first migration are removed; repeated customer CTA/section treatments use focused components. `globals.css` owns shared theme tokens and base defaults. Preflight is omitted to preserve native defaults. No business logic moves into Next.js and no API/schema contracts change. The broader visual redesign and Owner review in #87 remain pending. Configuration and conventions: [STYLING.md](STYLING.md).
+At the Owner's request, frontend styling uses Tailwind CSS 4 through Next.js's PostCSS pipeline. Utilities live directly in JSX, with small local maps for component variants and a shared input/select treatment. Companion `styles.ts` maps from the first migration are removed; repeated customer CTA/section treatments use focused components. `globals.css` owns shared theme tokens and base defaults. Preflight is omitted to preserve native defaults. No business logic moves into Next.js and no API/schema contracts change. The broader visual redesign and Owner review in #87 remain pending. Configuration and conventions: [STYLING.md](development/STYLING.md).
 
 ## 12. Related docs
 
@@ -217,7 +217,7 @@ and call the fixed sandbox provider after commit. Finalization rechecks the
 reservation and persists a private cached session/audit, or tracks uncertainty
 for #40/#41. Provider I/O never holds inventory/money locks. Bootstrap may load
 sandbox credentials but has no synthetic scheduling path; no payment/stock truth
-comes from the browser. [MIDTRANS_SNAP.md](MIDTRANS_SNAP.md) defines contracts,
+comes from the browser. [MIDTRANS_SNAP.md](development/MIDTRANS_SNAP.md) defines contracts,
 recovery/activation boundaries and the explicit real-sandbox smoke command.
 
 **Payment persistence (#38):** The payments data boundary adds durable attempts,
@@ -227,14 +227,14 @@ regression and serialize refund caps. Future command services must provide
 authorization, authoritative verification and atomic audit in the documented
 Reservation→Payment order, entering Product first if inventory is involved.
 No provider call, route, public balance or stock transition is introduced.
-See [PAYMENT_PERSISTENCE.md](PAYMENT_PERSISTENCE.md).
+See [PAYMENT_PERSISTENCE.md](development/PAYMENT_PERSISTENCE.md).
 
 **Contention proof (#37):** Separate Node workers mount real checkout/Admin
 inventory routers with independent pools in a disposable database. A held
 Product gate and observed PostgreSQL wait graph prove actual overlapping lock
 waits before release; committed-state assertions prove one winner, atomic
 quantity two and same-key replay. No runtime/schema/production gate changes.
-See [INVENTORY_CONTENTION.md](INVENTORY_CONTENTION.md) for the eligibility matrix
+See [INVENTORY_CONTENTION.md](development/INVENTORY_CONTENTION.md) for the eligibility matrix
 and explicit synthetic scheduling/manual-endpoint boundaries.
 
 **Customer booking status (#36):** Next booking pages consume Express lookup/read/
@@ -243,7 +243,7 @@ independent CSS privacy shield, stale-response cancellation, expiry and cross-ta
 invalidation prevent unverified restoration. Dynamic no-store/noindex pages add
 no business handlers. Stage guidance is not an event ledger; financial/review
 state remains unavailable under the current #33 contract. See
-[CUSTOMER_BOOKING.md](CUSTOMER_BOOKING.md) for lifecycle and verification.
+[CUSTOMER_BOOKING.md](development/CUSTOMER_BOOKING.md) for lifecycle and verification.
 
 **Guest checkout UI (#35):** Next `/checkout` consumes published catalog terms,
 Express quote and creation-only checkout contracts. The browser owns form state,
@@ -251,7 +251,7 @@ stale-response prevention and explicit same-key retry UX; Express still owns
 prices, allocations, consent validation and payment truth. Payload/key remain in
 memory and uncertain outcomes lock edits until explicit retry resolves them.
 No business endpoint, persistence schema or production-gate change is introduced.
-See [CUSTOMER_CHECKOUT.md](CUSTOMER_CHECKOUT.md).
+See [CUSTOMER_CHECKOUT.md](development/CUSTOMER_CHECKOUT.md).
 
 **Private booking access (#33):** Express reservations now owns paired lookup,
 booking-scoped authentication, status refresh and logout. Shared checkout phone
@@ -262,7 +262,7 @@ future mutations must call the repository authorizer in their own ordered
 transaction after domain locks. Safe projections expose original agreement
 amounts and explicitly unavailable financial balances, without PII/internal
 events. No inventory/payment mutation or Next business endpoint is added.
-See [BOOKING_ACCESS.md](BOOKING_ACCESS.md); customer UI and payment commands
+See [BOOKING_ACCESS.md](development/BOOKING_ACCESS.md); customer UI and payment commands
 remain #36/#42, and deployment proxy/retention decisions remain open.
 
 [PRD](PRD.md) · [Design](DESIGN.md) · [Database](DATABASE.md) · [API](API.md) · [Agent rules](../AGENTS.md)

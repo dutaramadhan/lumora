@@ -8,7 +8,7 @@ the business response contract.
 
 ## 1. Scope and decision ownership
 
-- Preserve the non-versioned `/api/*` minimum routes in [API §2](../API.md#2-prd-mandated-minimum-endpoints).
+- Preserve the non-versioned `/api/*` minimum routes in [API §2](../../API.md#2-prd-mandated-minimum-endpoints).
   Express is authoritative; Next.js renders and consumes APIs only.
 - Owner clarification in the development chat on 4 November 2026: **event notes are optional**.
   PRD FR-03 and DESIGN §4.6 are synchronized. This approval does not resolve any

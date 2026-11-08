@@ -17,13 +17,13 @@ backend in `be/`. Do not add a second business API through Route Handlers or
 Server Actions. Public pages consume only backend-published content. Admin presentation
 uses the backend-verified session provider; Express remains the authority. Keep
 private records out of admin Server Component/HTML payloads; fetch them through
-the authenticated client after verification. See `docs/ADMIN_SESSION.md`.
+the authenticated client after verification. See `docs/development/ADMIN_SESSION.md`.
 
 Use Tailwind utility classes directly in JSX/TSX as the primary styling approach.
 Keep simple variants near their component. Use `styles.ts` only when variants or
 complex styling gain a concrete readability/reuse/maintenance benefit; neither
 one styling file per component nor eliminating all such files is a goal.
 Prioritize simplicity, readability, consistency and maintainability; avoid
-unnecessary abstraction and over-engineering. Follow `docs/STYLING.md` for theme,
+unnecessary abstraction and over-engineering. Follow `docs/development/STYLING.md` for theme,
 literal class variants, base styles and visual verification. Reuse shared UI
 controls. Preserve the global admin privacy shield and native accessibility.

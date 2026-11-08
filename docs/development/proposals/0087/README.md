@@ -138,7 +138,7 @@ produksi. Mockup legal merangkum treatment terms/privacy, bukan route baru.
 Untuk membangun ulang CSS preview dengan dependency workspace terpasang:
 
 ```sh
-node docs/proposals/0087/build-preview.mjs
+node docs/development/proposals/0087/build-preview.mjs
 ```
 
 `preview.html` memakai utility langsung di markup. Builder hanya mengambil theme

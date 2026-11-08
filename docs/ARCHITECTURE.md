@@ -145,6 +145,13 @@ Backend derives `subtotal + delivery + approved adjustments = rental_total`. Def
 
 ## 7. Payment integration and reconciliation
 
+**Manual finance (#43):** [MANUAL_FINANCE.md](development/MANUAL_FINANCE.md) reuses
+Product-first allocation and receipt/refund ledgers for authenticated staff commands.
+Manual confirmation never bypasses unit safety. Owner refund approval reserves
+budget, then explicit verification changes balances; provider Status I/O runs
+outside locks and is followed by fresh authorization. No automatic disbursement,
+cancellation-driven refund or inventory mutation is introduced by refund commands.
+
 **Final balance (#42):** [FINAL_PAYMENTS.md](development/FINAL_PAYMENTS.md) adds a
 session/CSRF-scoped command, exact current-ledger amount and immutable financial
 basis before unlocked once-only Snap dispatch. Verified final receipts affect only

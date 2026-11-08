@@ -29,6 +29,8 @@ import { createReconciliationService } from './modules/payments/reconciliation.s
 import { startReconciliationWorker } from './modules/payments/reconciliation.worker.js';
 import { createFinalService } from './modules/payments/final.service.js';
 import { createFinalRouter } from './modules/payments/final.controller.js';
+import { createManualFinanceService } from './modules/payments/manual.service.js';
+import { createManualFinanceRouter } from './modules/payments/manual.controller.js';
 import {
   createAdminMediaRouter,
   createPublicMediaRouter,
@@ -77,6 +79,12 @@ try {
       ? await createFinalService(database.pool, midtransConfig, midtrans)
       : undefined;
   const admin = createAdminRouter(auth, authConfig);
+  const manualFinance = await createManualFinanceService(
+    database.pool,
+    midtransConfig ?? undefined,
+    midtrans,
+  );
+  admin.use(createManualFinanceRouter(manualFinance));
   admin.use('/products', createAdminCatalogRouter(catalog));
   admin.use('/media', createAdminMediaRouter(media));
   admin.use('/settings', createBusinessConfigRouter(businessConfig));

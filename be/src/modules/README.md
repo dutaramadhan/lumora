@@ -1,5 +1,10 @@
 # Backend module boundaries
 
+#41 adds durable reconciliation tasks, a sequential lifecycle-managed worker and
+shared verified hold release. Network calls stay outside Product transactions;
+leases fence stale completion and bounded failures enter audited review. See
+`docs/development/PAYMENT_RECONCILIATION.md`; no public force-release route exists.
+
 #40 adds the sandbox notification controller/service/repository in `payments`.
 Signature plus authoritative Status API checks precede Product locking; receipts,
 normalized dedup/events/audit and same-unit allocator confirmation commit together.

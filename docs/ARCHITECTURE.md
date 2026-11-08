@@ -162,6 +162,13 @@ without reassignment, refund or release. Missing scheduling prevents confirmatio
 
 Do **not** keep a database lock open across Midtrans network calls. Align Snap expiry and hold window; provider methods not supporting the agreed window must not be enabled pending policy.
 
+**Worker (#41):** [PAYMENT_RECONCILIATION.md](development/PAYMENT_RECONCILIATION.md)
+adds a sequential bootstrap loop coordinated across instances by durable leases.
+It shares #40 verification and allocator release, performs all network I/O outside
+locks and fences stale completion. Bounded failures enter visible review; no
+provider outage/404 alone releases stock. Shutdown aborts worker requests before
+pool close; scheduling approval and production access remain separate.
+
 ## 8. Identity, permissions and privacy
 
 **Media implementation (#24):** `media` controllers/services/repository store bounded immutable originals and derived WebP previews in PostgreSQL `bytea`, keeping binary data/approval/audit atomic within one backup workflow. Sharp validates/decode-limits raster input and strips preview metadata outside DB locks. PRODUCT/EVIDENCE scope is immutable; authenticated roles retrieve originals, while public reads require explicit Owner approval and a published product and return only derived previews. Product-first transactions recheck live authority/session/version before approval/replacement/soft archive. Evidence, approvals and references are retained; legal retention remains #12/#65, production capacity/backup/restore #67. [MEDIA.md](MEDIA.md) defines limits, routes and tests; domain attachment workflows remain with their owning issues.

@@ -11,6 +11,7 @@ import { createDatabase } from '../src/database/pool.js';
 import { migrate, migrationsDirectory } from '../scripts/migration-runner.js';
 import { quote } from '../src/modules/catalog/business-quote.js';
 import { readPaymentSummary } from '../src/modules/payments/payment.repository.js';
+import { createAllocationService } from '../src/modules/inventory/allocation.service.js';
 
 const migration = '202611080001_payment_persistence.sql';
 const product = '23000000-0000-4000-8000-000000000001',
@@ -215,6 +216,27 @@ async function fixture(total = '1001') {
       refund,
       transaction,
       verifyRefund,
+      async terminalFixture(status: 'CANCELLED' | 'EXPIRED') {
+        // Privileged fixture simulates an authoritative release, not a payment
+        // verifier. Even setup uses Product -> Reservation -> allocation order.
+        await createAllocationService(db.pool).withProduct(
+          product,
+          async (tx) => {
+            await tx.client.query(
+              'SELECT id FROM lumora.reservations WHERE id=$1 FOR UPDATE',
+              [booking],
+            );
+            await tx.client.query(
+              'UPDATE lumora.reservations SET status=$2 WHERE id=$1',
+              [booking, status],
+            );
+            await tx.client.query(
+              "UPDATE lumora.reservation_units SET allocation_state='RELEASED' WHERE reservation_id=$1",
+              [booking],
+            );
+          },
+        );
+      },
       summary: () => readPaymentSummary(db.pool, booking),
       async close() {
         await db.close();
@@ -402,16 +424,7 @@ test('net rental state derives from verified receipts and refunds independently 
     await f.paid(extra);
     assert.equal((await f.summary()).aggregate_payment_state, 'OVERPAID');
     assert.equal((await f.summary()).overpaid, '300');
-    await f.transaction(async (client) => {
-      await client.query(
-        "UPDATE lumora.reservations SET status='CANCELLED' WHERE id=$1",
-        [f.booking],
-      );
-      await client.query(
-        "UPDATE lumora.reservation_units SET allocation_state='RELEASED' WHERE reservation_id=$1",
-        [f.booking],
-      );
-    });
+    await f.terminalFixture('CANCELLED');
     assert.equal((await f.summary()).net_paid, '1301');
     assert.equal(
       (await f.db.pool.query('SELECT count(*) FROM lumora.payment_refunds'))
@@ -500,16 +513,7 @@ test('late verified review funds stay visible separately, can be refunded, and n
       "UPDATE lumora.payments SET status='EXPIRED' WHERE id=$1",
       [payment],
     );
-    await f.transaction(async (client) => {
-      await client.query(
-        "UPDATE lumora.reservations SET status='EXPIRED' WHERE id=$1",
-        [f.booking],
-      );
-      await client.query(
-        "UPDATE lumora.reservation_units SET allocation_state='RELEASED' WHERE reservation_id=$1",
-        [f.booking],
-      );
-    });
+    await f.terminalFixture('EXPIRED');
     await assert.rejects(f.paid(payment), check('23514'));
     await f.paid(payment, 'PAID_NEEDS_REVIEW');
     let summary = await f.summary();

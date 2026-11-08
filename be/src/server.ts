@@ -25,6 +25,8 @@ import { createMidtransSandboxAdapter } from './modules/payments/midtrans.adapte
 import { createSnapService } from './modules/payments/snap.service.js';
 import { createNotificationService } from './modules/payments/notification.service.js';
 import { createMidtransNotificationRouter } from './modules/payments/notification.controller.js';
+import { createReconciliationService } from './modules/payments/reconciliation.service.js';
+import { startReconciliationWorker } from './modules/payments/reconciliation.worker.js';
 import {
   createAdminMediaRouter,
   createPublicMediaRouter,
@@ -35,6 +37,7 @@ import {
 } from './modules/catalog/catalog.controller.js';
 
 let database: ReturnType<typeof createDatabase> | undefined;
+let paymentWorker: ReturnType<typeof startReconciliationWorker> | undefined;
 
 try {
   const config = loadConfig(process.env);
@@ -51,11 +54,20 @@ try {
   const midtrans = midtransConfig
     ? createMidtransSandboxAdapter(midtransConfig)
     : undefined;
-  const snap = midtransConfig
-    ? await createSnapService(database.pool, midtransConfig, midtrans!)
-    : undefined;
+  const snap =
+    midtransConfig && midtrans
+      ? await createSnapService(database.pool, midtransConfig, midtrans)
+      : undefined;
+  const reconciliation =
+    midtransConfig && midtrans
+      ? await createReconciliationService(
+          database.pool,
+          midtransConfig,
+          midtrans,
+        )
+      : undefined;
   // Credentials alone never approve scheduling or expose an unverified payment
-  // workflow. #12/#41/#45 gates still apply; no test allocator in bootstrap.
+  // workflow. #12/#45 gates still apply; no test allocator in bootstrap.
   const checkout = await createCheckoutService(database.pool, undefined, snap);
   const booking = await createBookingService(database.pool, authConfig);
   const admin = createAdminRouter(auth, authConfig);
@@ -67,7 +79,10 @@ try {
   publicCatalog.use(createPublicQuoteRouter(businessConfig));
   const runtime = await startServer(
     config,
-    database.close,
+    async () => {
+      await paymentWorker?.stop();
+      await database!.close();
+    },
     database.checkReady,
     admin,
     publicCatalog,
@@ -81,6 +96,7 @@ try {
         )
       : undefined,
   );
+  if (reconciliation) paymentWorker = startReconciliationWorker(reconciliation);
   console.info(JSON.stringify({ event: 'server_listening' }));
 
   let stopping = false;
@@ -101,6 +117,7 @@ try {
   process.once('SIGINT', stop);
   process.once('SIGTERM', stop);
 } catch (error) {
+  await paymentWorker?.stop();
   await database?.close().catch(() => {});
   const message =
     error instanceof ConfigurationError

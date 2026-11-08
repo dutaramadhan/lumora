@@ -23,6 +23,7 @@ export interface AllocationTransaction {
   available: (requested: AllocationPeriod) => Promise<string[]>;
   allocate: (reservation: string) => Promise<string[]>;
   confirmHeld: (reservation: string) => Promise<boolean>;
+  releaseExpiredHold: (reservation: string) => Promise<boolean>;
   assertMaintenance: (
     units: string[],
     requested: AllocationPeriod,
@@ -160,6 +161,39 @@ export function createAllocationService(
               if (!confirmed.rowCount) return false;
               await client.query(
                 "UPDATE lumora.reservation_units SET allocation_state='RESERVED' WHERE reservation_id=$1",
+                [id],
+              );
+              return true;
+            },
+            async releaseExpiredHold(id) {
+              scope();
+              uuid(id);
+              const reservation = await queries.reservation(id);
+              if (
+                reservation.status !== 'AWAITING_PAYMENT' ||
+                reservation.hold_live
+              )
+                return false;
+              const held = await client.query(
+                'SELECT allocation_state,handed_over_at FROM lumora.reservation_units WHERE reservation_id=$1 ORDER BY unit_id,id FOR UPDATE',
+                [id],
+              );
+              if (
+                held.rows.length !== reservation.quantity ||
+                held.rows.some(
+                  (row) =>
+                    row.allocation_state !== 'HELD' ||
+                    row.handed_over_at !== null,
+                )
+              )
+                return false;
+              const changed = await client.query(
+                "UPDATE lumora.reservations SET status='EXPIRED',version=version+1,updated_at=clock_timestamp() WHERE id=$1 AND status='AWAITING_PAYMENT' AND hold_expires_at<=clock_timestamp() RETURNING id",
+                [id],
+              );
+              if (!changed.rowCount) return false;
+              await client.query(
+                "UPDATE lumora.reservation_units SET allocation_state='RELEASED' WHERE reservation_id=$1",
                 [id],
               );
               return true;

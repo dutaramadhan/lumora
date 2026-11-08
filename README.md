@@ -121,6 +121,11 @@ provider status before atomic receipt/hold confirmation or review. See
 [MIDTRANS_NOTIFICATIONS.md](docs/development/MIDTRANS_NOTIFICATIONS.md) for endpoint setup,
 retry behavior, test evidence and remaining reconciliation/delivery boundaries.
 
+Pending-payment reconciliation (#41) now runs a lease-coordinated backend worker
+with bounded retry/review and atomic verified hold release. See
+[PAYMENT_RECONCILIATION.md](docs/development/PAYMENT_RECONCILIATION.md), including
+the `payments:reconcile` operator command and sandbox cancellation access limits.
+
 ### Prerequisites
 
 - **Node.js 22.23.1** (pinned in `.nvmrc`, `.node-version` and `package.json`).

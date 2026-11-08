@@ -130,9 +130,94 @@ export function createMidtransSandboxAdapter(
     'Content-Type': 'application/json',
     Authorization: `Basic ${Buffer.from(config.serverKey + ':').toString('base64')}`,
   };
+  const signal = (shutdown?: AbortSignal) =>
+    shutdown
+      ? AbortSignal.any([shutdown, AbortSignal.timeout(timeoutMs)])
+      : AbortSignal.timeout(timeoutMs);
+  const lookup = async (
+    order: string,
+    shutdown?: AbortSignal,
+  ): Promise<{ kind: 'NOT_FOUND' } | { kind: 'FOUND'; value: unknown }> => {
+    if (!/^[A-Za-z0-9._~-]{1,50}$/.test(order))
+      throw new SnapFailure('NOT_SENT');
+    try {
+      const response = await fetcher(
+        `https://api.sandbox.midtrans.com/v2/${encodeURIComponent(order)}/status`,
+        { method: 'GET', headers, redirect: 'error', signal: signal(shutdown) },
+      );
+      const value = await boundedJson(response);
+      if (
+        [200, 404].includes(response.status) &&
+        value &&
+        typeof value === 'object' &&
+        'status_code' in value &&
+        value.status_code === '404'
+      )
+        return { kind: 'NOT_FOUND' };
+      if (response.status !== 200) throw new SnapFailure('UNKNOWN');
+      return { kind: 'FOUND', value };
+    } catch {
+      throw new SnapFailure('UNKNOWN');
+    }
+  };
   return {
     merchantId: config.merchantId,
     methods: [...config.methods],
+    lookup,
+    async cancelPending(order: string, shutdown?: AbortSignal) {
+      if (!/^[A-Za-z0-9._~-]{1,50}$/.test(order))
+        throw new SnapFailure('NOT_SENT');
+      const response = await fetcher(
+        `https://api.sandbox.midtrans.com/v2/${encodeURIComponent(order)}/cancel`,
+        {
+          method: 'POST',
+          headers,
+          redirect: 'error',
+          signal: signal(shutdown),
+        },
+      );
+      const value = await boundedJson(response);
+      if (
+        response.status !== 200 ||
+        !value ||
+        typeof value !== 'object' ||
+        !('status_code' in value) ||
+        value.status_code !== '200'
+      )
+        throw new SnapFailure('UNKNOWN');
+      // Caller must fetch and verify authoritative terminal status afterwards.
+    },
+    async cancelSnap(token: string, shutdown?: AbortSignal) {
+      if (!uuid.test(token)) throw new SnapFailure('NOT_SENT');
+      const response = await fetcher(
+        `https://app.sandbox.midtrans.com/snap/v1/transactions/${token}/cancel`,
+        {
+          method: 'POST',
+          headers,
+          redirect: 'error',
+          signal: signal(shutdown),
+        },
+      );
+      const value = await boundedJson(response);
+      if (!value || typeof value !== 'object') throw new SnapFailure('UNKNOWN');
+      if (
+        response.status === 200 &&
+        'canceled_at' in value &&
+        typeof value.canceled_at === 'string' &&
+        /^\d{4}-\d{2}-\d{2}T/.test(value.canceled_at) &&
+        Number.isFinite(Date.parse(value.canceled_at))
+      )
+        return;
+      if (
+        [200, 400, 409].includes(response.status) &&
+        'error_messages' in value &&
+        Array.isArray(value.error_messages) &&
+        value.error_messages.length === 1 &&
+        value.error_messages[0] === 'token already canceled'
+      )
+        return;
+      throw new SnapFailure('UNKNOWN');
+    },
     async status(order: string): Promise<unknown> {
       if (!/^[A-Za-z0-9._~-]{1,50}$/.test(order))
         throw new SnapFailure('NOT_SENT');

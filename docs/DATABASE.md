@@ -138,6 +138,12 @@ held_deposit_liability = collected - used - refunded
 
 Deposit movement invariants (within transaction): positive amounts; cannot refund/use more than current collected unallocated balance; `used+refunded <= collected`. Actual physical collection differs from the configured expected deposit. Damage above deposit creates a separately tracked receivable / manual settlement (specific implementation requires an issue).
 
+**Reconciliation #41:** [PAYMENT_RECONCILIATION.md](development/PAYMENT_RECONCILIATION.md)
+documents additive `payment_reconciliation_tasks`, per-reservation identity,
+finite lease/retry bounds and append-only activity history. Release rechecks all
+current attempts and physical history under Product-first locking. No raw provider
+payloads or credentials enter this table; down refuses populated/future history.
+
 ## 7. Migration and seed rules
 
 - All schema changes via versioned migrations committed with code and covered by integration tests.

@@ -9,6 +9,12 @@ administration is #31; checkout is #32; reschedule business commands are #48.
 
 ## Command integration
 
+#41 adds `releaseExpiredHold` within this same Product transaction. Trusted callers
+must already verify all payment/session release evidence. It only expires an
+elapsed AWAITING_PAYMENT hold with the complete original never-handed-over HELD
+set; it never releases confirmed/physical history or grants a refund. See
+[PAYMENT_RECONCILIATION.md](https://github.com/dutaramadhan/lumora/blob/main/docs/development/PAYMENT_RECONCILIATION.md).
+
 #40 adds `confirmHeld` inside this same transaction for verified payment commands.
 It rechecks existing eligibility, original live hold and the complete original
 HELD set, promotes those rows to RESERVED and the booking to CONFIRMED, and never

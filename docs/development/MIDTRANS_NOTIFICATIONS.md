@@ -1,5 +1,9 @@
 # Verified Midtrans notifications (#40)
 
+Follow-up #41 now adds the [durable worker](https://github.com/dutaramadhan/lumora/blob/main/docs/development/PAYMENT_RECONCILIATION.md).
+References below describe this original notification slice; review resolution,
+final-payment commands and production approvals remain separate.
+
 Express owns `POST /api/webhooks/midtrans`, mounted when backend sandbox
 credentials are configured. It uses the #38 ledger and #29 allocator; there is no
 new schema, Next.js payment backend, browser confirmation authority or production

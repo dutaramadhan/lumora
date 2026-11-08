@@ -325,6 +325,13 @@ Provider implementation must use current official references:
 
 ### Scheduled reconciliation (internal job; not necessarily a public endpoint)
 
+**Implemented sandbox worker (#41):** [PAYMENT_RECONCILIATION.md](development/PAYMENT_RECONCILIATION.md)
+defines durable per-reservation leases, bounded retries/review, shared verification,
+known Snap capability revocation, provider recheck and atomic hold release. There
+is no public scheduler endpoint or force-release command. Provider 404 or outage
+alone never authorizes release; task/audit state exposes unresolved cases. Owner
+policy and production-provider access remain gated.
+
 - Check unresolved/overdue `PENDING` provider payments via status API **before** hold release when required by PRD PAY-05.
 - Record mismatches and late paid funds for Admin review.
 - Make expiry/release idempotent; avoid assuming the browser or provider callback alone is final payment truth.

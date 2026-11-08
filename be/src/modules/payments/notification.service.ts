@@ -14,9 +14,30 @@ export function createNotificationService(
   config: MidtransSandboxConfig,
   adapter: Pick<MidtransSandboxAdapter, 'merchantId' | 'status'>,
   allocator?: ReturnType<typeof createAllocationService>,
+  source: 'WEBHOOK' | 'RECONCILIATION' = 'WEBHOOK',
 ) {
-  const repository = createNotificationRepository(pool, allocator);
+  const repository = createNotificationRepository(pool, allocator, source);
   return {
+    // Trusted internal caller supplies a just-fetched Status API response. There
+    // is no HTTP route accepting this method or unsigned client evidence.
+    async applyStatus(order: string, value: unknown) {
+      const status = decodeProviderStatus(value);
+      const payment = await repository.expected(order);
+      if (!payment) throw new AuthError(404, 'NOT_FOUND');
+      if (
+        status.order !== order ||
+        status.merchant !== config.merchantId ||
+        payment.merchant_id !== config.merchantId ||
+        adapter.merchantId !== config.merchantId ||
+        status.amount !== payment.amount
+      ) {
+        await repository.reject(payment, status);
+        throw new AuthError(422, 'PAYMENT_VERIFICATION_FAILED');
+      }
+      if (!(await repository.apply(payment, status)))
+        throw new AuthError(422, 'PAYMENT_VERIFICATION_FAILED');
+      return status;
+    },
     async handle(body: unknown) {
       const notification = verifyNotification(body, config.serverKey);
       const payment = await repository.expected(notification.order);

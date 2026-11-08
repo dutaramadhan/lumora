@@ -113,7 +113,7 @@ aggregate semantics, production boundaries and PostgreSQL tests.
 Sandbox Snap initiation (#39) now has a durable once-only provider flow and an
 explicit `npm run test:sandbox --workspace be` probe using private local credentials
 and a disposable test database. Token creation/replay was verified against the
-real sandbox; payment/settlement is not implemented here. Public checkout remains
+real sandbox; that initiation-only probe does not establish settlement. Public checkout remains
 gated. See [MIDTRANS_SNAP.md](docs/development/MIDTRANS_SNAP.md) for setup and recovery limits.
 
 Verified sandbox notifications (#40) now authenticate signatures and fetch current
@@ -155,6 +155,11 @@ For a runnable isolated UI trial, see [local Midtrans sandbox](docs/development/
 `npm run sandbox:setup`, then `npm run sandbox`; after the bank simulator, use
 `npm run sandbox:sync -- KODE_BOOKING`. It uses a separate marked database and
 clearly synthetic rates/scheduling, preserving ordinary local data and production gates.
+
+Payment acceptance (#47) adds `npm run test:sandbox:payment --workspace be`:
+real BCA sandbox simulation for DP, final and full payment with backend-verified
+confirmation, exact balances and duplicate observations in disposable test DBs.
+See [acceptance evidence and remaining provider limits](docs/development/PAYMENT_ACCEPTANCE.md).
 
 ### Prerequisites
 

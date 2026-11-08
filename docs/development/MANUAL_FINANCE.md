@@ -132,9 +132,10 @@ provider identity/amount/precision checks. Successful bank responses are fixture
 On 8 November 2026 the explicit probe performed a real sandbox Status GET for a
 synthetic original receipt/order in a disposable DB. Not-found evidence kept the
 refund PENDING with zero deduction. It sent no provider POST/refund/transfer and
-does not prove a live bank-confirmed refund or original settlement. Those complete
-sandbox/provider-access acceptance scenarios remain #47; no production-readiness
-claim or merchant-dashboard configuration change follows from this probe.
+does not prove a live bank-confirmed refund or original settlement. Subsequent
+[acceptance #47](PAYMENT_ACCEPTANCE.md) proves real BCA DP/final/full settlement;
+live bank-confirmed refund verification remains a provider/deployment check (#67).
+No production-readiness claim or merchant-dashboard configuration change follows.
 
 Official references: [specific refund/bank confirmation fields](https://docs.midtrans.com/reference/get-transaction-status),
 [request versus bank confirmation](https://docs.midtrans.com/reference/refund-transaction).

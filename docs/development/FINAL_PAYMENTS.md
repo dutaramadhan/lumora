@@ -118,7 +118,9 @@ receipt was a controlled synthetic fact in a unique disposable database. It did
 not select a bank, transfer funds or prove real DP/final settlement/public webhook
 delivery. The earlier sandbox cancellation HTTP 401 limitation remains documented
 in the reconciliation guide; no live cancellation or production-readiness claim
-is made. Full customer payment UI and acceptance remain #45/#47.
+is made. The subsequent [customer UI #45](CUSTOMER_PAYMENTS.md) and
+[acceptance #47](PAYMENT_ACCEPTANCE.md) cover the protected UI and real BCA
+DP/final settlement; public webhook delivery and live cancellation remain unproven.
 
 Provider references checked: [Snap request](https://docs.midtrans.com/reference/create-checkout-token-api),
 [absolute expiry and replay](https://docs.midtrans.com/docs/snap-advanced-feature).

@@ -110,8 +110,10 @@ endpoint returned HTTP 401 for both the cancellation-page header example and
 standard API Basic authentication. The implementation consistently uses standard
 Basic auth; it does not retry alternate credentials automatically or accept 401
 as proof. The explicit probe correctly fails at this boundary. Cancellation/retry
-success and settlement **have not been proven against the live sandbox** and
-require provider access clarification before launch (#47/#67). Worker tests prove
+success **has not been proven against the live sandbox** and
+requires provider access clarification before launch (#67). Subsequent
+[acceptance #47](PAYMENT_ACCEPTANCE.md) proved real BCA settlement/confirmation,
+but does not change this cancellation limitation. Worker tests prove
 that this denial retains the hold with bounded retry/review. No dashboard settings,
 tunnel or production provider access was changed.
 

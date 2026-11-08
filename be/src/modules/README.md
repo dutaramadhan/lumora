@@ -1,5 +1,10 @@
 # Backend module boundaries
 
+#43 adds staff receipt and Owner refund command controllers/services/repository.
+Shared Product serialization, exact budget checks, immutable proof/command keys,
+provider GET verification and atomic audit govern money. Refund commands never
+mutate stock or initiate transfers. See `docs/development/MANUAL_FINANCE.md`.
+
 #42 adds the scoped final-payment command/controller, fresh authority checks,
 immutable balance-basis/expiry metadata and shared FINAL receipt verification.
 It reuses Snap dispatch without initial-hold compensation or inventory mutation;

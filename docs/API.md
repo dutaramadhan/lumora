@@ -347,6 +347,14 @@ policy and production-provider access remain gated.
 
 ## 7. Selected Admin endpoint groups
 
+**Implemented manual finance (#43):** [MANUAL_FINANCE.md](development/MANUAL_FINANCE.md)
+defines Admin/Owner actual receipt records and Owner-only refund request/verify/
+manual-pending-cancel commands. Refunds reserve budget while PENDING and reduce
+receipts only after explicit manual or bank-confirmed provider verification.
+All commands use session/CSRF, UUID idempotency, fresh role checks, exact amounts
+and atomic evidence/event/audit persistence. No automatic refund or provider
+disbursement endpoint is added; route/body/error details are in that guide.
+
 The PRD requires `/api/admin/*` functionality but does not name individual commands. Issue #18 adopts the paths below as the common implementation baseline; payload/state details and owner-only grants remain subject to the owning issues and approved policy. This is not implementation evidence.
 
 | Method/path | Role | Purpose / important rule |

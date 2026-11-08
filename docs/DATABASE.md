@@ -107,6 +107,12 @@ Some operations can skip states for pickup. Those skips must be explicit busines
 
 ## 6. Payment and deposit computations
 
+**Manual commands #43:** [MANUAL_FINANCE.md](development/MANUAL_FINANCE.md) adds
+immutable nullable evidence/reason/verifier fields and `financial_command_keys`.
+Existing financial views remain unchanged: only VERIFIED refund rows reduce money.
+Service commands reserve PENDING+VERIFIED budget before approval/verification and
+preserve exact original receipt, actors, proof and append-only events/audit.
+
 **Final attempt #42:** [FINAL_PAYMENTS.md](development/FINAL_PAYMENTS.md) extends
 `payment_initiations` with immutable nullable `balance_snapshot` and `final_deadline`.
 SQL helpers compare the current exact ledger, including refund identities/states,

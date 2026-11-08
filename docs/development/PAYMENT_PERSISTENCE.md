@@ -1,5 +1,9 @@
 # Payment persistence and internal balances (#38)
 
+Follow-up #43 now adds [audited manual receipt/refund commands](MANUAL_FINANCE.md)
+on this ledger; the historical storage-slice boundaries below do not grant public
+or unauthenticated financial write access.
+
 Follow-ups #39 and #40 now provide [sandbox initiation](MIDTRANS_SNAP.md) and
 [verified notifications](MIDTRANS_NOTIFICATIONS.md). The boundaries below describe
 this original storage slice; review/refund commands and reconciliation remain separate.

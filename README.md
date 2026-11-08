@@ -131,6 +131,11 @@ the once-only Snap flow, with booking/Admin authorization and CSRF. Normal runti
 remains gated until approved final scheduling is integrated. See
 [FINAL_PAYMENTS.md](docs/development/FINAL_PAYMENTS.md) for contracts and recovery limits.
 
+Manual finance (#43) now provides audited Admin/Owner receipt recording and
+Owner-authorized refund request/verification with exact budgets and immutable
+proof. See [MANUAL_FINANCE.md](docs/development/MANUAL_FINANCE.md); no automatic
+provider disbursement or booking-cancellation refund is enabled.
+
 ### Prerequisites
 
 - **Node.js 22.23.1** (pinned in `.nvmrc`, `.node-version` and `package.json`).

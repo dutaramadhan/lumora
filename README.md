@@ -168,8 +168,8 @@ prices and actual payment/refund records remain separate from operational status
 Apply the reviewed backend migration before restart. Reservation screens are implemented in #50.
 
 Operational reads (#49) now provide protected reservation list/detail, unit month
-calendar and dashboard facts with exact balances, explicit unavailable deposit
-state and provisional policy-gated stock. See
+calendar and dashboard facts with exact balances, an expected-only deposit
+projection and provisional policy-gated stock. See
 [query contracts and KPI sources](docs/development/OPERATIONAL_QUERIES.md).
 The reservation/calendar UI is implemented in #50; dashboard UI remains #57.
 
@@ -178,6 +178,13 @@ command confirmation/retry and a unit month calendar with a list alternative.
 See [UI behavior and verification](docs/development/ADMIN_RESERVATION_UI.md).
 `npm run test:contracts --workspace fe` validates the client against real Express
 and disposable PostgreSQL, using TEST_DATABASE_ADMIN_URL; no provider key is needed.
+
+Manual deposit finance (#55) now has a dedicated protected ledger, pre-handoff
+receipt, post-inspection use/refund and separate damage-receipt API. Apply the
+additive deposit migration before backend restart. Expected deposit is not cash;
+all-unit inspection remains fail-closed until #54's physical writer is available.
+See [deposit contracts, accounting and rollout](docs/development/DEPOSITS.md).
+Settlement UI and whole-lifecycle acceptance remain #56/#58.
 
 ### Prerequisites
 

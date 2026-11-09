@@ -11,6 +11,8 @@ import { createOperationalService } from '../../src/modules/reservations/operati
 import { createOperationalRouter } from '../../src/modules/reservations/operational.controller.js';
 import { createInventoryService } from '../../src/modules/inventory/inventory.service.js';
 import { createInventoryRouter } from '../../src/modules/inventory/inventory.controller.js';
+import { createDepositService } from '../../src/modules/finance/deposit.service.js';
+import { createDepositRouter } from '../../src/modules/finance/deposit.controller.js';
 
 export async function createAdminReservationFixture() {
   const f = await createManualFinanceFixture();
@@ -41,6 +43,9 @@ export async function createAdminReservationFixture() {
       ),
     );
     router.use(createAdminReservationRouter(service));
+    router.use(
+      createDepositRouter(await createDepositService(f.db.pool, f.allocator)),
+    );
     runtime = await startServer(
       { ...loadConfig({ PORT: '3001' }), port: 0 },
       async () => {},

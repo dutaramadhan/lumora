@@ -5,6 +5,10 @@ queries for PRD §7 / FR-08. The commands remain [#48](ADMIN_RESERVATIONS.md), A
 [reservation/calendar UI #50](ADMIN_RESERVATION_UI.md) is implemented; dashboard UI remains #57. There is no new
 migration, business write, provider call, deposit ledger or operational event API.
 
+The later [deposit ledger #55](DEPOSITS.md) is a dedicated private endpoint.
+These list/detail projections remain expected-only with null actuals and
+`available:false`; their reason is now `DEPOSIT_LEDGER_SEPARATE_ENDPOINT`.
+
 ## Access and consistency
 
 All four GET routes require an active Admin/Owner cookie. Anonymous and booking

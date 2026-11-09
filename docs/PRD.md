@@ -79,6 +79,8 @@ Customer accounts, vouchers/promotions, decoration packages, branches, WhatsApp 
 - Deposit: `NOT_COLLECTED → HELD → REFUNDED / PARTIALLY_USED / FULLY_USED` with amounts and evidence.
 - Derived reservation payment state: `UNPAID / PARTIALLY_PAID / PAID / OVERPAID` from **net paid amount after verified refunds**. This is independent of operational reservation state.
 
+**Owner clarification — 9 November 2026:** PICKUP may be handed over directly from CONFIRMED or PREPARING (skipping remaining PREPARING/READY), as well as from READY. Verified net rental payment at least the agreement's DP snapshot is sufficient; full rental balance is not required at handover. Actual deposit remains separate and physical eligibility/return/inspection gates are unchanged. This does not approve operating-hour, buffer, early/late handoff or other unresolved launch policies.
+
 ## 6. Customer website (FR-01 to FR-06)
 
 | Route | Required experience |

@@ -13,8 +13,14 @@ import { createInventoryService } from '../../src/modules/inventory/inventory.se
 import { createInventoryRouter } from '../../src/modules/inventory/inventory.controller.js';
 import { createDepositService } from '../../src/modules/finance/deposit.service.js';
 import { createDepositRouter } from '../../src/modules/finance/deposit.controller.js';
+import { createFulfillmentService } from '../../src/modules/operations/fulfillment.service.js';
+import { createFulfillmentRouter } from '../../src/modules/operations/fulfillment.controller.js';
+import type { HandoffWindowFixture } from '../../src/modules/operations/fulfillment.validation.js';
+import { createManualFinanceRouter } from '../../src/modules/payments/manual.controller.js';
 
-export async function createAdminReservationFixture() {
+export async function createAdminReservationFixture(
+  window?: HandoffWindowFixture,
+) {
   const f = await createManualFinanceFixture();
   let runtime: Awaited<ReturnType<typeof startServer>> | undefined;
   try {
@@ -45,6 +51,12 @@ export async function createAdminReservationFixture() {
     router.use(createAdminReservationRouter(service));
     router.use(
       createDepositRouter(await createDepositService(f.db.pool, f.allocator)),
+    );
+    router.use(createManualFinanceRouter(f.finance));
+    router.use(
+      createFulfillmentRouter(
+        await createFulfillmentService(f.db.pool, f.allocator, window),
+      ),
     );
     runtime = await startServer(
       { ...loadConfig({ PORT: '3001' }), port: 0 },

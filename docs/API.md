@@ -403,6 +403,9 @@ The PRD requires `/api/admin/*` functionality but does not name individual comma
 | `GET /api/admin/payments/reconciliation` | Admin, Owner | Review mismatch / paid-without-allocation cases |
 | `GET /api/admin/deliveries` | Admin, Owner | Upcoming and completed delivery/pickup events |
 | `POST /api/admin/reservations/:id/handover` | Admin, Owner | Record real unit-level handoff with recipient/time/evidence |
+| `POST /api/admin/reservations/:id/prepare` | Admin, Owner | Explicit CONFIRMED → PREPARING, reason/version/idempotency |
+| `POST /api/admin/reservations/:id/ready` | Admin, Owner | Explicit PREPARING → READY with assigned-unit physical checks |
+| `GET /api/admin/reservations/:id/fulfillment` | Admin, Owner | Private current fulfillment, payment/deposit basis, actual unit movements and event history |
 | `GET /api/admin/returns` | Admin, Owner | Pending and completed per-unit return tasks |
 | `POST /api/admin/reservation-units/:id/return` | Admin, Owner | Record unit return and inspection, condition and damage |
 | `POST /api/admin/reservations/:id/deposits/collect` | Admin, Owner | Record manual deposit receipt; not rental income |
@@ -417,6 +420,8 @@ The PRD requires `/api/admin/*` functionality but does not name individual comma
 | `PATCH /api/admin/settings` | Owner | Approved published business configuration with audit |
 
 **Important:** The Admin API must also support product/content editing, unit damage and repair closure, verified refund workflows and user management per PRD. The exact routes, command separation and authorization matrix belong in their respective implementation issues rather than being prematurely hard-coded here.
+
+**Implemented fulfillment #52:** [FULFILLMENT.md](development/FULFILLMENT.md) defines protected delivery list/detail and prepare/ready/handover payloads. Handover requires the exact complete assigned-unit set with per-unit recipient/UTC time/private evidence, shared allocator safety, verified snapshot DP and actual held deposit. Owner 9 Nov 2026 allows pickup directly from CONFIRMED/PREPARING; delivery still requires READY. Commands are reasoned/versioned/idempotent/audited and atomic for both units. Current and actual-time finance/inspection gates reject unsafe or backdated claims; no replacement unit or automatic financial action occurs. Operational-hour/window production approval remains #12; validated local sandbox uses an explicit synthetic same-start-day fixture only. UI remains #53 and returns/inspection #54.
 
 **Implemented deposit #55:** [DEPOSITS.md](development/DEPOSITS.md) specifies the authenticated read/collect/settle/damage-receipt schemas, ledger versions, positive movements, immutable after-inspection assessment, evidence/actor/time/attestations and stable conflicts. Commands are Product-serialized, audited and idempotent. Expected amounts never imply receipt; damage cash and used deposit share one damage budget without rental credit. All-unit sealed inspection is required; #54 owns that physical writer, so settlement remains fail-closed until facts exist. The operational list/detail's expected-only `available:false` projection now uses `DEPOSIT_LEDGER_SEPARATE_ENDPOINT`; actual amounts are available only from this dedicated private endpoint. No automatic money transfer, clearance or policy default is added.
 

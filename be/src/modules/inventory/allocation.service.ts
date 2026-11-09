@@ -23,6 +23,11 @@ export interface AllocationTransaction {
   available: (requested: AllocationPeriod) => Promise<string[]>;
   allocate: (reservation: string) => Promise<string[]>;
   confirmHeld: (reservation: string) => Promise<boolean>;
+  assertHandoff: (
+    reservation: string,
+    units: string[],
+    occurredAt?: Readonly<Record<string, string>>,
+  ) => Promise<void>;
   releaseExpiredHold: (reservation: string) => Promise<boolean>;
   cancelFuture: (reservation: string) => Promise<void>;
   assertMaintenance: (
@@ -118,6 +123,74 @@ export function createAllocationService(
                 reservation.status === 'AWAITING_PAYMENT' ? 'HELD' : 'RESERVED',
               );
               return selected;
+            },
+            async assertHandoff(id, units, occurredAt) {
+              scope();
+              uuid(id);
+              if (
+                units.length < 1 ||
+                units.length > 2 ||
+                new Set(units).size !== units.length
+              )
+                throw new AuthError(400, 'INVALID_REQUEST');
+              units.forEach(uuid);
+              const scheduling = requirePolicy(),
+                r = await queries.reservation(id);
+              await client.query(
+                'SELECT id FROM lumora.inventory_units WHERE product_id=$1 ORDER BY id FOR UPDATE',
+                [product],
+              );
+              const assigned = (
+                await client.query<{
+                  unit_id: string;
+                  allocation_state: string;
+                  handed_over_at: string | null;
+                  returned_at: string | null;
+                  inspection_cleared_at: string | null;
+                }>(
+                  'SELECT unit_id,allocation_state,handed_over_at,returned_at,inspection_cleared_at FROM lumora.reservation_units WHERE reservation_id=$1 ORDER BY unit_id,id FOR UPDATE',
+                  [id],
+                )
+              ).rows;
+              if (
+                !['CONFIRMED', 'PREPARING', 'READY'].includes(r.status) ||
+                assigned.length !== r.quantity ||
+                units.length !== r.quantity ||
+                assigned.some(
+                  (u) =>
+                    !units.includes(u.unit_id) ||
+                    u.allocation_state !== 'RESERVED' ||
+                    u.handed_over_at !== null ||
+                    u.returned_at !== null ||
+                    u.inspection_cleared_at !== null,
+                )
+              )
+                throw new AuthError(409, 'INVALID_STATUS_TRANSITION');
+              // Physical handoff never uses the future-unreturned allocation allowance.
+              const eligible = await queries.eligible(
+                { start: r.rental_start, end: r.rental_end },
+                { ...scheduling, allow_future_unreturned: false },
+                id,
+              );
+              if (units.some((id) => !eligible.includes(id)))
+                throw new AuthError(409, 'INVENTORY_NOT_AVAILABLE');
+              for (const unit of units) {
+                const at = occurredAt?.[unit];
+                if (
+                  occurredAt &&
+                  (!at || Object.keys(occurredAt).length !== units.length)
+                )
+                  throw new AuthError(400, 'INVALID_REQUEST');
+                if (
+                  (
+                    await client.query(
+                      `SELECT 1 FROM lumora.reservation_units u WHERE u.unit_id=$1 AND u.reservation_id<>$2 AND u.handed_over_at IS NOT NULL AND (u.inspection_cleared_at IS NULL OR u.inspection_cleared_at>coalesce($3::timestamptz,clock_timestamp())) LIMIT 1`,
+                      [unit, id, at ?? null],
+                    )
+                  ).rowCount
+                )
+                  throw new AuthError(409, 'INVENTORY_NOT_AVAILABLE');
+              }
             },
             async confirmHeld(id) {
               scope();

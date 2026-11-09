@@ -1,11 +1,17 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
+import { cp, mkdtemp, readdir, rm } from 'node:fs/promises';
+import { join } from 'node:path';
+import { tmpdir } from 'node:os';
 import test from 'node:test';
 import { createAdminReservationFixture } from '../../be/test/support/admin-reservation-fixture.ts';
 import { createInventoryAdminClient } from '../src/lib/api/inventory-admin.ts';
 import { createTestDatabase } from '../../be/test/database-harness.ts';
 import { createDatabase } from '../../be/src/database/pool.ts';
-import { migrate } from '../../be/scripts/migration-runner.ts';
+import {
+  migrate,
+  migrationsDirectory,
+} from '../../be/scripts/migration-runner.ts';
 function clientFor(f, role = 'ADMIN') {
   return createInventoryAdminClient(async (url, options = {}) => {
     const path = String(url).slice('/api/admin'.length),
@@ -280,10 +286,14 @@ test('concurrent photo writers serialize the same unit version without partial d
 });
 test('new photo migration replays on empty foundation and refuses populated rollback', async () => {
   const isolated = await createTestDatabase(),
-    db = createDatabase(isolated.url);
+    db = createDatabase(isolated.url),
+    dir = await mkdtemp(join(tmpdir(), 'lumora-photo-contract-'));
   try {
-    await migrate(isolated.url);
-    await migrate(isolated.url, 'down');
+    for (const file of await readdir(migrationsDirectory))
+      if (file.endsWith('.sql') && file <= '202611090001_inventory_photos.sql')
+        await cp(join(migrationsDirectory, file), join(dir, file));
+    await migrate(isolated.url, 'up', dir);
+    await migrate(isolated.url, 'down', dir);
     assert.equal(
       (
         await db.pool.query(
@@ -292,15 +302,16 @@ test('new photo migration replays on empty foundation and refuses populated roll
       ).rows[0].name,
       null,
     );
-    await migrate(isolated.url);
-    assert.deepEqual(await migrate(isolated.url), []);
+    await migrate(isolated.url, 'up', dir);
+    assert.deepEqual(await migrate(isolated.url, 'up', dir), []);
     await db.pool.query(
       "INSERT INTO lumora.users(id,email,password_hash,role) VALUES($1,'migration@example.test','not-a-password','OWNER')",
       [randomUUID()],
     );
-    await assert.rejects(migrate(isolated.url, 'down'), /forward repair/);
+    await assert.rejects(migrate(isolated.url, 'down', dir), /forward repair/);
   } finally {
     await db.close();
     await isolated.drop();
+    await rm(dir, { recursive: true, force: true });
   }
 });

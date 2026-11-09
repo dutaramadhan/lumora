@@ -38,6 +38,8 @@ import { createAdminReservationService } from './modules/reservations/admin-rese
 import { createAdminReservationRouter } from './modules/reservations/admin-reservation.controller.js';
 import { createOperationalService } from './modules/reservations/operational.service.js';
 import { createOperationalRouter } from './modules/reservations/operational.controller.js';
+import { createDepositService } from './modules/finance/deposit.service.js';
+import { createDepositRouter } from './modules/finance/deposit.controller.js';
 import {
   validateLocalSandbox,
   assertSandboxDatabase,
@@ -153,6 +155,9 @@ try {
     allocator,
   );
   admin.use(createManualFinanceRouter(manualFinance));
+  admin.use(
+    createDepositRouter(await createDepositService(database.pool, allocator)),
+  );
   admin.use(
     createReviewRouter(
       await createReviewService(

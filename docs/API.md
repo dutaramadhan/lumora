@@ -407,6 +407,8 @@ The PRD requires `/api/admin/*` functionality but does not name individual comma
 | `POST /api/admin/reservation-units/:id/return` | Admin, Owner | Record unit return and inspection, condition and damage |
 | `POST /api/admin/reservations/:id/deposits/collect` | Admin, Owner | Record manual deposit receipt; not rental income |
 | `POST /api/admin/reservations/:id/deposits/settle` | Admin, Owner | Track used/refunded movements; do not exceed collected deposit |
+| `GET /api/admin/reservations/:id/deposits` | Admin, Owner | Exact deposit liability, financial damage assessment and paginated private history |
+| `POST /api/admin/reservations/:id/deposits/damage-receipts` | Admin, Owner | Actual manual damage receipt, separate from rental and deposit collection |
 | `GET /api/admin/customers` | Role-scoped | Customer profiles/history |
 | `GET /api/admin/expenses` | Admin, Owner | Expenses list |
 | `POST /api/admin/expenses` | Admin, Owner | New expense and audit record |
@@ -415,6 +417,8 @@ The PRD requires `/api/admin/*` functionality but does not name individual comma
 | `PATCH /api/admin/settings` | Owner | Approved published business configuration with audit |
 
 **Important:** The Admin API must also support product/content editing, unit damage and repair closure, verified refund workflows and user management per PRD. The exact routes, command separation and authorization matrix belong in their respective implementation issues rather than being prematurely hard-coded here.
+
+**Implemented deposit #55:** [DEPOSITS.md](development/DEPOSITS.md) specifies the authenticated read/collect/settle/damage-receipt schemas, ledger versions, positive movements, immutable after-inspection assessment, evidence/actor/time/attestations and stable conflicts. Commands are Product-serialized, audited and idempotent. Expected amounts never imply receipt; damage cash and used deposit share one damage budget without rental credit. All-unit sealed inspection is required; #54 owns that physical writer, so settlement remains fail-closed until facts exist. The operational list/detail's expected-only `available:false` projection now uses `DEPOSIT_LEDGER_SEPARATE_ENDPOINT`; actual amounts are available only from this dedicated private endpoint. No automatic money transfer, clearance or policy default is added.
 
 ## 8. Authorization, CSRF and scope
 
@@ -430,7 +434,8 @@ and `/api/admin/dashboard`. Filter-bound keyset pagination, fresh Admin/Owner
 authority and one repeatable database snapshot apply. Calendar schedules never
 assert physical readiness; dashboard stock remains policy-gated and provisional.
 Actual rental receipts/refunds/review funds are distinct from deposit expectations;
-the unimplemented actual deposit/operation ledgers are explicitly unavailable.
+actual deposits are omitted from this expected-only projection and read through
+the dedicated [#55 ledger](development/DEPOSITS.md); operational event APIs remain separate.
 Reservation/calendar screens are implemented in #50; dashboard UI remains #57.
 
 **Implemented reservation commands #48:** [Admin reservations](development/ADMIN_RESERVATIONS.md)

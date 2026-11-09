@@ -129,6 +129,8 @@ Some operations can skip states for pickup. Those skips must be explicit busines
 
 ## 6. Payment and deposit computations
 
+**Deposit implementation #55:** `202611090002_deposit_ledger.sql` adds one-per-booking deposits with immutable original expectation, positive append-only deposit_movements, financial damage_claims/damage_receipts, actor-scoped digest-only command receipts and internal NUMERIC deposit_totals. Product-first commands and SQL per-deposit insert locks enforce `used+refunded<=collected` and `used+damage_received<=damage_assessed`; use is a noncash liability application, not another receipt. Expected deposit never becomes actual cash. Minimal immutable return_items facts establish an all-assigned-unit inspection gate; #54 owns their physical writer and clearance, with no inspection HTTP bypass here. [DEPOSITS.md](development/DEPOSITS.md) defines exact schemas, evidence/actor/time guards, versions, statuses, accounting, recovery and tests. Prior migrations and rental totals are unchanged; populated rollback requires forward repair.
+
 **Manual commands #43:** [MANUAL_FINANCE.md](development/MANUAL_FINANCE.md) adds
 immutable nullable evidence/reason/verifier fields and `financial_command_keys`.
 Existing financial views remain unchanged: only VERIFIED refund rows reduce money.

@@ -230,7 +230,10 @@ function deposit(v: unknown) {
     d.collected !== null ||
     d.used !== null ||
     d.refunded !== null ||
-    d.reason !== 'DEPOSIT_LEDGER_NOT_IMPLEMENTED'
+    ![
+      'DEPOSIT_LEDGER_NOT_IMPLEMENTED',
+      'DEPOSIT_LEDGER_SEPARATE_ENDPOINT',
+    ].includes(String(d.reason))
   )
     throw new TypeError('Unsupported deposit projection');
   return { expected_amount: money(d.expected_amount) };

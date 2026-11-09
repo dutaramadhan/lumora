@@ -22,7 +22,7 @@ const deposit = (expected: string) => ({
   collected: null,
   used: null,
   refunded: null,
-  reason: 'DEPOSIT_LEDGER_NOT_IMPLEMENTED',
+  reason: 'DEPOSIT_LEDGER_SEPARATE_ENDPOINT',
 });
 const listColumns = `r.id,r.code,r.status,r.version,r.rental_start,r.rental_end,r.quantity,r.created_at,
  r.customer_name_snapshot customer_name,r.fulfillment,r.deposit_expected::text,

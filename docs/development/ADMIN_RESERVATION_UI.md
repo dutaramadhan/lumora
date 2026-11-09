@@ -17,7 +17,8 @@ their own issues. This slice adds no endpoint, schema, business rate or policy.
   pricing/terms snapshot, actual independent rental ledger, expected deposit and
   paginated timeline. Original quote dates remain distinct from rescheduled dates.
   Contact comes from the agreement, not a subsequently edited customer profile.
-  Actual deposit balances are explicitly unavailable; expected deposit is not
+  Actual deposit balances are omitted from these screens; the dedicated
+  [#55 ledger](DEPOSITS.md) owns actuals and #56 will consume it. Expected deposit is not
   represented as collected money. Payment/refund entry links to the existing
   payment workspace; no duplicate financial writer is added.
 - `/admin/calendar`: Jakarta month and optional physical-unit filter, per-unit

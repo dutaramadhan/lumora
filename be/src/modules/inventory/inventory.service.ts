@@ -86,6 +86,80 @@ export async function createInventoryService(
     });
   }
   return {
+    async summary(session: AdminSession, id: string) {
+      id = uuid(id).toLowerCase();
+      return withSession(session, async (_tx, q) => ({
+        unit: await q.unit(id),
+        schedule: await q.schedule(id),
+      }));
+    },
+    async photos(session: AdminSession, id: string, value: unknown) {
+      id = uuid(id).toLowerCase();
+      const { page, size } = pagination(value);
+      return withSession(session, async (_tx, q) => {
+        await q.unit(id);
+        const { items, total } = await q.photos(id, (page - 1) * size, size);
+        return {
+          data: { items },
+          pagination: { page, page_size: size, total },
+        };
+      });
+    },
+    async attachPhoto(
+      session: AdminSession,
+      id: string,
+      value: unknown,
+      idempotency: unknown,
+    ) {
+      id = uuid(id).toLowerCase();
+      const input = object(value, [
+        'version',
+        'evidence_id',
+        'caption',
+        'reason',
+      ]);
+      const expected = version(input.version),
+        evidence = uuid(input.evidence_id).toLowerCase(),
+        caption = reason(input.caption),
+        why = reason(input.reason),
+        keyHash = key(idempotency);
+      if (caption.length > 300) throw new AuthError(400, 'INVALID_REQUEST');
+      const requestHash = digest(
+          JSON.stringify({
+            unit: id,
+            version: expected,
+            evidence_id: evidence,
+            caption,
+            reason: why,
+          }),
+        ),
+        scope = `${session.user_id}:photo_attach`;
+      return withSession(session, async (_tx, q) => {
+        const replay = await q.replay(scope, keyHash, requestHash);
+        if (replay) return replay;
+        const before = await q.unit(id);
+        if (before.version !== expected)
+          throw new AuthError(409, 'INVENTORY_VERSION_CONFLICT');
+        const photo = await q.attachPhoto(
+          id,
+          evidence,
+          caption,
+          why,
+          session.user_id,
+        );
+        await q.bump(id);
+        const result = { unit: await q.unit(id), photo };
+        await q.rememberPhoto(
+          scope,
+          keyHash,
+          requestHash,
+          session.user_id,
+          id,
+          result,
+        );
+        return result;
+      });
+    },
     async list(session: AdminSession, value: unknown) {
       const { page, size } = pagination(value);
       return withSession(session, async (_tx, q) => {

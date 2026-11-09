@@ -9,6 +9,8 @@ import { startServer } from '../../src/lifecycle.js';
 import { loadConfig } from '../../src/config/environment.js';
 import { createOperationalService } from '../../src/modules/reservations/operational.service.js';
 import { createOperationalRouter } from '../../src/modules/reservations/operational.controller.js';
+import { createInventoryService } from '../../src/modules/inventory/inventory.service.js';
+import { createInventoryRouter } from '../../src/modules/inventory/inventory.controller.js';
 
 export async function createAdminReservationFixture() {
   const f = await createManualFinanceFixture();
@@ -32,6 +34,12 @@ export async function createAdminReservationFixture() {
       allow_future_unreturned: false,
     });
     router.use(createOperationalRouter(reads));
+    router.use(
+      '/inventory',
+      createInventoryRouter(
+        await createInventoryService(f.db.pool, f.allocator),
+      ),
+    );
     router.use(createAdminReservationRouter(service));
     runtime = await startServer(
       { ...loadConfig({ PORT: '3001' }), port: 0 },

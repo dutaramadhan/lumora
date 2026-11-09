@@ -75,7 +75,7 @@ availability UI is implemented in #34 (see [CUSTOMER_AVAILABILITY.md](docs/devel
 
 Private inventory/history and reasoned, versioned condition/maintenance APIs are
 implemented in #31 (see [INVENTORY.md](docs/development/INVENTORY.md)). Commands share booking
-serialization and audited idempotency; the Admin inventory screen remains #51.
+serialization and audited idempotency. The [inventory workspace](docs/development/INVENTORY_UI.md) now consumes these commands, with cross-month current/next booking reads and private per-unit photos. Apply the additive photo migration before backend rollout.
 Maintenance creation still requires approved #12 scheduling; repair closure is #54.
 
 The guest checkout hold engine (#32) is implemented in Express with canonical

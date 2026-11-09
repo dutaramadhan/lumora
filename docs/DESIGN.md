@@ -444,6 +444,8 @@ this implementation does not approve commercial policy or complete launch QA.
 
 ### 6.6 Physical inventory `/admin/inventory` [PRD]
 
+Implemented #51 interaction/state boundaries are documented in [INVENTORY_UI.md](development/INVENTORY_UI.md). Unit photos are private physical-unit evidence, distinct from public product imagery. Condition-change history records deterioration; detailed inspections, damage charges and repair closure follow #54/#56.
+
 Each card/row: unit code (`ROTARY-001`/`ROTARY-002`), linked product, actual image, condition, activation state, current rental, next booking, maintenance alert, history.
 
 Admin actions: condition updates, maintenance scheduling, deactivation (with collision checks), usage and damage history. Adding more inventory units or moving units between products is a **future-compatible UI proposal**, not proof that multiple products are part of MVP.

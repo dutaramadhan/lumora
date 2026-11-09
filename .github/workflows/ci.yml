@@ -95,7 +95,7 @@ jobs:
         run: npm ci
       - name: Real PostgreSQL migration, recovery and precision tests
         run: npm run test:db --workspace be
-      - name: Frontend reservation protocol against real Express and PostgreSQL
+      - name: Frontend operational clients against real Express and PostgreSQL
         run: npm run test:contracts --workspace fe
       - name: Backend production build and compiled entrypoint smoke
         run: npm run smoke --workspace be

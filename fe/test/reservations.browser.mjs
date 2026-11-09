@@ -537,7 +537,18 @@ export async function checkReservations(base) {
       .getByText('Inspeksi sintetis')
       .waitFor();
     await page.getByLabel('Unit kalender').selectOption(ids.second);
+    const filteredCalendar = page.waitForResponse(
+      (response) =>
+        new URL(response.url()).pathname === '/api/admin/calendar' &&
+        new URL(response.url()).searchParams.get('unit_id') === ids.second &&
+        response.ok(),
+    );
     await page.getByRole('button', { name: 'Tampilkan kalender' }).click();
+    await filteredCalendar;
+    await page
+      .getByRole('region', { name: 'Daftar jadwal unit' })
+      .getByRole('link', { name: /Buka reservasi/ })
+      .waitFor({ state: 'hidden' });
     await page
       .getByRole('region', { name: 'Daftar jadwal unit' })
       .getByText('Inspeksi sintetis')

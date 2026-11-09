@@ -447,6 +447,8 @@ reservation screens are implemented in #50.
 
 **Implemented inventory #31:** [INVENTORY.md](development/INVENTORY.md) documents Admin/Owner `GET /api/admin/inventory`, paginated `GET /:unitId/history`, and POST `/:unitId/condition`, `/:unitId/maintenance`, `/:unitId/maintenance/:maintenanceId/cancel`. Commands require JSON, CSRF, reason, optimistic version and actor-scoped `Idempotency-Key`. Product serialization and fresh session/role/conflict checks govern both first execution and replay. No public inventory IDs/history are exposed; maintenance creation still requires #12 scheduling approval and repair closure remains #54.
 
+**Inventory workspace/supporting reads #51:** [INVENTORY_UI.md](development/INVENTORY_UI.md) defines authenticated `GET /api/admin/inventory/:unitId/summary` (current/unresolved physical allocations, earliest future booking and current/future maintenance; explicit no availability assertion), paginated `GET /:unitId/photos` and idempotent `POST /:unitId/photos` with `{version,evidence_id,caption,reason}`. Photo attachment references private EVIDENCE, bumps unit version and records actor/reason/audit without altering condition or clearance. The frontend consumes existing #31 commands and #24 private uploads/content; original receipts require current-state reload. Policy approval and inspection/repair/settlement remain separate.
+
 | Actor | Authentication | Authorization |
 |---|---|---|
 | Guest | No account for public browse/checkout | Cannot view another booking; rate-limit booking creation and lookup |

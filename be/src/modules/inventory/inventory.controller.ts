@@ -25,6 +25,38 @@ export function createInventoryRouter(service: InventoryService) {
       meta: { request_id: randomUUID(), pagination: result.pagination },
     });
   });
+  router.get('/:unitId/photos', async (req, res) => {
+    const result = await service.photos(
+      req.admin!,
+      String(req.params.unitId),
+      req.query,
+    );
+    res.json({
+      data: result.data,
+      meta: { request_id: randomUUID(), pagination: result.pagination },
+    });
+  });
+  router.get('/:unitId/summary', async (req, res) => {
+    if (Object.keys(req.query).length)
+      throw new AuthError(400, 'INVALID_REQUEST');
+    authSuccess(
+      res,
+      await service.summary(req.admin!, String(req.params.unitId)),
+    );
+  });
+  router.post('/:unitId/photos', async (req, res) => {
+    if (!req.is('application/json'))
+      throw new AuthError(400, 'INVALID_REQUEST');
+    authSuccess(
+      res,
+      await service.attachPhoto(
+        req.admin!,
+        String(req.params.unitId),
+        req.body as unknown,
+        req.get('Idempotency-Key'),
+      ),
+    );
+  });
   for (const [path, action] of [
     ['/:unitId/condition', 'condition'],
     ['/:unitId/maintenance', 'maintenance_create'],

@@ -29,7 +29,7 @@ Every `/api/admin/media` route requires a currently active Admin/Owner session a
 
 ## Evidence, retention and rollout
 
-EVIDENCE stays private regardless of UUID knowledge, query parameters or product publication; it cannot be relabeled PRODUCT. Future #51/#54/#61 and other domain attachment services must validate record permissions and reference appropriate EVIDENCE UUIDs using FKs, never copy public URLs. Those domain tables/workflows are not implemented here. Tests use a synthetic future-domain FK to prove preservation through replacement/archive.
+EVIDENCE stays private regardless of UUID knowledge, query parameters or product publication; it cannot be relabeled PRODUCT. [Unit photo attachments #51](INVENTORY_UI.md) now reference private EVIDENCE with actor/reason, immutable history and a versioned audited command. Future #54/#61 and other domain attachment services must also validate record permissions and reference appropriate EVIDENCE UUIDs using FKs, never copy public URLs. Their remaining domain workflows are not implemented here. Tests use a synthetic future-domain FK to prove preservation through replacement/archive.
 
 No destructive HTTP delete or automatic purge exists. Archive retains exact originals, digest, append-only approvals and redacted actor/action/object audit. Legal retention/deletion periods remain #12/#65 decisions; no arbitrary TTL is invented. Runtime roles must not own schema/disable triggers; operator access and backups remain private (#67).
 

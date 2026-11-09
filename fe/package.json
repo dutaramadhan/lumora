@@ -8,9 +8,9 @@
     "build": "next build",
     "start": "next start --hostname 127.0.0.1",
     "typecheck": "next typegen && tsc --noEmit",
-    "test": "node --import tsx --test test/api-client.test.ts test/users-client.test.ts test/admin-auth.test.ts test/dev-api.test.mjs test/catalog-admin.test.ts test/public-catalog.test.ts test/availability.test.ts test/checkout.test.ts test/booking.test.ts test/payments.test.ts test/payment-admin.test.ts test/reservation-admin.test.ts",
+    "test": "node --import tsx --test test/api-client.test.ts test/users-client.test.ts test/admin-auth.test.ts test/dev-api.test.mjs test/catalog-admin.test.ts test/public-catalog.test.ts test/availability.test.ts test/checkout.test.ts test/booking.test.ts test/payments.test.ts test/payment-admin.test.ts test/reservation-admin.test.ts test/inventory-admin.test.ts",
     "smoke": "npm run build && node --test test/smoke.test.mjs",
-    "test:contracts": "node --import tsx --test test/reservations.contract.test.mjs"
+    "test:contracts": "node --import tsx --test test/reservations.contract.test.mjs test/inventory.contract.test.mjs"
   },
   "dependencies": {
     "next": "16.4.5",

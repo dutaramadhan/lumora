@@ -6,7 +6,7 @@ The existing Admin middleware enforces secure-session authentication, exact
 Origin/Referer, CSRF and JSON for POST. Services recheck active user role and
 unrevoked/unexpired session after the shared Product lock and actor lock, including
 replays. No Owner bypass, inventory CRUD, extra physical units or frontend
-workspace is introduced. The Admin screen remains #51; repair closure is #54.
+workspace is introduced. The [Admin workspace #51](INVENTORY_UI.md) consumes these commands and adds summary/private-photo support; repair closure is #54.
 
 ## HTTP contract
 

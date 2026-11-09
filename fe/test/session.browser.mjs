@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
-import { calendar, unitChoices } from './support/reservations.mjs';
+import { calendar } from './support/reservations.mjs';
 
 export async function checkAdminSession(base) {
   const browser = await chromium.launch({
@@ -120,7 +120,10 @@ export async function checkAdminSession(base) {
     if (path === '/api/admin/reservations' && request.method() === 'GET')
       return send({ data: { items: [], next_cursor: null } });
     if (path === '/api/admin/inventory' && request.method() === 'GET')
-      return send({ data: { items: unitChoices } });
+      return send({
+        data: { items: [] },
+        meta: { pagination: { page: 1, page_size: 100, total: 0 } },
+      });
     if (path === '/api/admin/calendar' && request.method() === 'GET')
       return send({
         data: {
@@ -260,7 +263,9 @@ export async function checkAdminSession(base) {
                 ? 'Pengaturan bisnis'
                 : name === 'Kalender'
                   ? 'Kalender unit'
-                  : name,
+                  : name === 'Inventaris'
+                    ? 'Inventaris fisik'
+                    : name,
           exact: true,
         })
         .waitFor();
@@ -283,6 +288,7 @@ export async function checkAdminSession(base) {
           'Pembayaran',
           'Reservasi',
           'Kalender',
+          'Inventaris',
         ].includes(name)
       )
         assert.match(

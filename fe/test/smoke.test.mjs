@@ -16,6 +16,7 @@ import { checkBooking } from './booking.browser.mjs';
 import { checkPayments } from './payments.browser.mjs';
 import { checkPaymentAdmin } from './payment-admin.browser.mjs';
 import { checkReservations } from './reservations.browser.mjs';
+import { checkInventory } from './inventory.browser.mjs';
 
 const require = createRequire(import.meta.url);
 const next = require.resolve('next/dist/bin/next');
@@ -138,6 +139,11 @@ for (const mode of ['start', 'dev']) {
           await context.test(
             'Admin reservation commands, calendar and session privacy',
             () => checkReservations(base),
+          );
+        if (mode === 'start')
+          await context.test(
+            'Physical inventory, maintenance, private photos and safe retry',
+            () => checkInventory(base),
           );
       } finally {
         if (process.platform === 'win32') {

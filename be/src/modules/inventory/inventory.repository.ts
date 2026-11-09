@@ -29,7 +29,7 @@ export function createInventoryRepository(pool: Pool) {
   return {
     async checkSchema() {
       const result = await pool.query(
-        "SELECT to_regclass('lumora.inventory_events') IS NOT NULL AND to_regclass('lumora.inventory_command_keys') IS NOT NULL AS ready",
+        "SELECT to_regclass('lumora.inventory_events') IS NOT NULL AND to_regclass('lumora.inventory_command_keys') IS NOT NULL AND to_regclass('lumora.inventory_photos') IS NOT NULL AS ready",
       );
       if (!result.rows[0]?.ready)
         throw new Error('Inventory command schema migration is required');
@@ -68,6 +68,107 @@ export function inventoryQueries(client: PoolClient, product: string) {
           [product],
         )
       ).rows.map(instants);
+    },
+    async photos(unit: string, offset: number, limit: number) {
+      const items = (
+        await client.query(
+          'SELECT id,unit_id,evidence_id,caption,reason,actor_id,created_at FROM lumora.inventory_photos WHERE unit_id=$1 ORDER BY created_at DESC,id DESC LIMIT $2 OFFSET $3',
+          [unit, limit, offset],
+        )
+      ).rows.map(instants);
+      const total = Number(
+        (
+          await client.query(
+            'SELECT count(*) FROM lumora.inventory_photos WHERE unit_id=$1',
+            [unit],
+          )
+        ).rows[0].count,
+      );
+      return { items, total };
+    },
+    async schedule(unit: string) {
+      const projection = `SELECT ru.id,ru.reservation_id,r.code AS booking_code,r.rental_start,r.rental_end,r.status,ru.allocation_state,ru.handed_over_at,ru.returned_at,ru.inspection_cleared_at
+        FROM lumora.reservation_units ru JOIN lumora.reservations r ON r.id=ru.reservation_id WHERE ru.unit_id=$1`;
+      const today = "(clock_timestamp() AT TIME ZONE 'Asia/Jakarta')::date";
+      const live =
+        "ru.allocation_state NOT IN ('RELEASED','CLEARED') AND r.status NOT IN ('CANCELLED','EXPIRED','COMPLETED')";
+      const current = (
+        await client.query(
+          `${projection} AND ((ru.handed_over_at IS NOT NULL AND ru.inspection_cleared_at IS NULL) OR (${live} AND r.rental_start<=${today} AND r.rental_end>${today})) ORDER BY r.rental_start,ru.id`,
+          [unit],
+        )
+      ).rows.map(instants);
+      const next =
+        (
+          await client.query(
+            `${projection} AND ${live} AND r.rental_start>${today} ORDER BY r.rental_start,ru.id LIMIT 1`,
+            [unit],
+          )
+        ).rows.map(instants)[0] ?? null;
+      return {
+        current,
+        next,
+        next_maintenance:
+          (
+            await client.query(
+              "SELECT id,start_date,end_date,status,version,reason,created_by,created_at,cancelled_at FROM lumora.maintenance_blocks WHERE unit_id=$1 AND status='ACTIVE' AND end_date>(clock_timestamp() AT TIME ZONE 'Asia/Jakarta')::date ORDER BY start_date,id LIMIT 1",
+              [unit],
+            )
+          ).rows.map(instants)[0] ?? null,
+        is_availability: false as const,
+        physical_readiness: 'NOT_ASSERTED' as const,
+      };
+    },
+    async attachPhoto(
+      unit: string,
+      evidence: string,
+      caption: string,
+      reason: string,
+      actor: string,
+    ) {
+      const media = (
+        await client.query(
+          'SELECT kind,archived FROM lumora.media_objects WHERE id=$1 FOR SHARE',
+          [evidence],
+        )
+      ).rows[0];
+      if (!media || media.kind !== 'EVIDENCE' || media.archived)
+        throw new AuthError(400, 'INVALID_REQUEST');
+      if (
+        (
+          await client.query(
+            'SELECT 1 FROM lumora.inventory_photos WHERE evidence_id=$1',
+            [evidence],
+          )
+        ).rowCount
+      )
+        throw new AuthError(409, 'INVALID_STATUS_TRANSITION');
+      const photo = instants(
+        (
+          await client.query(
+            'INSERT INTO lumora.inventory_photos(id,unit_id,evidence_id,caption,reason,actor_id) VALUES($1,$2,$3,$4,$5,$6) RETURNING *',
+            [randomUUID(), unit, evidence, caption, reason, actor],
+          )
+        ).rows[0]!,
+      );
+      await client.query(
+        "INSERT INTO lumora.activity_logs(id,actor_id,action,object_type,object_id) VALUES($1,$2,'INVENTORY_PHOTO_ATTACHED','INVENTORY_PHOTO',$3)",
+        [randomUUID(), actor, photo.id],
+      );
+      return photo;
+    },
+    async rememberPhoto(
+      scope: string,
+      key: string,
+      request: string,
+      actor: string,
+      unit: string,
+      result: unknown,
+    ) {
+      await client.query(
+        'INSERT INTO lumora.inventory_command_keys(command_scope,key_digest,request_digest,actor_id,unit_id,result) VALUES($1,$2,$3,$4,$5,$6)',
+        [scope, key, request, actor, unit, JSON.stringify(result)],
+      );
     },
     async unit(id: string) {
       const row = (

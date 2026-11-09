@@ -1,6 +1,6 @@
 # Admin reservation commands (#48)
 
-Implements PRD FR-07, BR-06 and BR-11 in Express. Admin screens remain #50;
+Implements PRD FR-07, BR-06 and BR-11 in Express. [Admin reservation screens #50](ADMIN_RESERVATION_UI.md) are implemented;
 [read models #49](OPERATIONAL_QUERIES.md) now provide
 list/detail/calendar data. This command boundary reuses checkout validation,
 backend quote/snapshot persistence and the shared Product-locked allocator.

@@ -165,13 +165,19 @@ Admin reservation commands (#48) support manual holds, safe date edits,
 cancellation and Owner-only unpaid approval. See
 [contracts and policy gates](docs/development/ADMIN_RESERVATIONS.md); original
 prices and actual payment/refund records remain separate from operational status.
-Apply the reviewed backend migration before restart. Admin screens remain #50.
+Apply the reviewed backend migration before restart. Reservation screens are implemented in #50.
 
 Operational reads (#49) now provide protected reservation list/detail, unit month
 calendar and dashboard facts with exact balances, explicit unavailable deposit
 state and provisional policy-gated stock. See
 [query contracts and KPI sources](docs/development/OPERATIONAL_QUERIES.md).
-This read-only slice needs no new migration; UI remains #50/#57.
+The reservation/calendar UI is implemented in #50; dashboard UI remains #57.
+
+Admin reservation screens (#50) now include filters/detail, manual entry, safe
+command confirmation/retry and a unit month calendar with a list alternative.
+See [UI behavior and verification](docs/development/ADMIN_RESERVATION_UI.md).
+`npm run test:contracts --workspace fe` validates the client against real Express
+and disposable PostgreSQL, using TEST_DATABASE_ADMIN_URL; no provider key is needed.
 
 ### Prerequisites
 
@@ -381,11 +387,11 @@ Missing test admin configuration fails explicitly, without silently skipping. Te
 
 `.github/workflows/ci.yml` runs on every pull request, push to `main`, and manual dispatch. Three independent Ubuntu jobs each install the pinned Node/npm toolchain and run a clean `npm ci` against the root lockfile:
 
-| Check                                      | Commands and coverage                                                                                                                                                                        |
-| ------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Quality checks`                           | `npm run check`: ESLint (including Next rules), Prettier, strict root/FE/BE typechecks, tooling tests and both workspace unit/HTTP suites                                                    |
-| `Frontend build and smoke`                 | `npm run smoke --workspace fe`: production Next build, dev/production HTTP smoke, and Chromium accessibility interactions                                                                    |
-| `PostgreSQL integration and backend smoke` | `npm run test:db --workspace be`, then `npm run smoke --workspace be`: isolated real DB migration/recovery/precision/readiness tests, backend production build and compiled-entrypoint smoke |
+| Check                                      | Commands and coverage                                                                                                                                                                                                                 |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Quality checks`                           | `npm run check`: ESLint (including Next rules), Prettier, strict root/FE/BE typechecks, tooling tests and both workspace unit/HTTP suites                                                                                             |
+| `Frontend build and smoke`                 | `npm run smoke --workspace fe`: production Next build, dev/production HTTP smoke, and Chromium accessibility interactions                                                                                                             |
+| `PostgreSQL integration and backend smoke` | `npm run test:db --workspace be`, `npm run test:contracts --workspace fe`, then `npm run smoke --workspace be`: isolated real DB migration/recovery/precision/readiness tests, backend production build and compiled-entrypoint smoke |
 
 The database job provisions disposable PostgreSQL 17.9, waits for its health check and supplies a test-only admin URI. Its passwordless trust authentication is restricted to the ephemeral runner's loopback service port; this is not a deployment/production configuration. The harness creates/drops uniquely named test databases and the runner removes the service at job completion. No real DATABASE_URL, Midtrans key, session secret or repository credential is needed by tests. Never add production secrets to PR workflows or enable shell tracing/environment dumps; existing config/CLI tests assert sensitive values are not logged.
 

@@ -114,6 +114,12 @@ Build success alone is insufficient: Tailwind can silently ignore invalid class
 names. Review bracket/variant syntax and generated/computed styles when changing
 arbitrary utilities; frontend lint/type checks do not validate every utility.
 
+Because Preflight is omitted, `border-t border-solid` can leave the browser's
+initial medium border width on the other three edges. Use an edge-specific style,
+for example `border-t [border-top-style:solid] border-border`, for a top divider.
+Use `border border-solid` when all four edges are intended. #50's reservation and
+calendar dividers were visually checked for this native-default interaction.
+
 References: [Tailwind Next.js installation](https://tailwindcss.com/docs/installation/framework-guides/nextjs),
 [omitting Preflight](https://tailwindcss.com/docs/preflight#disabling-preflight),
 [class detection](https://tailwindcss.com/docs/detecting-classes-in-source-files).

@@ -15,6 +15,7 @@ import { checkCheckout } from './checkout.browser.mjs';
 import { checkBooking } from './booking.browser.mjs';
 import { checkPayments } from './payments.browser.mjs';
 import { checkPaymentAdmin } from './payment-admin.browser.mjs';
+import { checkReservations } from './reservations.browser.mjs';
 
 const require = createRequire(import.meta.url);
 const next = require.resolve('next/dist/bin/next');
@@ -23,7 +24,7 @@ const cwd = fileURLToPath(new URL('../', import.meta.url));
 for (const mode of ['start', 'dev']) {
   test(
     `${mode} serves customer/admin shells and no business API`,
-    { timeout: 90000 },
+    { timeout: 150000 },
     async (context) => {
       const probe = createServer();
       probe.listen(0, '127.0.0.1');
@@ -132,6 +133,11 @@ for (const mode of ['start', 'dev']) {
           await context.test(
             'Admin payment ledger, manual/refund/review and privacy journeys',
             () => checkPaymentAdmin(base),
+          );
+        if (mode === 'start')
+          await context.test(
+            'Admin reservation commands, calendar and session privacy',
+            () => checkReservations(base),
           );
       } finally {
         if (process.platform === 'win32') {

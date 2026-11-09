@@ -128,7 +128,9 @@ export function AdminShell({ children }: { children: ReactNode }) {
                         prefetch={false}
                         className="flex items-center min-h-[44px] px-[0.8rem] py-[0.65rem] rounded-control no-underline text-surface aria-[current=page]:text-primary aria-[current=page]:bg-surface-soft aria-[current=page]:font-semibold hover:not-aria-[current=page]:bg-primary-hover hover:not-aria-[current=page]:underline focus-visible:[outline-color:var(--color-surface)]"
                         aria-current={
-                          path === section.href ? 'page' : undefined
+                          adminSection(path)?.href === section.href
+                            ? 'page'
+                            : undefined
                         }
                         onClick={() => setOpen(false)}
                       >

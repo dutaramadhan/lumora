@@ -6,7 +6,14 @@ type Props = { params: Promise<{ section: string[] }> };
 export function generateStaticParams() {
   return adminSections
     .filter(
-      (section) => !['/admin', '/admin/settings/users'].includes(section.href),
+      (section) =>
+        ![
+          '/admin',
+          '/admin/settings/users',
+          '/admin/payments',
+          '/admin/reservations',
+          '/admin/calendar',
+        ].includes(section.href),
     )
     .map((section) => ({
       section: section.href.slice('/admin/'.length).split('/'),

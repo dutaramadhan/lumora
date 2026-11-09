@@ -2,7 +2,7 @@
 
 Express now serves protected reservation list/detail, unit calendar and dashboard
 queries for PRD §7 / FR-08. The commands remain [#48](ADMIN_RESERVATIONS.md), Admin
-reservation/calendar UI remains #50 and dashboard UI remains #57. There is no new
+[reservation/calendar UI #50](ADMIN_RESERVATION_UI.md) is implemented; dashboard UI remains #57. There is no new
 migration, business write, provider call, deposit ledger or operational event API.
 
 ## Access and consistency

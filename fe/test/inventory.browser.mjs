@@ -315,8 +315,8 @@ export async function checkInventory(base) {
     assert.equal(unit.is_active, false);
     await click('Riwayat sewa');
     await click('Berikutnya');
-    assert.equal(allocationPage, 2);
     await page.getByText('Halaman 2 · 21 catatan', { exact: true }).waitFor();
+    assert.equal(allocationPage, 2);
     await click('Sebelumnya');
     await page.getByText('Halaman 1 · 21 catatan', { exact: true }).waitFor();
     await click('Tambah foto unit');
@@ -388,6 +388,7 @@ export async function checkInventory(base) {
     await review();
     role = 'ADMIN';
     await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+    await page.getByText('Admin', { exact: true }).waitFor();
     await page.getByRole('dialog').waitFor({ state: 'hidden' });
     assert.equal(await form().count(), 0);
     assert.equal(posts.length > 0, true);

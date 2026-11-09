@@ -418,6 +418,15 @@ The PRD requires `/api/admin/*` functionality but does not name individual comma
 
 ## 8. Authorization, CSRF and scope
 
+**Implemented operational reads #49:** [contracts and sources](development/OPERATIONAL_QUERIES.md)
+defines protected GET `/api/admin/reservations`, `/:id`, `/api/admin/calendar`
+and `/api/admin/dashboard`. Filter-bound keyset pagination, fresh Admin/Owner
+authority and one repeatable database snapshot apply. Calendar schedules never
+assert physical readiness; dashboard stock remains policy-gated and provisional.
+Actual rental receipts/refunds/review funds are distinct from deposit expectations;
+the unimplemented actual deposit/operation ledgers are explicitly unavailable.
+Admin screens remain #50/#57, with no new domain command or migration.
+
 **Implemented reservation commands #48:** [Admin reservations](development/ADMIN_RESERVATIONS.md)
 defines POST `/api/admin/reservations`, `/:id/reschedule`, `/:id/cancel` and
 Owner-only `/:id/approve-without-payment`. They require actor-scoped idempotency,
@@ -427,7 +436,8 @@ backend quote and holds stock without inventing payment. Shared Product locking,
 physical-history checks, immutable prices and original hold expiry apply.
 Production rescheduling stays gated pending #12; only explicit synthetic
 same-duration/no-price-change fixtures run. Cancellation never creates a refund;
-late verified funds require review. Reads/screens remain #49/#50.
+late verified funds require review. Scoped reads are implemented in #49;
+screens remain #50.
 
 **Implemented inventory #31:** [INVENTORY.md](development/INVENTORY.md) documents Admin/Owner `GET /api/admin/inventory`, paginated `GET /:unitId/history`, and POST `/:unitId/condition`, `/:unitId/maintenance`, `/:unitId/maintenance/:maintenanceId/cancel`. Commands require JSON, CSRF, reason, optimistic version and actor-scoped `Idempotency-Key`. Product serialization and fresh session/role/conflict checks govern both first execution and replay. No public inventory IDs/history are exposed; maintenance creation still requires #12 scheduling approval and repair closure remains #54.
 

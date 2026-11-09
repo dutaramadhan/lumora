@@ -141,6 +141,17 @@ Scheduled rental end may have passed while the item is still out or awaiting ins
 
 ## 6. Pricing and snapshot
 
+**Operational read models #49:** [reservation/calendar/dashboard queries](development/OPERATIONAL_QUERIES.md)
+use fresh scoped authority and a REPEATABLE READ snapshot across current status,
+units, original agreements, payment views and normalized history. They neither
+lock/allocate stock nor invoke providers. Provisional dashboard stock reuses the
+same eligibility SQL and extracted scheduling validator as the allocator; normal
+production policy gates stay intact. Calendar schedules and physical evidence
+are distinct. Monthly cash aggregates follow actual receipt/refund instants in
+Jakarta and exclude deposit expectations; unfinished deposit/operation ledgers
+are unavailable. Full Owner reports remain separately scoped; no second backend
+or browser business authority is introduced.
+
 **Admin commands #48:** [manual reservations/date edits/cancellation](development/ADMIN_RESERVATIONS.md)
 reuse the Product-first allocator and checkout snapshot writer. Fresh authority,
 actor-scoped command replay, reservation version and physical-history checks

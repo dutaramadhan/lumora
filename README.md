@@ -165,7 +165,13 @@ Admin reservation commands (#48) support manual holds, safe date edits,
 cancellation and Owner-only unpaid approval. See
 [contracts and policy gates](docs/development/ADMIN_RESERVATIONS.md); original
 prices and actual payment/refund records remain separate from operational status.
-Apply the reviewed backend migration before restart. List/calendar/UI remain #49/#50.
+Apply the reviewed backend migration before restart. Admin screens remain #50.
+
+Operational reads (#49) now provide protected reservation list/detail, unit month
+calendar and dashboard facts with exact balances, explicit unavailable deposit
+state and provisional policy-gated stock. See
+[query contracts and KPI sources](docs/development/OPERATIONAL_QUERIES.md).
+This read-only slice needs no new migration; UI remains #50/#57.
 
 ### Prerequisites
 

@@ -180,6 +180,15 @@ payloads or credentials enter this table; down refuses populated/future history.
 
 ## 7. Migration and seed rules
 
+**Operational query snapshot #49:** list/detail/calendar/dashboard read existing
+reservations, units, maintenance, reservation/payment/activity history and exact
+payment-total views in one REPEATABLE READ transaction with fresh authority checks.
+No table, migration or ledger is added. Bounded keyset cursors preserve timestamp/
+kind/UUID ordering; calendar uses half-open local months. Monthly aggregates filter
+UTC receipt/refund instants using Jakarta calendar-month bounds and retain numeric
+precision as integer strings. Deposit expectations never become collected cash.
+See [query semantics](development/OPERATIONAL_QUERIES.md).
+
 **Admin reservation history #48:** migration `202611080007_admin_reservations.sql`
 adds append-only `reservation_events` (reservation/actor/action/reason/policy and
 bounded before/after operative/unit state) and `reservation_command_keys`

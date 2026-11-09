@@ -1,5 +1,13 @@
 # Shared transactional allocation (#29)
 
+**Fulfillment extension #52:** `AllocationTransaction.assertHandoff` validates the
+complete existing RESERVED unit set without selecting replacements. It applies
+the shared full-period condition/collision/maintenance rules but always rejects
+prior unreturned/uninspected physical history, regardless of future-allocation
+allowances. Clearance must precede now (READY) or each actual handover timestamp.
+It retains the same scoped Product transaction and deterministic locks; separate
+finance/window gates are documented in [FULFILLMENT.md](FULFILLMENT.md).
+
 `be/src/modules/inventory/allocation.service.ts` is the internal allocation entry
 point for future public/Admin booking, maintenance and reschedule commands. Its
 repository owns SQL and transaction cleanup. This issue adds no routes, provider

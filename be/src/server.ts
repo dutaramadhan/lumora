@@ -40,6 +40,8 @@ import { createOperationalService } from './modules/reservations/operational.ser
 import { createOperationalRouter } from './modules/reservations/operational.controller.js';
 import { createDepositService } from './modules/finance/deposit.service.js';
 import { createDepositRouter } from './modules/finance/deposit.controller.js';
+import { createFulfillmentService } from './modules/operations/fulfillment.service.js';
+import { createFulfillmentRouter } from './modules/operations/fulfillment.controller.js';
 import {
   validateLocalSandbox,
   assertSandboxDatabase,
@@ -157,6 +159,23 @@ try {
   admin.use(createManualFinanceRouter(manualFinance));
   admin.use(
     createDepositRouter(await createDepositService(database.pool, allocator)),
+  );
+  admin.use(
+    createFulfillmentRouter(
+      await createFulfillmentService(
+        database.pool,
+        allocator,
+        sandbox
+          ? {
+              purpose: 'SYNTHETIC',
+              before_start_days: 0,
+              after_start_days: 0,
+              reference:
+                'Local sandbox same-day fixture; no approved operating hours',
+            }
+          : undefined,
+      ),
+    ),
   );
   admin.use(
     createReviewRouter(

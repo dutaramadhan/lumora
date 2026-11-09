@@ -186,6 +186,15 @@ all-unit inspection remains fail-closed until #54's physical writer is available
 See [deposit contracts, accounting and rollout](docs/development/DEPOSITS.md).
 Settlement UI and whole-lifecycle acceptance remain #56/#58.
 
+Fulfillment backend (#52) now supplies protected delivery/pickup reads and explicit
+prepare/ready/handover commands with atomic per-unit recipient/time/evidence logs.
+Owner approved pickup shortcuts and verified snapshot DP as the handover minimum;
+actual deposit and shared physical-clearance gates remain mandatory. Apply the
+additive fulfillment migration before backend restart. Production operating-window
+approval remains #12; local sandbox uses a clearly synthetic same-start-day window.
+See [fulfillment contracts and rollout](docs/development/FULFILLMENT.md). UI remains
+#53 and physical return/inspection/repair remains #54.
+
 ### Prerequisites
 
 - **Node.js 22.23.1** (pinned in `.nvmrc`, `.node-version` and `package.json`).

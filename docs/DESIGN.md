@@ -422,6 +422,11 @@ If these statuses are adopted, ensure changes are explicitly reflected in `DATAB
 
 ### 6.4 Reservations `/admin/reservations` [PRD]
 
+**Implemented #50:** [Admin reservation UI](development/ADMIN_RESERVATION_UI.md)
+records list/detail/manual commands, recovery, session privacy and responsive
+calendar/list behavior. Existing style tokens remain proposals as documented;
+this implementation does not approve commercial policy or complete launch QA.
+
 **List:** booking code, customer, product, period, unit(s), reservation status, payment status, total, actions. Filters for code/name/WhatsApp, date range, status, payment state, physical unit; product filter is optional while there is only one product. Mobile uses stacked records instead of an unreadable table.
 
 **Detail hierarchy:** booking identity → rental/event summary → product/pricing snapshot → allocated units → paid/outstanding → fulfillment → deposit → unit returns/inspections/damage → activity log.

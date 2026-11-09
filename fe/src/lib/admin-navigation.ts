@@ -15,6 +15,14 @@ export const adminSections = [
   { href: '/admin/settings/users', label: 'Akses pengguna', owner: true },
 ] as const;
 export function adminSection(path: string) {
+  if (
+    /^\/admin\/reservations\/[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(
+      path,
+    )
+  )
+    return adminSections.find(
+      (section) => section.href === '/admin/reservations',
+    );
   return adminSections.find((section) => section.href === path);
 }
 export function canVisitAdmin(path: string, role: AdminRole) {

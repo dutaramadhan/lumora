@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
+import { calendar, unitChoices } from './support/reservations.mjs';
 
 export async function checkAdminSession(base) {
   const browser = await chromium.launch({
@@ -116,6 +117,17 @@ export async function checkAdminSession(base) {
       return send({ error: { code: 'INTERNAL_ERROR' } }, 503);
     if (path === '/api/admin/payments')
       return send({ data: { items: [], next_cursor: null } });
+    if (path === '/api/admin/reservations' && request.method() === 'GET')
+      return send({ data: { items: [], next_cursor: null } });
+    if (path === '/api/admin/inventory' && request.method() === 'GET')
+      return send({ data: { items: unitChoices } });
+    if (path === '/api/admin/calendar' && request.method() === 'GET')
+      return send({
+        data: {
+          ...calendar(new URL(request.url()).searchParams.get('month')),
+          items: [],
+        },
+      });
     throw new Error('Unexpected protected API path');
   });
   const page = await context.newPage();
@@ -246,7 +258,9 @@ export async function checkAdminSession(base) {
               ? 'Produk Lumora'
               : name === 'Pengaturan'
                 ? 'Pengaturan bisnis'
-                : name,
+                : name === 'Kalender'
+                  ? 'Kalender unit'
+                  : name,
           exact: true,
         })
         .waitFor();
@@ -254,7 +268,23 @@ export async function checkAdminSession(base) {
         await page
           .getByRole('heading', { name: 'Daftar pembayaran', exact: true })
           .waitFor();
-      if (!['Produk', 'Pengaturan', 'Pembayaran'].includes(name))
+      if (name === 'Reservasi')
+        await page
+          .getByText('Tidak ada reservasi yang sesuai filter.')
+          .waitFor();
+      if (name === 'Kalender')
+        await page
+          .getByRole('button', { name: 'Daftar jadwal', exact: true })
+          .waitFor();
+      if (
+        ![
+          'Produk',
+          'Pengaturan',
+          'Pembayaran',
+          'Reservasi',
+          'Kalender',
+        ].includes(name)
+      )
         assert.match(
           await page.getByRole('main').innerText(),
           /belum tersedia/,

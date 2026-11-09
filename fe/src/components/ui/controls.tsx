@@ -107,6 +107,7 @@ type TextFieldProps = Omit<InputHTMLAttributes<HTMLInputElement>, 'type'> &
       | 'tel'
       | 'date'
       | 'datetime-local'
+      | 'month'
       | 'number'
       | 'search'
       | 'url';

@@ -141,6 +141,15 @@ Scheduled rental end may have passed while the item is still out or awaiting ins
 
 ## 6. Pricing and snapshot
 
+**Admin reservation presentation #50:** [UI/contract verification](development/ADMIN_RESERVATION_UI.md)
+adds authenticated client list/detail/calendar and command forms. Generic Server
+Components render no private records. Shared session-generation and scoped abort
+guards prevent stale identity/route responses, while unknown writes retain their
+immutable body/key for explicit retry. Browser date/BigInt formatting is display
+normalization only; all allocation, snapshots, price, permission and financial
+decisions stay in Express. Native controls/dialogs and inline Tailwind preserve
+the existing privacy shield without a second backend or mutation authority.
+
 **Operational read models #49:** [reservation/calendar/dashboard queries](development/OPERATIONAL_QUERIES.md)
 use fresh scoped authority and a REPEATABLE READ snapshot across current status,
 units, original agreements, payment views and normalized history. They neither

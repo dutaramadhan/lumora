@@ -7,6 +7,8 @@ import { createAuthService } from '../../src/modules/auth/auth.service.js';
 import { createAdminRouter } from '../../src/modules/auth/auth.controller.js';
 import { startServer } from '../../src/lifecycle.js';
 import { loadConfig } from '../../src/config/environment.js';
+import { createOperationalService } from '../../src/modules/reservations/operational.service.js';
+import { createOperationalRouter } from '../../src/modules/reservations/operational.controller.js';
 
 export async function createAdminReservationFixture() {
   const f = await createManualFinanceFixture();
@@ -24,6 +26,12 @@ export async function createAdminReservationFixture() {
     };
     const auth = await createAuthService(f.db.pool, config),
       router = createAdminRouter(auth, config);
+    const reads = await createOperationalService(f.db.pool, {
+      purpose: 'SYNTHETIC',
+      turnaround_days: 0,
+      allow_future_unreturned: false,
+    });
+    router.use(createOperationalRouter(reads));
     router.use(createAdminReservationRouter(service));
     runtime = await startServer(
       { ...loadConfig({ PORT: '3001' }), port: 0 },
@@ -36,6 +44,30 @@ export async function createAdminReservationFixture() {
     return {
       ...f,
       service,
+      reads,
+      async getAdmin(
+        path: string,
+        role: 'OWNER' | 'ADMIN' | 'NONE' = 'ADMIN',
+        headers: Record<string, string> = {},
+      ) {
+        const r = await fetch(
+          `http://127.0.0.1:${addr.port}/api/admin${path}`,
+          {
+            headers: {
+              ...(role === 'NONE'
+                ? {}
+                : {
+                    Cookie:
+                      'lumora_admin=' +
+                      (role === 'OWNER' ? f.ownerToken : f.adminToken),
+                  }),
+              ...headers,
+            },
+            signal: AbortSignal.timeout(15000),
+          },
+        );
+        return { status: r.status, body: await r.json(), headers: r.headers };
+      },
       manual(quantity = 2, start = '2091-11-05', end = '2091-11-06') {
         return {
           booking: {

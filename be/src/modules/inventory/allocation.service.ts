@@ -31,6 +31,25 @@ export interface AllocationTransaction {
   ) => Promise<void>;
 }
 
+export function requireSchedulingPolicy(
+  policy?: SchedulingFixture,
+): SchedulingFixture {
+  if (
+    !policy ||
+    policy.purpose !== 'SYNTHETIC' ||
+    process.env.NODE_ENV === 'production'
+  )
+    throw new AuthError(503, 'BUSINESS_CONFIGURATION_REQUIRED');
+  if (
+    !Number.isInteger(policy.turnaround_days) ||
+    policy.turnaround_days < 0 ||
+    policy.turnaround_days > 366 ||
+    typeof policy.allow_future_unreturned !== 'boolean'
+  )
+    throw new AuthError(400, 'INVALID_REQUEST');
+  return policy;
+}
+
 export function createAllocationService(
   pool: Pool,
   scheduling?: SchedulingFixture,
@@ -38,20 +57,7 @@ export function createAllocationService(
   // Copy once: caller mutation cannot change policy halfway through a transaction.
   const policy = scheduling && { ...scheduling };
   function requirePolicy(): SchedulingFixture {
-    if (
-      !policy ||
-      policy.purpose !== 'SYNTHETIC' ||
-      process.env.NODE_ENV === 'production'
-    )
-      throw new AuthError(503, 'BUSINESS_CONFIGURATION_REQUIRED');
-    if (
-      !Number.isInteger(policy.turnaround_days) ||
-      policy.turnaround_days < 0 ||
-      policy.turnaround_days > 366 ||
-      typeof policy.allow_future_unreturned !== 'boolean'
-    )
-      throw new AuthError(400, 'INVALID_REQUEST');
-    return policy;
+    return requireSchedulingPolicy(policy);
   }
   const repository = createAllocationRepository(pool);
   return {

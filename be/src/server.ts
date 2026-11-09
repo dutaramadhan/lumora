@@ -36,6 +36,8 @@ import { createReviewRouter } from './modules/payments/review.controller.js';
 import { createLedgerRouter } from './modules/payments/ledger.controller.js';
 import { createAdminReservationService } from './modules/reservations/admin-reservation.service.js';
 import { createAdminReservationRouter } from './modules/reservations/admin-reservation.controller.js';
+import { createOperationalService } from './modules/reservations/operational.service.js';
+import { createOperationalRouter } from './modules/reservations/operational.controller.js';
 import {
   validateLocalSandbox,
   assertSandboxDatabase,
@@ -118,6 +120,20 @@ try {
         )
       : undefined;
   const admin = createAdminRouter(auth, authConfig);
+  admin.use(
+    createOperationalRouter(
+      await createOperationalService(
+        database.pool,
+        sandbox
+          ? {
+              purpose: 'SYNTHETIC',
+              turnaround_days: 0,
+              allow_future_unreturned: false,
+            }
+          : undefined,
+      ),
+    ),
+  );
   admin.use(
     createAdminReservationRouter(
       await createAdminReservationService(

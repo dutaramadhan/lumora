@@ -16,12 +16,12 @@ export const adminSections = [
 ] as const;
 export function adminSection(path: string) {
   if (
-    /^\/admin\/reservations\/[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(
+    /^\/admin\/(reservations|deliveries)\/[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(
       path,
     )
   )
     return adminSections.find(
-      (section) => section.href === '/admin/reservations',
+      (section) => section.href === path.slice(0, path.lastIndexOf('/')),
     );
   return adminSections.find((section) => section.href === path);
 }

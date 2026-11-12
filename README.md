@@ -192,8 +192,10 @@ Owner approved pickup shortcuts and verified snapshot DP as the handover minimum
 actual deposit and shared physical-clearance gates remain mandatory. Apply the
 additive fulfillment migration before backend restart. Production operating-window
 approval remains #12; local sandbox uses a clearly synthetic same-start-day window.
-See [fulfillment contracts and rollout](docs/development/FULFILLMENT.md). UI remains
-#53 and physical return/inspection/repair remains #54.
+See [fulfillment contracts and rollout](docs/development/FULFILLMENT.md).
+Admin and Owner can review schedules and record preparation, deposit receipt,
+and per-unit handover in [Pengiriman & pickup](docs/development/FULFILLMENT_UI.md)
+at `/admin/deliveries` (#53). Return and inspection operations are tracked in #54.
 
 ### Prerequisites
 

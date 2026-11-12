@@ -3,7 +3,7 @@
 PRD FR-08/BR-04/DEP-01 own behavior. Express `operations/fulfillment` adds explicit
 commands and private reads for the existing allocated units. This does not add
 inventory selection, returns/inspection (#54), settlement UI (#56), a courier
-integration or a second backend. #53 owns the delivery/pickup UI.
+integration or a second backend. See the [delivery and pickup workspace](FULFILLMENT_UI.md) for the Admin workflow in #53.
 
 ## Owner decisions — 9 November 2026
 

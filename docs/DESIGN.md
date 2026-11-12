@@ -462,9 +462,11 @@ Never show a global `AVAILABLE` badge as a date-specific booking guarantee. Avai
 
 ### 6.8 Deliveries and handovers `/admin/deliveries` [PRD]
 
-Show scheduled pickup/delivery, responsible operator where recorded, customer, unit, planned time, handover actual time, receiving party, optional photo/evidence, and next expected return.
+Show scheduled pickup/delivery, responsible operator where recorded, customer, unit, planned time, actual handover time, receiving party and required private handover evidence. Show the last day of use separately from the actual return and any approved return appointment.
 
 Represent `PREPARING`, `READY`, and `ON_RENT` through backend-controlled operations. Do not enable physical handover when required deposit/payment or inventory condition checks are unmet under approved policy.
+
+The [fulfillment workspace](development/FULFILLMENT_UI.md) filters schedules by WIB date and shows planned and actual times separately. The operator reviews the complete batch before submitting handover and confirms actual deposit receipt separately.
 
 ### 6.9 Returns, inspection and damage `/admin/returns` [PRD]
 

@@ -117,6 +117,14 @@ export async function checkAdminSession(base) {
       return send({ error: { code: 'INTERNAL_ERROR' } }, 503);
     if (path === '/api/admin/payments')
       return send({ data: { items: [], next_cursor: null } });
+    if (path === '/api/admin/deliveries')
+      return send({
+        data: {
+          items: [],
+          pagination: { page: 1, page_size: 20, has_more: false },
+          is_availability: false,
+        },
+      });
     if (path === '/api/admin/reservations' && request.method() === 'GET')
       return send({ data: { items: [], next_cursor: null } });
     if (path === '/api/admin/inventory' && request.method() === 'GET')
@@ -265,7 +273,9 @@ export async function checkAdminSession(base) {
                   ? 'Kalender unit'
                   : name === 'Inventaris'
                     ? 'Inventaris fisik'
-                    : name,
+                    : name === 'Pengiriman'
+                      ? 'Pengiriman & pickup'
+                      : name,
           exact: true,
         })
         .waitFor();
@@ -289,6 +299,7 @@ export async function checkAdminSession(base) {
           'Reservasi',
           'Kalender',
           'Inventaris',
+          'Pengiriman',
         ].includes(name)
       )
         assert.match(

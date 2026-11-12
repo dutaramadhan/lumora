@@ -227,6 +227,7 @@ export async function createFulfillmentRepository(
             status: r.status,
             version: r.version,
             quantity: r.quantity,
+            dp_due: r.dp_due,
             rental_start: r.rental_start,
             rental_end: r.rental_end,
           },

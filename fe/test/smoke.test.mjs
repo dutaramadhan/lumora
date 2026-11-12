@@ -17,6 +17,7 @@ import { checkPayments } from './payments.browser.mjs';
 import { checkPaymentAdmin } from './payment-admin.browser.mjs';
 import { checkReservations } from './reservations.browser.mjs';
 import { checkInventory } from './inventory.browser.mjs';
+import { checkFulfillment } from './fulfillment.browser.mjs';
 
 const require = createRequire(import.meta.url);
 const next = require.resolve('next/dist/bin/next');
@@ -144,6 +145,11 @@ for (const mode of ['start', 'dev']) {
           await context.test(
             'Physical inventory, maintenance, private photos and safe retry',
             () => checkInventory(base),
+          );
+        if (mode === 'start')
+          await context.test(
+            'Delivery and pickup staging, private evidence and safe retry',
+            () => checkFulfillment(base),
           );
       } finally {
         if (process.platform === 'win32') {

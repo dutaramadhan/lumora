@@ -51,11 +51,14 @@ export function periodText(start: string, end: string) {
   const last = lastUsage(end);
   return dateText(start) + (last === start ? '' : ' – ' + dateText(last));
 }
-export function timeText(value: string | null) {
+export function timeText(
+  value: string | null,
+  timeStyle: 'short' | 'medium' = 'short',
+) {
   return value
     ? new Intl.DateTimeFormat('id-ID', {
         dateStyle: 'medium',
-        timeStyle: 'short',
+        timeStyle,
         timeZone: 'Asia/Jakarta',
       }).format(new Date(value)) + ' WIB'
     : 'Belum tercatat';

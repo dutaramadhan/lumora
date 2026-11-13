@@ -2,7 +2,7 @@
 
 Express now serves protected reservation list/detail, unit calendar and dashboard
 queries for PRD §7 / FR-08. The commands remain [#48](ADMIN_RESERVATIONS.md), Admin
-[reservation/calendar UI #50](ADMIN_RESERVATION_UI.md) is implemented; dashboard UI remains #57. There is no new
+[reservation/calendar UI #50](ADMIN_RESERVATION_UI.md) and dashboard UI #57 use these reads. There is no new
 migration, business write, provider call, deposit ledger or operational event API.
 
 The later [deposit ledger #55](DEPOSITS.md) is a dedicated private endpoint.
@@ -96,6 +96,12 @@ A blank lane, GOOD global condition or calendar date alone cannot promise a safe
 handoff. Use the shared availability/command flows for current stock decisions.
 
 ## Dashboard sources
+
+The Admin home fetches this projection after session verification. Cards open
+the relevant operational workspaces and task rows link directly to the booking's
+handoff or return record. The screen distinguishes missing scheduling policy,
+empty task lists, and invalid or unavailable sections. Cash amounts retain
+integer rupiah precision and review funds remain separate from rental receipts.
 
 The database anchors server time, business date and calendar month in
 `Asia/Jakarta`; bounds are converted to UTC for movement filters.

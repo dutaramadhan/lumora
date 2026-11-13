@@ -115,6 +115,8 @@ export async function checkAdminSession(base) {
       ].includes(path)
     )
       return send({ error: { code: 'INTERNAL_ERROR' } }, 503);
+    if (path === '/api/admin/dashboard')
+      return send({ error: { code: 'INTERNAL_ERROR' } }, 503);
     if (path === '/api/admin/payments')
       return send({ data: { items: [], next_cursor: null } });
     if (path === '/api/admin/deliveries' || path === '/api/admin/returns')

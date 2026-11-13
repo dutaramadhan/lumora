@@ -42,6 +42,11 @@ export async function checkOwnerEditor(base) {
         contentType: 'application/json',
         body: JSON.stringify({ data }),
       });
+    if (path === '/api/admin/dashboard')
+      return route.fulfill({
+        status: 503,
+        json: { error: { code: 'INTERNAL_ERROR' } },
+      });
     if (path === '/api/admin/me')
       return send({ user: { id, role }, csrf_token: csrf });
     if (role !== 'OWNER')

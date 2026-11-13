@@ -2,7 +2,7 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { useAdminSession } from '../components/admin/session';
-import { FulfillmentCommand } from '../components/admin/fulfillment-command';
+import { OperationalCommand } from '../components/admin/operational-command';
 import {
   EvidenceUpload,
   PrivateEvidence,
@@ -25,6 +25,8 @@ import {
 } from '../components/admin/reservation-display';
 import {
   createFulfillmentAdminClient,
+  definitiveFulfillmentFailure,
+  fulfillmentFailure,
   wibInstant,
   type FulfillmentAction,
   type FulfillmentDetail,
@@ -645,11 +647,13 @@ function FulfillmentRecord({
           </Button>
         </div>
       ) : (
-        <FulfillmentCommand
+        <OperationalCommand
           key={action}
-          action={action}
-          id={id}
-          identity={identity}
+          sendCommand={(body, key) =>
+            client.command(action, id, body, key, identity.csrf)
+          }
+          isDefinitive={definitiveFulfillmentFailure}
+          errorMessage={fulfillmentFailure}
           title={labels[action]}
           disabled={disabled || uploadBusy}
           prepare={prepare}
@@ -807,7 +811,7 @@ function FulfillmentRecord({
             maxLength={500}
             required
           />
-        </FulfillmentCommand>
+        </OperationalCommand>
       )}
       <section aria-label="Riwayat operasional">
         <h2>Riwayat operasional</h2>

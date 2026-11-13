@@ -18,6 +18,7 @@ import { checkPaymentAdmin } from './payment-admin.browser.mjs';
 import { checkReservations } from './reservations.browser.mjs';
 import { checkInventory } from './inventory.browser.mjs';
 import { checkFulfillment } from './fulfillment.browser.mjs';
+import { checkReturns } from './returns.browser.mjs';
 
 const require = createRequire(import.meta.url);
 const next = require.resolve('next/dist/bin/next');
@@ -150,6 +151,11 @@ for (const mode of ['start', 'dev']) {
           await context.test(
             'Delivery and pickup staging, private evidence and safe retry',
             () => checkFulfillment(base),
+          );
+        if (mode === 'start')
+          await context.test(
+            'Per-unit returns, deposit validation and safe retry',
+            () => checkReturns(base),
           );
       } finally {
         if (process.platform === 'win32') {

@@ -6,20 +6,14 @@ import {
   type FormEvent,
   type ReactNode,
 } from 'react';
-import { AdminApiError, type AdminIdentity, record } from '../../lib/api/admin';
-import {
-  createFulfillmentAdminClient,
-  definitiveFulfillmentFailure,
-  fulfillmentFailure,
-  type FulfillmentAction,
-} from '../../lib/api/fulfillment-admin';
+import { AdminApiError, record } from '../../lib/api/admin';
 import { Dialog } from '../ui/dialog';
 import { Button, Feedback } from '../ui/controls';
-const client = createFulfillmentAdminClient();
-export function FulfillmentCommand({
-  action,
-  id,
-  identity,
+
+export function OperationalCommand({
+  sendCommand,
+  errorMessage,
+  isDefinitive,
   disabled,
   title,
   prepare,
@@ -29,9 +23,9 @@ export function FulfillmentCommand({
   onDone,
   onStale,
 }: {
-  action: FulfillmentAction;
-  id: string;
-  identity: AdminIdentity;
+  sendCommand: (body: Record<string, unknown>, key: string) => Promise<unknown>;
+  errorMessage: (error: unknown) => string;
+  isDefinitive: (error: unknown) => boolean;
   disabled: boolean;
   title: string;
   prepare: (form: HTMLFormElement) => Record<string, unknown>;
@@ -117,15 +111,15 @@ export function FulfillmentCommand({
     setReview(null);
     setError('');
     try {
-      await client.command(action, id, a.body, a.key, identity.csrf);
+      await sendCommand(a.body, a.key);
       if (alive.current) {
         attempt.current = null;
         onDone();
       }
     } catch (e) {
       if (!alive.current) return;
-      setError(fulfillmentFailure(e));
-      if (definitiveFulfillmentFailure(e) && !uncertain.current) {
+      setError(errorMessage(e));
+      if (isDefinitive(e) && !uncertain.current) {
         attempt.current = null;
         setLocked(false);
         if (
@@ -191,7 +185,7 @@ export function FulfillmentCommand({
       <Dialog
         open={Boolean(review)}
         title="Konfirmasi pencatatan operasional"
-        description="Server memeriksa ulang versi, pembayaran, deposit, kondisi fisik dan kebijakan jadwal. Bukti unggahan saja belum mencatat serah terima."
+        description="Periksa isian sebelum mengirim. Backend akan memvalidasi kondisi dan versi terbaru."
         onDismiss={() => setReview(null)}
         fallbackFocus={heading}
       >

@@ -112,7 +112,7 @@ export async function createReturnsRepository(
     command(
       session: AdminSession,
       id: string,
-      assignment: string,
+      assignment: string | null,
       input: ReturnCommand,
       key: string,
     ) {
@@ -133,6 +133,45 @@ export async function createReturnsRepository(
         const r = await booking(c, id);
         if (r.version !== input.version)
           throw new AuthError(409, 'RESERVATION_VERSION_CONFLICT');
+        const actor = session.user_id;
+        async function finish(status: string) {
+          await c.query(
+            'UPDATE lumora.reservations SET status=$2,version=version+1,updated_at=clock_timestamp() WHERE id=$1',
+            [id, status],
+          );
+          await c.query(
+            'INSERT INTO lumora.activity_logs(id,actor_id,action,object_type,object_id) VALUES($1,$2,$3,$4,$5)',
+            [
+              randomUUID(),
+              actor,
+              input.action === 'complete'
+                ? 'RESERVATION_COMPLETED'
+                : 'RETURN_' + input.action.toUpperCase().replaceAll('-', '_'),
+              assignment ? 'RESERVATION_UNIT' : 'RESERVATION',
+              assignment ?? id,
+            ],
+          );
+          const result = {
+            reservation: { id, status, version: r.version + 1 },
+            reservation_unit_id: assignment,
+            action: input.action,
+          };
+          await c.query(
+            'INSERT INTO lumora.return_command_keys(actor_id,key_digest,request_digest,reservation_id,result) VALUES($1,$2,$3,$4,$5)',
+            [actor, keyDigest, requestDigest, id, result],
+          );
+          return result;
+        }
+        if (input.action === 'complete') {
+          if (r.status !== 'RETURNED') throw invalidState();
+          const inspection = await c.query<{ ready: boolean }>(
+            'SELECT coalesce(lumora.deposit_inspection_ready($1),false) ready',
+            [id],
+          );
+          if (!inspection.rows[0]?.ready)
+            throw new AuthError(409, 'INSPECTION_REQUIRED');
+          return finish('COMPLETED');
+        }
         if (!['ON_RENT', 'RETURNED', 'COMPLETED'].includes(r.status))
           throw invalidState();
         await c.query(
@@ -152,7 +191,6 @@ export async function createReturnsRepository(
           [input.evidence_id],
         );
         if (!evidence.rowCount) throw new AuthError(400, 'INVALID_EVIDENCE');
-        const actor = session.user_id;
         let status = r.status;
         switch (input.action) {
           case 'receive': {
@@ -293,29 +331,7 @@ export async function createReturnsRepository(
             break;
           }
         }
-        await c.query(
-          'UPDATE lumora.reservations SET status=$2,version=version+1,updated_at=clock_timestamp() WHERE id=$1',
-          [id, status],
-        );
-        await c.query(
-          "INSERT INTO lumora.activity_logs(id,actor_id,action,object_type,object_id) VALUES($1,$2,$3,'RESERVATION_UNIT',$4)",
-          [
-            randomUUID(),
-            actor,
-            'RETURN_' + input.action.toUpperCase().replaceAll('-', '_'),
-            assignment,
-          ],
-        );
-        const result = {
-          reservation: { id, status, version: r.version + 1 },
-          reservation_unit_id: assignment,
-          action: input.action,
-        };
-        await c.query(
-          'INSERT INTO lumora.return_command_keys(actor_id,key_digest,request_digest,reservation_id,result) VALUES($1,$2,$3,$4,$5)',
-          [actor, keyDigest, requestDigest, id, result],
-        );
-        return result;
+        return finish(status);
       });
     },
   };

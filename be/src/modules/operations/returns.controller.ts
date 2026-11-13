@@ -40,6 +40,24 @@ export function createReturnsRouter(
       await repo.read(req.admin!, uuid(req.params.id).toLowerCase()),
     );
   });
+  router.post(
+    '/reservations/:id/returns/complete',
+    operators,
+    async (req, res) => {
+      if (!req.is('application/json'))
+        throw new AuthError(400, 'INVALID_REQUEST');
+      authSuccess(
+        res,
+        await repo.command(
+          req.admin!,
+          uuid(req.params.id).toLowerCase(),
+          null,
+          returnCommand('complete', req.body),
+          commandKey(req.get('Idempotency-Key')),
+        ),
+      );
+    },
+  );
   for (const action of returnActions)
     router.post(
       '/reservations/:id/returns/:assignment/' + action,

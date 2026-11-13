@@ -18,6 +18,7 @@ import {
 
 const client = createReturnsClient();
 export const returnLabels: Record<ReturnAction, string> = {
+  complete: 'Tandai reservasi selesai',
   receive: 'Catat unit kembali',
   inspect: 'Catat inspeksi',
   'review-damage': 'Tetapkan biaya final',
@@ -148,6 +149,8 @@ export function ReturnCommandForm({
       occurred_at: wibInstant(get(prefix + '_time', 'Waktu aktual')),
     });
     switch (action) {
+      case 'complete':
+        return { version, confirmed_complete: confirmed('complete') };
       case 'receive':
         return {
           version,
@@ -287,7 +290,14 @@ export function ReturnCommandForm({
               {moneyText((body.refunded as { amount: string }).amount)}
             </p>
           )}
-          <p>{String(body.reason ?? body.notes)}</p>
+          {action === 'complete' ? (
+            <p>
+              Reservasi akan ditandai selesai. Perbaikan, tagihan, dan deposit
+              tetap ditangani melalui alurnya masing-masing.
+            </p>
+          ) : (
+            <p>{String(body.reason ?? body.notes)}</p>
+          )}
         </div>
       )}
     >
@@ -449,7 +459,14 @@ export function ReturnCommandForm({
           />
         </>
       )}
-      {action !== 'inspect' && (
+      {action === 'complete' && (
+        <CheckboxField
+          label="Saya mengonfirmasi reservasi selesai setelah semua unit kembali dan diinspeksi"
+          name="complete"
+          required
+        />
+      )}
+      {action !== 'inspect' && action !== 'complete' && (
         <TextField
           label="Alasan pencatatan"
           name="reason"

@@ -17,6 +17,10 @@ handover, receipt, inspection, damage review and repair evidence.
    they occur. Existing financial assessment evidence and references carry
    forward when posting another deposit movement.
 
+Use **Tandai reservasi selesai** after all units have returned and been
+inspected. Confirm the transition manually. Repairs, deposit settlement and
+outstanding charges remain actionable after the reservation is completed.
+
 Amounts remain integer rupiah strings. The form previews ledger limits using
 exact arithmetic. Express rechecks the assessment, actual held amount, time,
 inspection state, permission and version. The commands record operator actions

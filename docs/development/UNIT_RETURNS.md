@@ -22,6 +22,13 @@ conflict. Timestamps are UTC with up to six fractional digits. Actual receipt
 follows handover, inspection follows receipt, and repair clearance follows
 inspection. New evidence must be private, eligible and unarchived.
 
+POST `/api/admin/reservations/:id/returns/complete` accepts
+`{version,confirmed_complete:true}`. Admin or Owner can complete a RETURNED
+reservation after the backend verifies an inspection for every returned unit.
+The audited command increments the reservation version and uses the same retry
+contract. It returns a COMPLETED reservation with `reservation_unit_id:null`.
+Physical repair, rental payment and deposit settlement may continue separately.
+
 Receipt changes only its own unit to RETURNED_PENDING_INSPECTION. The last
 receipt changes the reservation to RETURNED. A GOOD inspection clears that unit.
 Both damage classifications require an explicit, evidenced repair closure before

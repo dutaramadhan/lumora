@@ -130,6 +130,19 @@ export async function checkReturns(base) {
         };
         return route.abort('failed');
       }
+      if (path === routeBase + '/returns/complete') {
+        assert.deepEqual(body, {
+          version: booking.version,
+          confirmed_complete: true,
+        });
+        booking.version++;
+        booking.status = 'COMPLETED';
+        return send({
+          reservation: booking,
+          reservation_unit_id: null,
+          action: 'complete',
+        });
+      }
       assert.equal(path, routeBase + '/deposits/settle');
       if (settlementError) {
         settlementError = false;
@@ -238,6 +251,12 @@ export async function checkReturns(base) {
     p.ledger.inspection_complete = true;
     await btn('Muat data terbaru').click();
     await page.getByText('Terblokir · perbaikan diperlukan').waitFor();
+    await btn('Tandai reservasi selesai').click();
+    await page.getByLabel('Saya mengonfirmasi reservasi selesai').check();
+    await btn('Tinjau perintah').click();
+    await btn('Kirim perintah').click();
+    await page.getByText('Selesai', { exact: true }).waitFor();
+    await page.getByText('Terblokir · perbaikan diperlukan').waitFor();
     await btn('Selesaikan deposit').click();
     await page.getByLabel('Referensi penilaian').fill('REF-SYNTHETIC');
     await page.getByLabel('Rujukan kebijakan').fill('Kebijakan sintetis');
@@ -266,7 +285,7 @@ export async function checkReturns(base) {
         'Jumlah penggunaan dan pengembalian melebihi deposit dipegang.',
       )
       .waitFor();
-    assert.equal(writes.length, 2);
+    assert.equal(writes.length, 3);
     await amount.fill('2000');
     await btn('Tinjau perintah').click();
     await btn('Kirim perintah').click();

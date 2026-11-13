@@ -23,8 +23,17 @@ export const returnActions = [
   'close-repair',
 ] as const;
 export type ReturnAction = (typeof returnActions)[number];
-export function returnCommand(action: ReturnAction, value: unknown) {
+export function returnCommand(
+  action: ReturnAction | 'complete',
+  value: unknown,
+) {
   switch (action) {
+    case 'complete': {
+      const row = object(value, ['version', 'confirmed_complete']);
+      if (row.confirmed_complete !== true)
+        throw new AuthError(400, 'INVALID_REQUEST');
+      return { action, version: version(row.version) } as const;
+    }
     case 'receive': {
       const row = object(value, [
         ...proofFields,

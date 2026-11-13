@@ -688,6 +688,242 @@ test('revocation while waiting denies both writes and immutable command replay',
   }
 });
 
+test('AC-09: real handover, partial return, repair and competing settlement preserve physical and financial history', async () => {
+  const f = await fixture();
+  try {
+    const command = async (path: string, body: unknown, key = randomUUID()) =>
+      f.postAdmin(f.path + path, body, 'ADMIN', key);
+    const read = async (path: string) => {
+      const result = await f.getAdmin(f.path + path);
+      assert.equal(result.status, 200, JSON.stringify(result.body));
+      return result.body.data;
+    };
+    const ok = async (path: string, body: unknown) => {
+      const result = await command(path, body);
+      assert.equal(result.status, 200, JSON.stringify(result.body));
+      return result.body.data;
+    };
+    const evidence = { evidence_id: f.evidence.id };
+    const reason = 'Synthetic lifecycle evidence';
+    await f.fund(true, false);
+    const before = await f.read();
+    const held = BigInt(before.deposit.expected_amount);
+    assert.ok(held >= 2n);
+    const rental = before.payments;
+    assert.equal(
+      (await command('/handover', await f.payload())).body.error.code,
+      'DEPOSIT_REQUIRED',
+    );
+    assert.equal((await counts(f)).movements, '0');
+    await f.fund(false, true);
+    const handover = await ok('/handover', await f.payload());
+    let version = handover.reservation.version as number;
+    const [first, second] = before.units as { id: string; unit_id: string }[];
+    assert.ok(first && second);
+    const a = '/returns/' + first.id;
+    const b = '/returns/' + second.id;
+    const receive = async (path: string) =>
+      ok(path + '/receive', {
+        ...evidence,
+        reason,
+        version: version++,
+        receiver: 'Synthetic operator',
+        occurred_at: await f.stamp(),
+      });
+    const inspect = async (path: string, damaged: boolean) =>
+      ok(path + '/inspect', {
+        ...evidence,
+        version: version++,
+        notes: reason,
+        occurred_at: await f.stamp(),
+        condition: damaged ? 'DAMAGED' : 'GOOD',
+        ...(damaged
+          ? {
+              damage: {
+                description: 'Synthetic damage',
+                estimated_cost: String(held),
+              },
+            }
+          : {}),
+      });
+    const available = async () => {
+      const product = (
+        await f.db.pool.query(
+          'SELECT product_id FROM lumora.reservations WHERE id=$1',
+          [f.id],
+        )
+      ).rows[0].product_id as string;
+      const dates = (
+        await f.db.pool.query(
+          'SELECT rental_end AS start, rental_end+1 AS finish FROM lumora.reservations WHERE id=$1',
+          [f.id],
+        )
+      ).rows[0];
+      return f.allocator.withProduct(product, (tx) =>
+        tx.available({ start: dates.start, end: dates.finish }),
+      );
+    };
+    const damage = String(held + 50n);
+    const assessment = {
+      ledger_version: 1,
+      damage_amount: damage,
+      assessment_reference: 'Synthetic agreed amount',
+      policy_reference: 'Synthetic policy only',
+      assessment_evidence_id: f.evidence.id,
+      confirmed_assessment: true,
+      reason,
+    };
+    assert.equal((await receive(a)).reservation.status, 'ON_RENT');
+    assert.deepEqual(await available(), []);
+    assert.equal((await inspect(a, false)).reservation.status, 'ON_RENT');
+    assert.deepEqual(await available(), [first.unit_id]);
+    assert.equal(
+      (await command('/deposits/settle', assessment)).body.error.code,
+      'INSPECTION_REQUIRED',
+    );
+    assert.equal((await receive(b)).reservation.status, 'RETURNED');
+    const complete = { version, confirmed_complete: true };
+    assert.equal(
+      (await command('/returns/complete', complete)).body.error.code,
+      'INSPECTION_REQUIRED',
+    );
+    await inspect(b, true);
+    assert.deepEqual(await available(), [first.unit_id]);
+    assert.equal((await read('/returns')).reservation.status, 'RETURNED');
+    assert.equal(
+      (await command('/returns/complete', complete)).body.error.code,
+      'RESERVATION_VERSION_CONFLICT',
+    );
+    const completion = { version, confirmed_complete: true };
+    const completionKey = randomUUID();
+    assert.equal(
+      (
+        await command('/returns/complete', {
+          ...completion,
+          confirmed_complete: false,
+        })
+      ).status,
+      400,
+    );
+    const completed = await command(
+      '/returns/complete',
+      completion,
+      completionKey,
+    );
+    assert.equal(completed.status, 200, JSON.stringify(completed.body));
+    assert.equal(completed.body.data.reservation.status, 'COMPLETED');
+    assert.deepEqual(
+      (await command('/returns/complete', completion, completionKey)).body.data,
+      completed.body.data,
+    );
+    assert.deepEqual(await available(), [first.unit_id]);
+    assert.deepEqual((await f.read()).payments, rental);
+    assert.equal((await read('/deposits')).ledger.held, String(held));
+    version++;
+    await ok(b + '/review-damage', {
+      ...evidence,
+      reason,
+      version: version++,
+      final_cost: damage,
+      confirmed_assessment: true,
+    });
+    const use = {
+      ...assessment,
+      used: {
+        ...evidence,
+        amount: String(held),
+        reference: 'Synthetic use',
+        occurred_at: await f.stamp(),
+      },
+    };
+    const refund = {
+      ...assessment,
+      refunded: {
+        ...evidence,
+        amount: String(held),
+        reference: 'Synthetic refund',
+        method: 'CASH',
+        occurred_at: await f.stamp(),
+      },
+      confirmed_refunded: true,
+    };
+    const requests = [use, refund];
+    const keys = [randomUUID(), randomUUID()];
+    const outcomes = await Promise.all(
+      requests.map((body, i) => command('/deposits/settle', body, keys[i]!)),
+    );
+    assert.deepEqual(outcomes.map((r) => r.status).sort(), [200, 409]);
+    const winner = outcomes.findIndex((r) => r.status === 200);
+    const loser = 1 - winner;
+    assert.equal(outcomes[loser]!.body.error.code, 'DEPOSIT_VERSION_CONFLICT');
+    assert.deepEqual(
+      (await command('/deposits/settle', requests[winner]!, keys[winner]!)).body
+        .data,
+      outcomes[winner]!.body.data,
+    );
+    assert.equal(
+      (
+        await command('/deposits/settle', {
+          ...requests[loser],
+          ledger_version: 2,
+        })
+      ).body.error.code,
+      'DEPOSIT_BUDGET_EXCEEDED',
+    );
+    const settled = await read('/deposits');
+    assert.equal(settled.ledger.held, '0');
+    assert.equal(
+      BigInt(settled.ledger.used) + BigInt(settled.ledger.refunded),
+      held,
+    );
+    assert.equal(settled.ledger.excess_damage, '50');
+    const outstanding = settled.ledger.damage_outstanding as string;
+    await ok('/deposits/damage-receipts', {
+      ledger_version: 2,
+      ...evidence,
+      evidence_id: (await f.image()).id,
+      reason,
+      amount: outstanding,
+      method: 'CASH',
+      reference: 'Synthetic separate damage receipt',
+      occurred_at: await f.stamp(),
+      confirmed_received: true,
+    });
+    assert.deepEqual(await available(), [first.unit_id]);
+    await ok(b + '/close-repair', {
+      ...evidence,
+      reason,
+      version,
+      occurred_at: await f.stamp(),
+      confirmed_serviceable: true,
+    });
+    const returns = await read('/returns');
+    assert.equal(
+      returns.units.find((u: { id: string }) => u.id === second.id).damage
+        .review.final_cost,
+      damage,
+    );
+    assert.ok(
+      returns.units.find((u: { id: string }) => u.id === second.id).damage
+        .repair,
+    );
+    assert.equal((await available()).length, 2);
+    const final = await read('/deposits');
+    assert.equal(final.ledger.damage_outstanding, '0');
+    assert.equal(final.ledger.damage_received, outstanding);
+    assert.equal(final.history.items.length, 2);
+    assert.equal(
+      (await read('/deposits?kind=damage-receipts')).history.items.length,
+      1,
+    );
+    const after = await f.read();
+    assert.deepEqual(after.payments, rental);
+    assert.equal(after.reservation.status, 'COMPLETED');
+  } finally {
+    await f.close();
+  }
+});
+
 test('fulfillment migration is atomic, empty-reversible, preserves identities and refuses later-domain rollback', async () => {
   const isolated = await createTestDatabase(),
     db = createDatabase(isolated.url),

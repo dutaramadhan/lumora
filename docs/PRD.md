@@ -115,6 +115,7 @@ Customer accounts, vouchers/promotions, decoration packages, branches, WhatsApp 
 - **FR-07:** Manual booking uses same allocation rules; manual payment stores amount, method, reference/evidence, time, actor. Owner-only unpaid override needs recorded approval/reason.
 - **FR-08:** Prepare/ready, delivery/pickup, actual handoff/recipient/evidence, rent and return logs; release only after good inspection.
 - **FR-09:** Quantity 2 returns are **per unit**; reservation `RETURNED` only after all complete. Individually cleared units can become available independently subject to scheduling and condition.
+- **Owner clarification (#58):** Admin or Owner manually marks the reservation `COMPLETED` after every assigned unit has returned and been inspected. Pending repairs and outstanding charges do not prevent completion. Physical clearance, rental balances, and deposit settlement follow their own rules.
 - **FR-10:** Record damage detail, evidence, estimated/final charge and review/repair state; unsafe damage blocks allocations.
 - **FR-11:** Normalize WhatsApp; protect customer access by role.
 - **FR-12:** Expense categories maintenance, repair, cleaning, transport, decoration, marketing, other. Cash reporting must distinguish revenue vs deposit liability; surplus is **not accounting profit**.

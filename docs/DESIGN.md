@@ -479,6 +479,8 @@ The [fulfillment workspace](development/FULFILLMENT_UI.md) filters schedules by 
 
 Whole reservation must not become `RETURNED` while another allocated unit is still out or pending return. Show partial return explicitly.
 
+The [returns workspace](development/RETURNS_UI.md) displays receipt, inspection, damage review and repair separately for each assigned unit.
+
 ### 6.10 Deposit management [PRD]
 
 Clearly separate **refundable deposit / jaminan** from rental payments. At handover, show expected versus **actually manually collected** deposit. Required admin fields: collected amount, method, time, proof/reference, actor.

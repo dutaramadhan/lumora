@@ -117,7 +117,7 @@ export async function checkAdminSession(base) {
       return send({ error: { code: 'INTERNAL_ERROR' } }, 503);
     if (path === '/api/admin/payments')
       return send({ data: { items: [], next_cursor: null } });
-    if (path === '/api/admin/deliveries')
+    if (path === '/api/admin/deliveries' || path === '/api/admin/returns')
       return send({
         data: {
           items: [],
@@ -300,6 +300,7 @@ export async function checkAdminSession(base) {
           'Kalender',
           'Inventaris',
           'Pengiriman',
+          'Pengembalian',
         ].includes(name)
       )
         assert.match(

@@ -16,7 +16,7 @@ export const adminSections = [
 ] as const;
 export function adminSection(path: string) {
   if (
-    /^\/admin\/(reservations|deliveries|returns)\/[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(
+    /^\/admin\/(reservations|deliveries|returns|customers)\/[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(
       path,
     )
   )

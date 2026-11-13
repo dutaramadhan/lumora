@@ -20,6 +20,7 @@ import { checkInventory } from './inventory.browser.mjs';
 import { checkFulfillment } from './fulfillment.browser.mjs';
 import { checkReturns } from './returns.browser.mjs';
 import { checkDashboard } from './dashboard.browser.mjs';
+import { checkCustomers } from './customers.browser.mjs';
 
 const require = createRequire(import.meta.url);
 const next = require.resolve('next/dist/bin/next');
@@ -162,6 +163,11 @@ for (const mode of ['start', 'dev']) {
           await context.test(
             'Operational dashboard privacy, exact amounts and recovery',
             () => checkDashboard(base),
+          );
+        if (mode === 'start')
+          await context.test(
+            'Customer search, scope and rental history navigation',
+            () => checkCustomers(base),
           );
       } finally {
         if (process.platform === 'win32') {

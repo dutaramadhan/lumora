@@ -17,6 +17,8 @@ import { createFulfillmentService } from '../../src/modules/operations/fulfillme
 import { createFulfillmentRouter } from '../../src/modules/operations/fulfillment.controller.js';
 import type { HandoffWindowFixture } from '../../src/modules/operations/fulfillment.validation.js';
 import { createManualFinanceRouter } from '../../src/modules/payments/manual.controller.js';
+import { createReturnsRepository } from '../../src/modules/operations/returns.repository.js';
+import { createReturnsRouter } from '../../src/modules/operations/returns.controller.js';
 
 export async function createAdminReservationFixture(
   window?: HandoffWindowFixture,
@@ -53,6 +55,11 @@ export async function createAdminReservationFixture(
       createDepositRouter(await createDepositService(f.db.pool, f.allocator)),
     );
     router.use(createManualFinanceRouter(f.finance));
+    router.use(
+      createReturnsRouter(
+        await createReturnsRepository(f.db.pool, f.allocator),
+      ),
+    );
     router.use(
       createFulfillmentRouter(
         await createFulfillmentService(f.db.pool, f.allocator, window),

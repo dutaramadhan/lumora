@@ -76,7 +76,10 @@ export function allocationQueries(client: PoolClient, product: string) {
              OR (ru.handed_over_at IS NOT NULL AND ru.inspection_cleared_at IS NULL
                AND (ru.returned_at IS NOT NULL OR NOT $6::boolean
                  OR r.rental_end <= (clock_timestamp() AT TIME ZONE 'Asia/Jakarta')::date
-                 OR $2::date < r.rental_end))))
+                 OR $2::date < r.rental_end))
+             OR (ru.inspection_cleared_at IS NOT NULL
+               AND $2::date < (ru.inspection_cleared_at AT TIME ZONE 'Asia/Jakarta')::date+$4::integer
+               AND $3::date+$4::integer > r.rental_start)))
          AND NOT EXISTS (
            SELECT 1 FROM lumora.maintenance_blocks m WHERE m.unit_id=u.id AND m.status='ACTIVE'
              AND $2::date < m.end_date+$4::integer AND $3::date+$4::integer > m.start_date)

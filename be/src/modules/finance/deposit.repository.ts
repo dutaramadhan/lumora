@@ -359,6 +359,24 @@ export function createDepositRepository(
         const d = await ensure(c, r);
         version(d, input.ledger_version);
         await inspection(c, id);
+        // Physical review supplies the agreed per-unit amounts. Older inspection
+        // records may lack a damage detail, so keep their existing settlement path.
+        const physical = (
+          await c.query<{ pending: boolean; total: string | null }>(
+            `SELECT coalesce(bool_or(rv.return_item_id IS NULL),false) pending,
+             sum(rv.final_cost)::text total
+           FROM lumora.reservation_units u JOIN lumora.return_items i ON i.reservation_unit_id=u.id
+           JOIN lumora.unit_damages d ON d.return_item_id=i.id
+           LEFT JOIN lumora.unit_damage_reviews rv ON rv.return_item_id=d.return_item_id
+           WHERE u.reservation_id=$1`,
+            [id],
+          )
+        ).rows[0]!;
+        if (
+          physical.pending ||
+          (physical.total !== null && physical.total !== input.damage_amount)
+        )
+          throw new AuthError(409, 'DAMAGE_ASSESSMENT_CONFLICT');
         if (input.used) await afterInspection(c, id, input.used);
         if (input.refunded) await afterInspection(c, id, input.refunded);
         const previous = (

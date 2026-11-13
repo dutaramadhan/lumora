@@ -30,6 +30,119 @@ async function manual(
   return (created.receipt as { reservation: { id: string } }).reservation.id;
 }
 
+test('customer directory normalizes contact search and scopes paginated history to one profile', async () => {
+  const f = await createAdminReservationFixture();
+  try {
+    for (let n = 0; n < 26; n++) {
+      const start = day('2091-01-01', n);
+      const body = f.manual(1, start, day(start, 1));
+      body.booking.customer.whatsapp =
+        n % 2 ? '081111111111' : '+62 (811) 1111-1111';
+      const r = await f.postAdmin('/reservations', body);
+      assert.equal(r.status, 201, JSON.stringify(r.body));
+    }
+    const read = async (path: string, role: 'ADMIN' | 'OWNER' = 'ADMIN') => {
+      const r = await f.getAdmin(path, role);
+      assert.equal(r.status, 200, JSON.stringify(r.body));
+      assert.match(r.headers.get('cache-control') ?? '', /no-store/);
+      return r.body.data;
+    };
+    const results = await Promise.all(
+      ['081111111111', '6281111111111', '+62 (811) 1111-1111'].map((phone) =>
+        read('/customers?' + new URLSearchParams({ whatsapp: phone })),
+      ),
+    );
+    assert.deepEqual(results[0], results[1]);
+    assert.deepEqual(results[1], results[2]);
+    assert.equal(results[0].items.length, 1);
+    const customer = results[0].items[0];
+    assert.equal(customer.whatsapp, '+6281111111111');
+    assert.deepEqual(Object.keys(customer).sort(), [
+      'created_at',
+      'email',
+      'full_name',
+      'id',
+      'whatsapp',
+    ]);
+    assert.equal((await read('/customers?name=%25')).items.length, 0);
+    const foreign = randomUUID();
+    await f.db.pool.query(
+      "INSERT INTO lumora.customers(id,full_name,whatsapp_normalized) VALUES($1,'Synthetic other profile','+628222222222')",
+      [foreign],
+    );
+    const path = '/customers/' + customer.id + '/history';
+    const first = await read(path, 'OWNER');
+    assert.equal(first.items.length, 25);
+    assert.ok(first.next_cursor);
+    assert.deepEqual(Object.keys(first.items[0]).sort(), [
+      'code',
+      'created_at',
+      'fulfillment',
+      'id',
+      'quantity',
+      'rental_end',
+      'rental_start',
+      'status',
+    ]);
+    const query = '?after=' + first.next_cursor;
+    const second = await read(path + query);
+    assert.ok(second.items.length > 0);
+    assert.equal(
+      new Set([...first.items, ...second.items].map((r) => r.id)).size,
+      first.items.length + second.items.length,
+    );
+    assert.equal(second.next_cursor, null);
+    assert.equal(
+      (await f.getAdmin('/customers/' + foreign + '/history' + query)).body
+        .error.code,
+      'INVALID_CURSOR',
+    );
+    assert.equal(
+      (await read('/customers/' + foreign + '/history')).items.length,
+      0,
+    );
+    assert.equal(
+      (await f.getAdmin('/customers/' + randomUUID() + '/history')).status,
+      404,
+    );
+    assert.equal((await f.getAdmin('/customers?whatsapp=invalid')).status, 400);
+    assert.equal((await f.getAdmin('/customers?name=A&name=B')).status, 400);
+    for (const target of ['/customers?whatsapp=081111111111', path]) {
+      const denied = await f.getAdmin(target, 'NONE');
+      assert.equal(denied.status, 401);
+      assert.equal(denied.body.data, undefined);
+      assert.doesNotMatch(
+        JSON.stringify(denied.body),
+        /6281111111111|081111111111|full_name/,
+      );
+    }
+    assert.equal(
+      (await f.postAdmin('/customers', { full_name: 'Synthetic' })).status,
+      404,
+    );
+    await f.db.pool.query(
+      `INSERT INTO lumora.customers(id,full_name,whatsapp_normalized)
+       SELECT gen_random_uuid(),'Synthetic pagination', '+62830000'||n FROM generate_series(1,26) n`,
+    );
+    const directory = await read('/customers?name=pagination');
+    assert.equal(directory.items.length, 25);
+    assert.ok(directory.next_cursor);
+    const rest = await read(
+      '/customers?name=pagination&after=' + directory.next_cursor,
+    );
+    assert.equal(rest.items.length, 1);
+    assert.equal(rest.next_cursor, null);
+    assert.ok(directory.items.every((row) => row.id !== rest.items[0].id));
+    assert.equal(
+      (await f.getAdmin('/customers?after=' + directory.next_cursor)).body.error
+        .code,
+      'INVALID_CURSOR',
+    );
+  } finally {
+    await f.close();
+  }
+});
+
 test('reservation list filters exact scope, literal name/phone/period/unit and paginates without duplicates', async () => {
   const f = await createAdminReservationFixture();
   try {

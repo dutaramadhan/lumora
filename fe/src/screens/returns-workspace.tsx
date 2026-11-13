@@ -492,6 +492,17 @@ function ReturnsRecord({
                 >
                   Muat data terbaru
                 </Button>
+                {detail.reservation.status === 'RETURNED' && (
+                  <Button
+                    className="ms-2 mt-2"
+                    disabled={
+                      disabled || !!command || !deposit.inspectionComplete
+                    }
+                    onClick={() => open('complete')}
+                  >
+                    {returnLabels.complete}
+                  </Button>
+                )}
               </div>
               <div className="grid gap-4 lg:grid-cols-2">
                 {detail.units.map((unit) => (

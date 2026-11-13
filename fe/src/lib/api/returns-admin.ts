@@ -12,6 +12,7 @@ import {
 } from './fulfillment-admin';
 
 export type ReturnAction =
+  | 'complete'
   | 'receive'
   | 'inspect'
   | 'review-damage'
@@ -253,7 +254,9 @@ export function createReturnsClient(fetcher: typeof fetch = fetch) {
       const finance = action === 'settle' || action === 'damage-receipts';
       const path = finance
         ? '/deposits/' + action
-        : '/returns/' + reservationId(unit) + '/' + action;
+        : action === 'complete'
+          ? '/returns/complete'
+          : '/returns/' + reservationId(unit) + '/' + action;
       const d = record(
         (
           await request(`${base(id)}${path}`, {
@@ -287,6 +290,8 @@ export function createReturnsClient(fetcher: typeof fetch = fetch) {
         )
           throw new TypeError('Invalid return receipt');
         oneOf<ReservationState>(r.status, ['ON_RENT', 'RETURNED', 'COMPLETED']);
+        if (action === 'complete' && r.status !== 'COMPLETED')
+          throw new TypeError('Invalid completion receipt');
       }
     },
   };

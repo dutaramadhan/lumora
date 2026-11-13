@@ -29,6 +29,16 @@ const listColumns = `r.id,r.code,r.status,r.version,r.rental_start,r.rental_end,
  t.rental_total::text,t.net_paid::text,t.outstanding::text,t.unresolved_received_funds::text,t.aggregate_payment_state,
  coalesce((SELECT jsonb_agg(jsonb_build_object('id',u.unit_id,'code',i.code,'allocation_state',u.allocation_state) ORDER BY u.unit_id)
  FROM lumora.reservation_units u JOIN lumora.inventory_units i ON i.id=u.unit_id WHERE u.reservation_id=r.id),'[]'::jsonb) units`;
+const customerColumns = 'id,full_name,whatsapp_normalized AS whatsapp,email';
+function customerPage(rows: Record<string, unknown>[], scope: string) {
+  return {
+    items: rows.slice(0, 25).map(({ created_at, ...row }) => ({
+      ...row,
+      created_at: utc(created_at as string),
+    })),
+    next_cursor: rows.length > 25 ? encodeCursor(rows[24]!, scope) : null,
+  };
+}
 function listDto(row: Record<string, unknown>) {
   const { deposit_expected, ...rest } = row;
   return {
@@ -89,6 +99,52 @@ export function createOperationalRepository(
     };
   }
   return {
+    customers: (
+      session: AdminSession,
+      filter: {
+        name: string | null;
+        phone: string | null;
+        after: string | null;
+      },
+    ) =>
+      read(session, async (c) => {
+        const { after: token, ...search } = filter;
+        const scope = cursorScope('customers', search);
+        const after = decodeCursor(token, scope);
+        const { rows } = await c.query(
+          `SELECT ${customerColumns},created_at FROM lumora.customers
+           WHERE ($1::text IS NULL OR position(lower($1) in lower(full_name))>0)
+             AND ($2::text IS NULL OR whatsapp_normalized=$2)
+             AND ($3::timestamptz IS NULL OR (created_at,id)<($3::timestamptz,$4::uuid))
+           ORDER BY created_at DESC,id DESC LIMIT 26`,
+          [search.name, search.phone, after?.at ?? null, after?.id ?? null],
+        );
+        return customerPage(rows, scope);
+      }),
+    customerHistory: (
+      session: AdminSession,
+      id: string,
+      token: string | null,
+    ) =>
+      read(session, async (c) => {
+        const scope = cursorScope('customer-history', { id });
+        const after = decodeCursor(token, scope);
+        const customer = (
+          await c.query(
+            `SELECT ${customerColumns} FROM lumora.customers WHERE id=$1`,
+            [id],
+          )
+        ).rows[0];
+        if (!customer) throw new AuthError(404, 'NOT_FOUND');
+        const { rows } = await c.query(
+          `SELECT id,code,status,rental_start,rental_end,quantity,fulfillment,created_at
+           FROM lumora.reservations WHERE customer_id=$1
+           AND ($2::timestamptz IS NULL OR (created_at,id)<($2::timestamptz,$3::uuid))
+           ORDER BY created_at DESC,id DESC LIMIT 26`,
+          [id, after?.at ?? null, after?.id ?? null],
+        );
+        return { customer, ...customerPage(rows, scope) };
+      }),
     async checkSchema() {
       const r = await pool.query(
         "SELECT to_regclass('lumora.reservation_events') IS NOT NULL AND to_regclass('lumora.reservation_payment_totals') IS NOT NULL ready",

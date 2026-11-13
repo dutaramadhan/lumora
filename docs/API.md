@@ -412,7 +412,8 @@ The PRD requires `/api/admin/*` functionality but does not name individual comma
 | `POST /api/admin/reservations/:id/deposits/settle` | Admin, Owner | Track used/refunded movements; do not exceed collected deposit |
 | `GET /api/admin/reservations/:id/deposits` | Admin, Owner | Exact deposit liability, financial damage assessment and paginated private history |
 | `POST /api/admin/reservations/:id/deposits/damage-receipts` | Admin, Owner | Actual manual damage receipt, separate from rental and deposit collection |
-| `GET /api/admin/customers` | Role-scoped | Customer profiles/history |
+| `GET /api/admin/customers` | Admin, Owner | Customer directory with literal `name`, normalized exact `whatsapp`, and `after` cursor |
+| `GET /api/admin/customers/:id/history` | Admin, Owner | Customer profile and paginated reservation history using `after` |
 | `GET /api/admin/expenses` | Admin, Owner | Expenses list |
 | `POST /api/admin/expenses` | Admin, Owner | New expense and audit record |
 | `GET /api/admin/reports/cash-summary` | Owner / explicitly permitted Admin | Actual receipts, expense, outstanding and held deposits |

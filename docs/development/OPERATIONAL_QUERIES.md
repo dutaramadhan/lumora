@@ -95,6 +95,22 @@ merely because its scheduled rental is outside the displayed month.
 A blank lane, GOOD global condition or calendar date alone cannot promise a safe
 handoff. Use the shared availability/command flows for current stock decisions.
 
+## Customer directory and rental history (#59)
+
+`GET /api/admin/customers` accepts optional `name`, `whatsapp` and `after`.
+Name uses a literal case-insensitive substring. WhatsApp uses the same exact
+normalization as checkout and returns one profile for equivalent formats.
+The directory returns `{items,next_cursor}` with customer ID, name, normalized
+WhatsApp, optional email and creation time. `GET /api/admin/customers/:id/history`
+returns `{customer,items,next_cursor}`. History items contain reservation ID,
+code, status, period, quantity, fulfillment method and creation time.
+
+Each page has at most 25 rows. The cursor is bound to normalized search filters
+or the selected customer ID. Both routes recheck Admin or Owner authorization
+inside the read transaction. Responses use private no-store caching. Keep
+contact query strings out of reverse-proxy access logs. Registration and profile
+mutation are outside this read API. The customer workspace follows in #60.
+
 ## Dashboard sources
 
 The Admin home fetches this projection after session verification. Cards open

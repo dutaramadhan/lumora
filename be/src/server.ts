@@ -42,6 +42,8 @@ import { createDepositService } from './modules/finance/deposit.service.js';
 import { createDepositRouter } from './modules/finance/deposit.controller.js';
 import { createFulfillmentService } from './modules/operations/fulfillment.service.js';
 import { createFulfillmentRouter } from './modules/operations/fulfillment.controller.js';
+import { createReturnsRepository } from './modules/operations/returns.repository.js';
+import { createReturnsRouter } from './modules/operations/returns.controller.js';
 import {
   validateLocalSandbox,
   assertSandboxDatabase,
@@ -157,6 +159,11 @@ try {
     allocator,
   );
   admin.use(createManualFinanceRouter(manualFinance));
+  admin.use(
+    createReturnsRouter(
+      await createReturnsRepository(database.pool, allocator),
+    ),
+  );
   admin.use(
     createDepositRouter(await createDepositService(database.pool, allocator)),
   );

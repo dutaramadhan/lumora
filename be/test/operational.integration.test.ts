@@ -132,7 +132,11 @@ test('customer directory normalizes contact search and scopes paginated history 
     );
     assert.equal(rest.items.length, 1);
     assert.equal(rest.next_cursor, null);
-    assert.ok(directory.items.every((row) => row.id !== rest.items[0].id));
+    assert.ok(
+      directory.items.every(
+        (row: { id: string }) => row.id !== rest.items[0].id,
+      ),
+    );
     assert.equal(
       (await f.getAdmin('/customers?after=' + directory.next_cursor)).body.error
         .code,

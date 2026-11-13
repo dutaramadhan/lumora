@@ -109,7 +109,9 @@ Each page has at most 25 rows. The cursor is bound to normalized search filters
 or the selected customer ID. Both routes recheck Admin or Owner authorization
 inside the read transaction. Responses use private no-store caching. Keep
 contact query strings out of reverse-proxy access logs. Registration and profile
-mutation are outside this read API. The customer workspace follows in #60.
+mutation are outside this read API. The #60 customer workspace uses these reads
+after session verification. Contact filters stay in memory and travel only in
+the protected API request, while links use customer and reservation IDs.
 
 ## Dashboard sources
 

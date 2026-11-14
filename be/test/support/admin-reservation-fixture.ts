@@ -20,6 +20,7 @@ import { createManualFinanceRouter } from '../../src/modules/payments/manual.con
 import { createReturnsRepository } from '../../src/modules/operations/returns.repository.js';
 import { createReturnsRouter } from '../../src/modules/operations/returns.controller.js';
 import { createExpenseRouter } from '../../src/modules/finance/expense.controller.js';
+import { createReportRouter } from '../../src/modules/finance/report.controller.js';
 
 export async function createAdminReservationFixture(
   window?: HandoffWindowFixture,
@@ -46,6 +47,7 @@ export async function createAdminReservationFixture(
     });
     router.use(createOperationalRouter(reads));
     router.use(await createExpenseRouter(f.db.pool));
+    router.use(createReportRouter(f.db.pool));
     router.use(
       '/inventory',
       createInventoryRouter(

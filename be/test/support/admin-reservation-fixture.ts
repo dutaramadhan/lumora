@@ -19,6 +19,7 @@ import type { HandoffWindowFixture } from '../../src/modules/operations/fulfillm
 import { createManualFinanceRouter } from '../../src/modules/payments/manual.controller.js';
 import { createReturnsRepository } from '../../src/modules/operations/returns.repository.js';
 import { createReturnsRouter } from '../../src/modules/operations/returns.controller.js';
+import { createExpenseRouter } from '../../src/modules/finance/expense.controller.js';
 
 export async function createAdminReservationFixture(
   window?: HandoffWindowFixture,
@@ -44,6 +45,7 @@ export async function createAdminReservationFixture(
       allow_future_unreturned: false,
     });
     router.use(createOperationalRouter(reads));
+    router.use(await createExpenseRouter(f.db.pool));
     router.use(
       '/inventory',
       createInventoryRouter(

@@ -416,7 +416,8 @@ The PRD requires `/api/admin/*` functionality but does not name individual comma
 | `GET /api/admin/customers/:id/history` | Admin, Owner | Customer profile and paginated reservation history using `after` |
 | `GET /api/admin/expenses` | Admin, Owner | Expenses list with optional `category`, `start/end` (WIB), and `after` |
 | `POST /api/admin/expenses` | Admin, Owner | Record actual expense with CSRF and UUID `Idempotency-Key` |
-| `GET /api/admin/reports/cash-summary` | Owner / explicitly permitted Admin | Actual receipts, expense, outstanding and held deposits |
+| `GET /api/admin/reports/cash-summary` | Owner | Period cash and current balances. Requires WIB `start/end`. |
+| `GET /api/admin/reports/outstanding` | Owner | Paginated booking balances and payment attention. See [Cash reports](development/CASH_REPORTS.md). |
 | `GET /api/admin/settings` | Owner | Owner settings / policies |
 | `PATCH /api/admin/settings` | Owner | Approved published business configuration with audit |
 

@@ -22,6 +22,7 @@ import { checkReturns } from './returns.browser.mjs';
 import { checkDashboard } from './dashboard.browser.mjs';
 import { checkCustomers } from './customers.browser.mjs';
 import { checkExpenses } from './expenses.browser.mjs';
+import { checkReports } from './reports.browser.mjs';
 
 const require = createRequire(import.meta.url);
 const next = require.resolve('next/dist/bin/next');
@@ -174,6 +175,11 @@ for (const mode of ['start', 'dev']) {
           await context.test(
             'Expense recording, private proof and safe retry',
             () => checkExpenses(base),
+          );
+        if (mode === 'start')
+          await context.test(
+            'Owner cash reporting, exact amounts and period filters',
+            () => checkReports(base),
           );
       } finally {
         if (process.platform === 'win32') {

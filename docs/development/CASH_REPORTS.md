@@ -29,4 +29,9 @@ These are live projections rather than historical month-close balances.
 balances or pending/review attempts, ordered by creation time and ID descending.
 Rows contain booking identity, status, exact amounts and counts. Both endpoints
 require an active Owner session and return private, no-store data. All amounts
-and count fields are canonical decimal strings. The UI follows in #64.
+and count fields are canonical decimal strings.
+
+The Owner workspace (#64) is at `/admin/reports`. It opens on the current
+Jakarta month through today. The selected last date is inclusive on screen.
+Period cash and current balances have separate sections. Follow the source
+links to payments, expenses, returns, or a specific reservation.

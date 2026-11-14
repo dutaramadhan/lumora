@@ -29,7 +29,17 @@ export function createReportRouter(pool: Pool) {
     );
     authSuccess(res, {
       currency: 'IDR',
-      items: rows.slice(0, 25).map(({ created_at: _createdAt, ...row }) => row),
+      items: rows.slice(0, 25).map((row) => ({
+        id: row.id,
+        code: row.code,
+        status: row.status,
+        rental_outstanding: row.rental_outstanding,
+        damage_outstanding: row.damage_outstanding,
+        deposit_held: row.deposit_held,
+        unresolved_received_funds: row.unresolved_received_funds,
+        pending_attempts: row.pending_attempts,
+        review_attempts: row.review_attempts,
+      })),
       next_cursor: rows.length > 25 ? encodeCursor(rows[24]!, scope) : null,
     });
   });

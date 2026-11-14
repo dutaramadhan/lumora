@@ -87,7 +87,7 @@ Diagram deliberately omits some audit actor/references for readability.
 | `deliveries` | `id`, `reservation_id`, `fulfillment_type`, `scheduled_at?`, `actual_at?`, `recipient?`, `evidence_url?`, `status` | Supports delivery and pickup without separate courier product |
 | `return_items` | `id`, `reservation_unit_id`, `returned_at`, `inspected_at?`, `condition`, `inspector_id?`, `notes?`, `evidence_url?`, `clear_for_use` | One inspection per returned unit or a history model; only cleared units reusable |
 | `damages` | `id`, `return_item_id`, `description`, `estimated_cost`, `final_cost?`, `status`, `evidence_url?` | Damaged unit unavailable until repaired/cleared; amounts nonnegative |
-| `expenses` | `id`, `category`, `amount`, `spent_at`, `description?`, `proof_url?`, `created_by` | Categories: maintenance, repair, cleaning, transport, decoration, marketing, other |
+| `expenses` | `id`, `category`, `amount`, `spent_at`, `description?`, `evidence_id?`, `created_by`, `created_at` | Append-only actual expenses with private evidence, audited creation and actor-scoped replay. See [Expenses](development/EXPENSES.md). |
 | `activity_logs` | `id`, `actor_id?`, `action`, `object_type`, `object_id`, `previous_values?`, `new_values?`, `occurred_at`, `reason?` | Audit meaningful mutations and owner approvals; redact sensitive fields |
 
 ### Additional support data (proposed)

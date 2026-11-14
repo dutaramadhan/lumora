@@ -44,6 +44,7 @@ import { createFulfillmentService } from './modules/operations/fulfillment.servi
 import { createFulfillmentRouter } from './modules/operations/fulfillment.controller.js';
 import { createReturnsRepository } from './modules/operations/returns.repository.js';
 import { createReturnsRouter } from './modules/operations/returns.controller.js';
+import { createExpenseRouter } from './modules/finance/expense.controller.js';
 import {
   validateLocalSandbox,
   assertSandboxDatabase,
@@ -159,6 +160,7 @@ try {
     allocator,
   );
   admin.use(createManualFinanceRouter(manualFinance));
+  admin.use(await createExpenseRouter(database.pool));
   admin.use(
     createReturnsRouter(
       await createReturnsRepository(database.pool, allocator),

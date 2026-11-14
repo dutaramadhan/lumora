@@ -24,4 +24,8 @@ database transaction and responses are private/no-store.
 
 Apply migration `202611140001_expenses.sql` before backend restart. A populated
 database requires forward repair. Tests run in `npm run test:db --workspace be`.
-The entry UI is #62 and report aggregation is #63.
+The #62 workspace is at `/admin/expenses`. It shows audited entries with
+the recorded nominal amount, actual WIB time, actor ID and optional private
+proof. Date filters include the selected last day. After confirmation,
+an interrupted response can be retried with its original payload and key.
+Report aggregation is #63.

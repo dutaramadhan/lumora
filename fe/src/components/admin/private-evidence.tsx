@@ -83,12 +83,14 @@ export function PrivateEvidence({
   );
 }
 export function EvidenceUpload({
+  optional = false,
   name,
   label,
   csrf,
   disabled,
   onBusy,
 }: {
+  optional?: boolean;
   name: string;
   label: string;
   csrf: string;
@@ -143,7 +145,7 @@ export function EvidenceUpload({
   return (
     <div className="my-5">
       <label htmlFor={inputId} className="block font-semibold">
-        {label} (wajib)
+        {label} {optional ? '(opsional)' : '(wajib)'}
       </label>
       <p>JPEG, PNG atau WebP, maksimal 5 MiB. Bukti tetap privat.</p>
       {!id && (

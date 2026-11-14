@@ -117,7 +117,7 @@ export async function checkAdminSession(base) {
       return send({ error: { code: 'INTERNAL_ERROR' } }, 503);
     if (path === '/api/admin/dashboard')
       return send({ error: { code: 'INTERNAL_ERROR' } }, 503);
-    if (path === '/api/admin/customers')
+    if (path === '/api/admin/customers' || path === '/api/admin/expenses')
       return send({ data: { items: [], next_cursor: null } });
     if (path === '/api/admin/payments')
       return send({ data: { items: [], next_cursor: null } });
@@ -306,6 +306,7 @@ export async function checkAdminSession(base) {
           'Pengiriman',
           'Pengembalian',
           'Pelanggan',
+          'Pengeluaran',
         ].includes(name)
       )
         assert.match(

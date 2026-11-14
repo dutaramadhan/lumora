@@ -16,6 +16,7 @@ export function generateStaticParams() {
           '/admin/inventory',
           '/admin/deliveries',
           '/admin/returns',
+          '/admin/expenses',
           '/admin/customers',
         ].includes(section.href),
     )

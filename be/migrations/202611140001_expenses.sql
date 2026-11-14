@@ -28,6 +28,13 @@ CREATE TRIGGER expense_guard BEFORE INSERT OR UPDATE OR DELETE ON lumora.expense
 DO $$ BEGIN
  IF EXISTS(SELECT 1 FROM lumora.expenses) OR EXISTS(SELECT 1 FROM lumora.users)
  OR EXISTS(SELECT 1 FROM lumora.activity_logs) OR EXISTS(SELECT 1 FROM lumora.reservations)
+ OR EXISTS(SELECT 1 FROM pg_tables WHERE schemaname='lumora' AND tablename NOT IN
+ ('users','admin_sessions','login_rate_limits','activity_logs','products','product_content_revisions','product_publications','inventory_units','media_objects','media_approvals',
+ 'business_config_revisions','business_config_rates','business_config_regions','business_config_approvals','business_config_state','quote_adjustment_authorizations',
+ 'customers','reservations','reservation_units','maintenance_blocks','checkout_idempotency_keys','inventory_events','inventory_command_keys','booking_sessions','booking_lookup_limits',
+ 'payments','payment_events','payment_refunds','payment_initiations','payment_reconciliation_tasks','financial_command_keys','payment_review_resolutions','reservation_events','reservation_command_keys',
+ 'inventory_photos','return_items','deposits','deposit_movements','damage_claims','damage_receipts','deposit_command_keys','deliveries','fulfillment_events','unit_movements','fulfillment_command_keys',
+ 'return_receipts','unit_damages','unit_damage_reviews','unit_repair_closures','return_command_keys','expenses'))
  THEN RAISE EXCEPTION 'Expense rollback requires untouched history; use forward repair'; END IF;
 END $$;
 DROP TABLE lumora.expenses;

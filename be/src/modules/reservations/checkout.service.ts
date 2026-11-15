@@ -5,6 +5,8 @@ import { createAllocationService } from '../inventory/allocation.service.js';
 import { createBusinessConfigRepository } from '../catalog/business-config.repository.js';
 import { missingPolicy } from '../catalog/business-config.validation.js';
 import { quote } from '../catalog/business-quote.js';
+import { createRentalPackageRepository } from '../catalog/rental-package.repository.js';
+import { packageQuote } from '../catalog/rental-package.service.js';
 import { checkoutInput } from './checkout.validation.js';
 import type { InitialPaymentService } from '../payments/snap.service.js';
 import {
@@ -18,11 +20,12 @@ export async function createCheckoutService(
   payments?: InitialPaymentService,
 ) {
   const repository = createCheckoutRepository(pool),
-    settings = createBusinessConfigRepository(pool);
+    settings = createBusinessConfigRepository(pool),
+    packages = createRentalPackageRepository(pool);
   await repository.checkSchema();
   return {
     async checkout(value: unknown, key: unknown) {
-      const input = checkoutInput(value);
+      const input = checkoutInput(value, true);
       if (typeof key !== 'string' || !/^[a-zA-Z0-9_-]{32,128}$/.test(key))
         throw new AuthError(400, 'INVALID_REQUEST');
       // Bootstrap has no approved scheduling boundary yet. Credentials alone
@@ -30,6 +33,8 @@ export async function createCheckoutService(
       if (!allocator || process.env.NODE_ENV === 'production')
         throw new AuthError(503, 'CHECKOUT_NOT_READY');
       const keyHash = createHash('sha256').update(key).digest('hex');
+      // Keep one key namespace. Legacy input has no package property, so
+      // pre-existing v1 digests replay and cannot be reused for a v2 request.
       const requestHash = createHash('sha256')
         .update('checkout-request:v1\0')
         .update(JSON.stringify(input))
@@ -60,7 +65,7 @@ export async function createCheckoutService(
           throw new AuthError(503, 'BUSINESS_CONFIGURATION_REQUIRED');
         if (input.accepted_terms_version !== policy.id)
           throw new AuthError(409, 'TERMS_VERSION_CONFLICT');
-        const snapshot = quote(policy, policy.id, {
+        const quoteInput = {
           rental_start: input.rental_start,
           rental_end: input.rental_end,
           quantity: input.quantity,
@@ -69,7 +74,26 @@ export async function createCheckoutService(
             input.fulfillment.type === 'PICKUP'
               ? { method: 'PICKUP' }
               : { method: 'DELIVERY', region: input.fulfillment.region },
-        });
+        };
+        let snapshot:
+          ReturnType<typeof quote> | ReturnType<typeof packageQuote>;
+        if (input.package) {
+          const revision = await packages.checkoutRevision(
+            tx.client,
+            product,
+            input.package.id,
+          );
+          if (!revision || revision.id !== input.package.revision_id)
+            throw new AuthError(409, 'PACKAGE_VERSION_CONFLICT');
+          snapshot = packageQuote(
+            policy,
+            input.package.id,
+            revision,
+            quoteInput,
+          );
+        } else {
+          snapshot = quote(policy, policy.id, quoteInput);
+        }
         const result = await queries.create(
           product,
           input,

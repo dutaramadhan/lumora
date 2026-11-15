@@ -68,9 +68,16 @@ export function createBookingRepository(pool: Pool) {
         hold_expires_at: string | null;
         slug: string;
         pricing_snapshot: {
+          schema_version: number;
           rental_total: string;
           dp_due: string;
           deposit_expected: string;
+          package?: {
+            id: string;
+            revision_id: string;
+            name: string;
+            items: { name: string; quantity: number }[];
+          };
         };
         server_time: string;
         rental_payments: Record<string, unknown>;
@@ -94,6 +101,10 @@ export function createBookingRepository(pool: Pool) {
       server_time: iso(row.server_time),
       rental_payments: row.rental_payments,
       product: { slug: row.slug },
+      ...(row.pricing_snapshot.schema_version === 2 &&
+        row.pricing_snapshot.package && {
+          package: row.pricing_snapshot.package,
+        }),
       agreement_price: {
         currency: 'IDR',
         rental_total: row.pricing_snapshot.rental_total,

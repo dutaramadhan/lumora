@@ -10,6 +10,7 @@ import { createCheckoutRouter } from '../src/modules/reservations/checkout.contr
 import { createAllocationService } from '../src/modules/inventory/allocation.service.js';
 import { createBusinessConfigService } from '../src/modules/catalog/business-config.service.js';
 import { createCatalogService } from '../src/modules/catalog/catalog.service.js';
+import { createRentalPackageService } from '../src/modules/catalog/rental-package.service.js';
 import { digestSession } from '../src/modules/auth/auth.service.js';
 import type { AdminSession } from '../src/modules/auth/auth.types.js';
 import { startServer } from '../src/lifecycle.js';
@@ -184,6 +185,96 @@ async function counts(f: Awaited<ReturnType<typeof fixture>>) {
     )
   ).rows[0];
 }
+test('package checkout rejects stale selections and different packages contend for the same last unit', async () => {
+  const f = await fixture();
+  try {
+    const packages = await createRentalPackageService(f.db.pool);
+    async function publish(name: string, purpose = 'PRODUCTION') {
+      const draft = await packages.create(f.session, {
+        package: {
+          purpose,
+          name,
+          items: [{ name: 'Synthetic standing', quantity: 1 }],
+          rates: [{ days: 1, amount: '9007199254740993' }],
+        },
+      });
+      await packages.approve(f.session, draft.id, {
+        version: draft.version,
+        revision_id: draft.draft.id,
+        approved: true,
+      });
+      return { id: draft.id, revision_id: draft.draft.id };
+    }
+    const a = await publish('Synthetic fixture A');
+    const b = await publish('Synthetic fixture B');
+    const synthetic = await publish(
+      'Synthetic restricted fixture',
+      'SYNTHETIC',
+    );
+    for (const invalid of [{ ...a, revision_id: b.revision_id }, synthetic]) {
+      const denied = await f.checkout({ ...f.input(), package: invalid });
+      assert.equal(denied.status, 409);
+      assert.equal(denied.json.error.code, 'PACKAGE_VERSION_CONFLICT');
+    }
+    assert.equal(
+      (
+        await f.checkout({
+          ...f.input(1, '2090-11-05', '2090-11-07'),
+          package: a,
+        })
+      ).status,
+      503,
+    );
+    assert.deepEqual(await counts(f), {
+      customers: '0',
+      reservations: '0',
+      units: '0',
+      keys: '0',
+    });
+    await f.db.pool.query(
+      "UPDATE lumora.inventory_units SET is_active=false WHERE code='ROTARY-002'",
+    );
+    const atomic = await f.checkout({ ...f.input(2), package: a });
+    assert.equal(atomic.json.error.code, 'INVENTORY_NOT_AVAILABLE');
+    assert.deepEqual(await counts(f), {
+      customers: '0',
+      reservations: '0',
+      units: '0',
+      keys: '0',
+    });
+    const requests = [a, b].map((selection) => ({
+      body: { ...f.input(), package: selection },
+      key: randomUUID(),
+    }));
+    const results = await Promise.all(
+      requests.map(({ body, key }) => f.checkout(body, key)),
+    );
+    assert.deepEqual(results.map(({ status }) => status).sort(), [201, 409]);
+    const winner = results.findIndex(({ status }) => status === 201);
+    const { body, key } = requests[winner]!;
+    const { json } = results[winner]!;
+    assert.equal(json.data.price.rental_total, '9007199254740993');
+    assert.equal(json.data.package.id, body.package.id);
+    const different = await f.checkout(requests[1 - winner]!.body, key);
+    assert.equal(different.json.error.code, 'IDEMPOTENCY_KEY_REUSED');
+    const legacy = await f.checkout(f.input(), key);
+    assert.equal(legacy.json.error.code, 'IDEMPOTENCY_KEY_REUSED');
+    await packages.archive(f.session, body.package.id, { version: 2 });
+    const archived = await f.checkout(body);
+    assert.equal(archived.json.error.code, 'PACKAGE_VERSION_CONFLICT');
+    const replay = await f.checkout(body, key);
+    assert.equal(replay.status, 200);
+    assert.deepEqual(replay.json.data, json.data);
+    assert.deepEqual(await counts(f), {
+      customers: '1',
+      reservations: '1',
+      units: '1',
+      keys: '1',
+    });
+  } finally {
+    await f.close();
+  }
+});
 test('public bootstrap gate, Origin/JSON/key/input validation do not create unpayable holds', async () => {
   const f = await fixture(false);
   try {

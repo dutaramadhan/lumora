@@ -2,8 +2,9 @@ import { randomBytes, randomUUID } from 'node:crypto';
 import type { Pool, PoolClient } from 'pg';
 import { AuthError } from '../auth/auth.types.js';
 import type { quote } from '../catalog/business-quote.js';
+import type { packageQuote } from '../catalog/rental-package.service.js';
 import type { CheckoutInput } from './checkout.validation.js';
-type Snapshot = ReturnType<typeof quote>;
+type Snapshot = ReturnType<typeof quote> | ReturnType<typeof packageQuote>;
 interface Agreement {
   id: string;
   code: string;
@@ -25,6 +26,8 @@ function receipt(row: Agreement) {
     rental_start: snapshot.rental_start,
     rental_end: snapshot.rental_end,
     quantity: snapshot.quantity,
+    ...(snapshot.schema_version === 2 &&
+      'package' in snapshot && { package: snapshot.package }),
     price: {
       currency: 'IDR',
       rental_subtotal: snapshot.rental_subtotal,
@@ -47,7 +50,7 @@ export function createCheckoutRepository(pool: Pool) {
   return {
     async checkSchema() {
       const result = await pool.query(
-        "SELECT to_regclass('lumora.customers') IS NOT NULL AND to_regclass('lumora.reservations') IS NOT NULL AND to_regclass('lumora.reservation_units') IS NOT NULL AND to_regclass('lumora.checkout_idempotency_keys') IS NOT NULL AS ready",
+        "SELECT to_regclass('lumora.customers') IS NOT NULL AND to_regclass('lumora.reservations') IS NOT NULL AND to_regclass('lumora.reservation_units') IS NOT NULL AND to_regclass('lumora.checkout_idempotency_keys') IS NOT NULL AND to_regprocedure('lumora.valid_checkout_pricing(jsonb)') IS NOT NULL AS ready",
       );
       if (!result.rows[0]?.ready)
         throw new Error('Checkout schema migration is required');
@@ -122,8 +125,8 @@ export function checkoutQueries(client: PoolClient) {
         await client.query<Agreement>(
           `WITH instant AS (SELECT clock_timestamp() AS stamp)
         INSERT INTO lumora.reservations(id,code,product_id,customer_id,customer_name_snapshot,customer_whatsapp_snapshot,customer_email_snapshot,
-          rental_start,rental_end,quantity,status,created_at,updated_at,hold_expires_at,event_date,fulfillment,delivery_address,preferred_time,notes,configuration_version,pricing_snapshot,policy_snapshot)
-        SELECT $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,'AWAITING_PAYMENT',stamp,stamp,stamp+interval '30 minutes',$11,$12,$13,$14,$15,$16,$17,$18 FROM instant
+          rental_start,rental_end,quantity,status,created_at,updated_at,hold_expires_at,event_date,fulfillment,delivery_address,preferred_time,notes,configuration_version,pricing_snapshot,policy_snapshot,package_id,package_revision_id)
+        SELECT $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,'AWAITING_PAYMENT',stamp,stamp,stamp+interval '30 minutes',$11,$12,$13,$14,$15,$16,$17,$18,$19,$20 FROM instant
         RETURNING id,code,created_at,hold_expires_at,pricing_snapshot`,
           [
             id,
@@ -149,6 +152,8 @@ export function checkoutQueries(client: PoolClient) {
               terms_version: snapshot.terms_version,
               terms,
             }),
+            'package' in snapshot ? snapshot.package.id : null,
+            'package' in snapshot ? snapshot.package.revision_id : null,
           ],
         )
       ).rows[0];

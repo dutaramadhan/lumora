@@ -113,13 +113,16 @@ switch to enable it. Isolated tests explicitly inject the real #29 allocator wit
 synthetic scheduling plus disposable approved-policy fixtures. `NODE_ENV=production`
 rejects even that injection. #39 must replace this hold-only gate with reviewed
 approved scheduling/provider integration before opening public checkout; #12 and
-launch/security review still apply. Packages remain #91 and the shared standing
-pool; this issue does not guess package snapshots/schema or accessory inventory.
+launch/security review still apply. The
+[package checkout extension](RENTAL_PACKAGES.md#checkout-dan-riwayat-pesanan-140)
+adds optional package selection and a v2 pricing snapshot using the same
+standing pool and checkout gate.
 
 ## Rollout and verification
 
-No new migration is needed. Startup requires existing #28 customer/reservation/
-unit/key tables; production still performs no DDL. Historical pricing/policy/contact
+Base checkout uses #28 customer/reservation/unit/key tables. Backend startup
+also requires the #140 package migration. Production performs no startup DDL.
+Historical pricing/policy/contact
 immutability and deferred cardinality/FK constraints remain unchanged.
 
 Four unit tests cover contact/calendar/optional-field normalization, microsecond

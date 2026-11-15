@@ -77,6 +77,29 @@ yang sama, termasuk hold kuantitas dua.
 
 ## Rollout dan tes
 
+### Editor Owner (#92)
+
+Di `/admin/products#product-packages`, Owner dapat menambah paket, menyimpan
+draft, melihat kelengkapan dari API, meninjau isi dan tarif revisi tersimpan,
+menyetujui revisi itu, atau mengarsipkan paket lewat konfirmasi. Draft baru
+dimulai kosong dalam mode **Sintetis**. Owner memilih **Produksi** secara
+eksplisit. Tarif tetap string rupiah hingga ke API. Ringkasan memformat string
+itu tanpa menghitung tarif atau mengubah presisi. Preview persetujuan
+menampilkan nama, kelengkapan dan tarif dari revisi tersimpan.
+
+Perubahan belum tersimpan dijaga ketika navigasi, mengganti paket atau memuat
+ulang. Konflik versi dan hasil mutasi yang tidak pasti menjaga isian tetap
+bisa disalin dan meminta muat ulang sebelum percobaan berikutnya. Editor
+mengikuti sesi dan CSRF workspace serta tidak menyimpan data paket di browser
+storage. Admin biasa tidak dapat membuka editor.
+
+Smoke frontend menjalankan skenario browser dengan respons API terkontrol,
+termasuk dialog keyboard, harga presisi, draft belum lengkap, konflik,
+arsip, sesi berakhir, akses Admin, dan lebar 375/390/430/768/1024/1440 px.
+Jalankan `npm run smoke --workspace fe`.
+
+### Migration dan backend
+
 Terapkan migration `202611150001_rental_packages.sql` sebelum memulai backend
 baru. Migration bersifat aditif. Down mengikuti guard migration sebelumnya
 dan hanya tersedia pada skema yang belum dipakai. Untuk instalasi yang sudah

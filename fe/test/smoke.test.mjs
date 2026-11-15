@@ -9,6 +9,7 @@ import test from 'node:test';
 import { checkPrimitives } from './primitives.browser.mjs';
 import { checkAdminSession } from './session.browser.mjs';
 import { checkOwnerEditor } from './owner-editor.browser.mjs';
+import { checkRentalPackageEditor } from './rental-package-editor.browser.mjs';
 import { checkPublicCatalog } from './public-catalog.browser.mjs';
 import { checkAvailability } from './availability.browser.mjs';
 import { checkCheckout } from './checkout.browser.mjs';
@@ -119,6 +120,11 @@ for (const mode of ['start', 'dev']) {
         if (mode === 'start')
           await context.test('Owner product/settings editor journeys', () =>
             checkOwnerEditor(base),
+          );
+        if (mode === 'start')
+          await context.test(
+            'Owner rental packages, exact tariffs and responsive review',
+            () => checkRentalPackageEditor(base),
           );
         if (mode === 'start')
           await context.test('Public catalog and legal page journeys', () =>

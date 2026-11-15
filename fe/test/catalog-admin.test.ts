@@ -8,8 +8,58 @@ import {
   editorError,
 } from '../src/lib/api/catalog-admin';
 import { AdminApiError } from '../src/lib/api/admin';
+import {
+  createRentalPackageClient,
+  positiveRupiah,
+} from '../src/lib/api/rental-packages';
 const id = '11111111-1111-4111-8111-111111111111',
   csrf = 'a'.repeat(64);
+test('package acknowledgement must match its revision, package and version', async () => {
+  const signal = new AbortController().signal;
+  const revision = '22222222-2222-4222-8222-222222222222';
+  const content = {
+    id: revision,
+    purpose: 'SYNTHETIC',
+    name: 'Paket uji',
+    items: [{ name: 'Box', quantity: 1 }],
+    rates: [{ days: 4, amount: '9223372036854775807' }],
+  };
+  const client = createRentalPackageClient(async (path, init) => {
+    assert.equal(init?.credentials, 'same-origin');
+    if (path === '/api/admin/packages')
+      return Response.json({
+        data: {
+          packages: [
+            {
+              id,
+              version: 1,
+              archived: false,
+              draft: content,
+              draft_missing: [],
+              published: null,
+            },
+          ],
+        },
+      });
+    assert.equal(path, `/api/admin/packages/${id}/approve`);
+    assert.deepEqual(JSON.parse(String(init?.body)), {
+      version: 1,
+      revision_id: revision,
+      approved: true,
+    });
+    return Response.json({
+      data: { id, version: 2, published: { ...content, id } },
+    });
+  });
+  const [item] = await client.list(signal);
+  assert.equal(item?.draft?.rates[0]?.amount, '9223372036854775807');
+  await assert.rejects(
+    client.approve(item!, csrf, signal),
+    /Unexpected approved revision/,
+  );
+  assert.equal(positiveRupiah('9223372036854775808'), false);
+  assert.equal(positiveRupiah(9007199254740992), false);
+});
 test('Owner mutations send exact versions, CSRF and same-origin binary bytes without JSON encoding', async () => {
   let calls = 0;
   const client = createCatalogAdminClient(async (path, init) => {

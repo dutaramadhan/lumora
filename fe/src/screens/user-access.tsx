@@ -101,14 +101,14 @@ function UserForm({
           name="password"
           type="password"
           required={!user}
-          minLength={15}
+          minLength={8}
           maxLength={128}
           autoComplete="new-password"
           value={password}
-          hint={`15–128 karakter tanpa baris baru. ${user ? 'Kosongkan untuk mempertahankan kata sandi.' : 'Sampaikan secara pribadi kepada pengguna.'}`}
+          hint={`8–128 karakter tanpa baris baru. ${user ? 'Kosongkan untuk mempertahankan kata sandi.' : 'Sampaikan secara pribadi kepada pengguna.'}`}
           error={passwordError}
           onInvalid={() =>
-            setPasswordError('Gunakan kata sandi 15–128 karakter.')
+            setPasswordError('Gunakan kata sandi 8–128 karakter.')
           }
           onChange={(event) => {
             setPassword(event.target.value);

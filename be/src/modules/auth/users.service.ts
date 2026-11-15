@@ -1,7 +1,7 @@
 import type { Pool } from 'pg';
 import { AuthError, type AdminRole } from './auth.types.js';
 import { normalizeEmail } from './auth.service.js';
-import { hashPassword } from './password.js';
+import { hashPassword, validNewPassword } from './password.js';
 import { createUserRepository } from './users.repository.js';
 
 export interface ManagedUser {
@@ -40,12 +40,7 @@ function parseChange(value: unknown, creating: boolean): UserChange {
     result.is_active = body.is_active;
   }
   if ('password' in body || creating) {
-    if (
-      typeof body.password !== 'string' ||
-      body.password.length < 15 ||
-      body.password.length > 128 ||
-      /[\r\n]/.test(body.password)
-    )
+    if (!validNewPassword(body.password))
       throw new AuthError(400, 'INVALID_REQUEST');
     result.password = body.password;
   }

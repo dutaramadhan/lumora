@@ -279,7 +279,7 @@ The initial Owner is created explicitly, never seeded with a default password:
 
 1. Migrate a dedicated application database.
 2. Set `BOOTSTRAP_OWNER_EMAIL` for this invocation only.
-3. Pipe a password from a secure prompt/secret manager to `npm run auth:bootstrap-owner --workspace be` through stdin. Do not supply passwords in argv, environment variables or checked-in files. Direct TTY input is refused rather than echoed. Passwords must be 15–128 characters and contain no newline; no trimming/truncation is applied except one final stdin line ending.
+3. Pipe a password from a secure prompt/secret manager to `npm run auth:bootstrap-owner --workspace be` through stdin. Do not supply passwords in argv, environment variables or checked-in files. Direct TTY input is refused rather than echoed. Passwords must be 8–128 characters and contain no newline; no trimming/truncation is applied except one final stdin line ending.
 
 PowerShell example (the secret value is never part of command history):
 

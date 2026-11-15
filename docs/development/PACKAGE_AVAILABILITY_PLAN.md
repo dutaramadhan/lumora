@@ -6,7 +6,9 @@ Tanggal: 5 November 2026. Owner meminta “buat sekalian lanjut”. Issue
 Issue #12/#28/#29/#30/#32/#34/#35/#36/#87 telah diberi klarifikasi Owner dan AC
 terkait. Tidak ada status issue yang ditutup atau hard dependency baru yang
 memblokir booking dasar. #25/#26/#27 tetap Closed. Paket belum diimplementasikan;
-milestone/target rilisnya belum ditetapkan.
+milestone/target rilisnya belum ditetapkan. Paragraf ini mencatat status saat
+rencana dibuat. Lihat [kontrak paket dan quote](RENTAL_PACKAGES.md) untuk
+implementasi API #91 dan batas integrasi yang berlaku sekarang.
 
 ## Keputusan yang sudah dikonfirmasi
 

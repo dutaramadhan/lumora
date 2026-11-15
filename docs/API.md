@@ -108,6 +108,15 @@ Public `POST /api/products/:slug/quote` accepts `{rental_start,rental_end,quanti
 
 The binary upload, public/private access and Owner approval/withdraw/archive contracts are in [MEDIA.md](development/MEDIA.md). Express owns `/api/admin/media/*` and `/api/media/:id`. Supported JPEG/PNG/WebP originals are private, bounded and immutable; only sanitized, explicitly approved product previews may be public. Evidence never becomes public catalog media. Owner archive is a soft removal preserving originals/FK references and audit. No public original URL, path/URL storage or destructive delete is provided.
 
+### Implemented rental package offers and quote (#91)
+
+`GET /api/products/:slug/packages` exposes approved production package offers.
+`POST /api/products/:slug/packages/:id/quote` accepts a pinned package revision
+and returns an advisory v2 snapshot. Owner-only `/api/admin/packages` manages
+drafts, approval, archive and preview. See the
+[package endpoint contract](development/RENTAL_PACKAGES.md). Product quote v1
+and the current checkout contract remain compatible.
+
 ### Implemented Owner catalog commands (#23)
 
 All paths below are prefixed `/api/admin/products/:slug`, for the one immutable `standing-rotary-premium` slug. They require active OWNER authentication; unsafe methods require JSON plus matching CSRF and Origin/Referer. Responses use the common envelope and private no-store caching.

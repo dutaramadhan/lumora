@@ -135,7 +135,8 @@ test('empty return migration can roll back and reapply before server startup', a
   try {
     await migrate(isolated.url, 'up');
     await createReturnsRepository(db.pool);
-    // Roll back expenses first, then the return migration this test targets.
+    // Roll back packages and expenses before the targeted return migration.
+    await migrate(isolated.url, 'down');
     await migrate(isolated.url, 'down');
     await migrate(isolated.url, 'down');
     await assert.rejects(

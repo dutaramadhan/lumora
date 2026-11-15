@@ -2,6 +2,11 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import test from 'node:test';
 import { createBusinessConfigService } from '../src/modules/catalog/business-config.service.js';
+import { createRentalPackageService } from '../src/modules/catalog/rental-package.service.js';
+import {
+  createAdminPackageRouter,
+  createPublicPackageRouter,
+} from '../src/modules/catalog/rental-package.controller.js';
 import {
   createBusinessConfigRouter,
   createPublicQuoteRouter,
@@ -50,12 +55,15 @@ async function fixture() {
     );
     const auth = await createAuthService(database.pool, config);
     const settings = await createBusinessConfigService(database.pool);
+    const packages = await createRentalPackageService(database.pool);
     const catalog = await createCatalogService(database.pool, settings);
     const router = createAdminRouter(auth, config);
     router.use('/products', createAdminCatalogRouter(catalog));
     router.use('/settings', createBusinessConfigRouter(settings));
+    router.use('/packages', createAdminPackageRouter(packages));
     const publicCatalog = createPublicCatalogRouter(catalog);
     publicCatalog.use(createPublicQuoteRouter(settings));
+    publicCatalog.use(createPublicPackageRouter(packages));
     const runtime = await startServer(
       { ...loadConfig({ PORT: '3001' }), port: 0 },
       database.close,
@@ -128,6 +136,283 @@ const requestQuote = {
   fulfillment: { method: 'DELIVERY', region: 'test-region' },
   payment_choice: 'DP',
 };
+
+test('package lifecycle isolates drafts and synthetic data, quotes exact durations and retains historical revisions', async () => {
+  const f = await fixture();
+  try {
+    const owner = await login(f.base);
+    const admin = await login(f.base, 'admin@example.test');
+    const send = (
+      method: string,
+      path: string,
+      value: unknown,
+      actor = owner,
+    ) =>
+      fetch(`${f.base}/admin/packages${path}`, {
+        method,
+        headers: {
+          Origin: origin,
+          Cookie: actor.cookie,
+          'X-CSRF-Token': actor.csrf,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(value),
+      });
+    const data = async (response: Response, status = 200) => {
+      const body = await response.json();
+      assert.equal(response.status, status, JSON.stringify(body));
+      return body.data;
+    };
+    const publicPath = `${f.base}/products/${slug}/packages`;
+    const oneDay = {
+      rental_start: '2026-11-05',
+      rental_end: '2026-11-06',
+      quantity: 1,
+      fulfillment: { method: 'PICKUP' },
+      payment_choice: 'DP',
+    };
+    const fourDays = { ...oneDay, rental_end: '2026-11-09', quantity: 2 };
+    const price = '9007199254740993';
+    const content = {
+      purpose: 'PRODUCTION',
+      name: 'Test fixture package',
+      items: [{ name: 'Test standing', quantity: 1 }],
+      rates: [
+        { days: 1, amount: '700' },
+        { days: 4, amount: price },
+      ],
+    };
+    const fetchQuote = (id: string, revision: string, quote: unknown) =>
+      fetch(`${publicPath}/${id}/quote`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ revision_id: revision, quote }),
+      });
+    const approvePayload = (version: number, revision: string) => ({
+      version,
+      revision_id: revision,
+      approved: true,
+    });
+
+    assert.equal((await fetch(publicPath)).status, 404);
+    assert.equal((await fetch(`${f.base}/admin/packages`)).status, 401);
+    assert.equal(
+      (await send('POST', '', { package: content }, admin)).status,
+      403,
+    );
+    assert.equal(
+      (await send('POST', '', { package: content }, { ...owner, csrf: '' }))
+        .status,
+      403,
+    );
+    await publishProduct(f, owner);
+    await approve(f, owner);
+    const synthetic = await data(
+      await send('POST', '', {
+        package: { ...content, purpose: 'SYNTHETIC' },
+      }),
+      201,
+    );
+    await data(
+      await send(
+        'POST',
+        `/${synthetic.id}/approve`,
+        approvePayload(1, synthetic.draft.id),
+      ),
+    );
+    assert.deepEqual((await data(await fetch(publicPath))).packages, []);
+    assert.equal(
+      (await fetchQuote(synthetic.id, synthetic.draft.id, oneDay)).status,
+      404,
+    );
+    const preview = await data(
+      await send('POST', `/${synthetic.id}/preview`, oneDay),
+    );
+    assert.equal(preview.synthetic, true);
+    assert.equal(preview.snapshot.rental_subtotal, '700');
+
+    const savedPolicy = await data(
+      await command(f, owner, 'PATCH', '', {
+        version: 3,
+        configuration: {
+          ...configuration('PRODUCTION'),
+          max_days: 4,
+          rates: Array.from({ length: 4 }, (_, index) => ({
+            days: index + 1,
+            amount: '501',
+          })),
+        },
+      }),
+    );
+    await data(
+      await command(
+        f,
+        owner,
+        'POST',
+        '/approve',
+        approvePayload(4, savedPolicy.draft.id),
+      ),
+    );
+    const invalid = { ...content, rates: [{ days: 1, amount: 700 }] };
+    assert.equal((await send('POST', '', { package: invalid })).status, 400);
+    const pending = await data(
+      await send('POST', '', {
+        package: { ...content, name: null, rates: [] },
+      }),
+      201,
+    );
+    const path = `/${pending.id}`;
+    assert.deepEqual(pending.draft_missing, [
+      'NAME_REQUIRED',
+      'RATES_REQUIRED',
+    ]);
+    assert.equal(
+      (
+        await send(
+          'POST',
+          `${path}/approve`,
+          approvePayload(1, pending.draft.id),
+        )
+      ).status,
+      409,
+    );
+    assert.equal(
+      (await fetchQuote(pending.id, pending.draft.id, oneDay)).status,
+      404,
+    );
+
+    const edits = await Promise.all([
+      send('PATCH', path, { version: 1, package: content }),
+      send('PATCH', path, { version: 1, package: content }),
+    ]);
+    assert.deepEqual(
+      edits.map((response) => response.status).sort(),
+      [200, 409],
+    );
+    const current = await data(edits.find((response) => response.ok)!);
+    await data(
+      await send(
+        'POST',
+        `${path}/approve`,
+        approvePayload(2, current.draft.id),
+      ),
+    );
+    const { packages } = await data(await fetch(publicPath));
+    assert.deepEqual(packages, [
+      {
+        id: pending.id,
+        revision_id: current.draft.id,
+        name: content.name,
+        items: content.items,
+        rates: content.rates,
+      },
+    ]);
+    const one = await data(
+      await fetchQuote(pending.id, current.draft.id, oneDay),
+    );
+    assert.equal(one.snapshot.rental_days, 1);
+    assert.equal(one.snapshot.rental_total, '700');
+    assert.equal(
+      (
+        await fetchQuote(pending.id, current.draft.id, {
+          ...oneDay,
+          rental_end: oneDay.rental_start,
+        })
+      ).status,
+      400,
+    );
+    assert.equal(
+      (
+        await fetchQuote(pending.id, current.draft.id, {
+          ...oneDay,
+          rental_end: '2026-11-07',
+        })
+      ).status,
+      503,
+    );
+    const four = await data(
+      await fetchQuote(pending.id, current.draft.id, fourDays),
+    );
+    assert.equal(four.snapshot.schema_version, 2);
+    assert.equal(four.snapshot.rental_days, 4);
+    assert.equal(four.snapshot.rental_total, '18014398509481986');
+    assert.equal(four.snapshot.dp_due, price);
+    assert.equal(four.snapshot.deposit_expected, '802');
+    assert.deepEqual(four.snapshot.package, {
+      id: pending.id,
+      revision_id: current.draft.id,
+      name: content.name,
+      items: content.items,
+    });
+    const legacy = await data(await publicQuote(f, fourDays));
+    assert.equal(legacy.snapshot.schema_version, 1);
+    assert.equal(legacy.snapshot.rental_total, '1002');
+    assert.equal(legacy.snapshot.package, undefined);
+
+    const edit = await data(
+      await send('PATCH', path, {
+        version: 3,
+        package: { ...content, name: 'Changed draft' },
+      }),
+    );
+    assert.deepEqual((await data(await fetch(publicPath))).packages, packages);
+    await data(
+      await send('POST', `${path}/approve`, approvePayload(4, edit.draft.id)),
+    );
+    assert.equal(
+      (await fetchQuote(pending.id, current.draft.id, fourDays)).status,
+      409,
+    );
+    await data(await send('POST', `${path}/archive`, { version: 5 }));
+    assert.deepEqual((await data(await fetch(publicPath))).packages, []);
+    assert.equal(
+      (await fetchQuote(pending.id, edit.draft.id, fourDays)).status,
+      404,
+    );
+    const history = await f.database.pool.query(
+      `SELECT r.name,r.rate_amounts[2]::text AS amount,p.product_id
+       FROM lumora.rental_package_revisions r
+       JOIN lumora.rental_packages p ON p.id=r.package_id
+       WHERE r.id=$1`,
+      [four.snapshot.package.revision_id],
+    );
+    const products = await f.database.pool.query(
+      'SELECT id FROM lumora.products',
+    );
+    assert.equal(products.rowCount, 1);
+    assert.deepEqual(history.rows, [
+      { name: content.name, amount: price, product_id: products.rows[0].id },
+    ]);
+    await assert.rejects(
+      f.database.pool.query(
+        "UPDATE lumora.rental_package_revisions SET name='rewrite' WHERE id=$1",
+        [four.snapshot.package.revision_id],
+      ),
+      /history is immutable/,
+    );
+    const audit = await f.database.pool.query(
+      "SELECT action FROM lumora.activity_logs WHERE object_type='RENTAL_PACKAGE' AND object_id=$1 ORDER BY action",
+      [pending.id],
+    );
+    assert.deepEqual(
+      audit.rows.map(({ action }) => action),
+      [
+        'RENTAL_PACKAGE_APPROVED',
+        'RENTAL_PACKAGE_APPROVED',
+        'RENTAL_PACKAGE_ARCHIVED',
+        'RENTAL_PACKAGE_DRAFT_CREATED',
+        'RENTAL_PACKAGE_DRAFT_UPDATED',
+        'RENTAL_PACKAGE_DRAFT_UPDATED',
+      ],
+    );
+    await assert.rejects(
+      migrate(f.database.pool.options.connectionString!, 'down'),
+      /use forward repair/,
+    );
+  } finally {
+    await f.close();
+  }
+});
 async function command(
   f: Fixture,
   owner: Actor,

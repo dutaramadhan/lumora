@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   createPublicCatalogClient,
+  createPublicPackageClient,
   decodePublicProduct,
   rupiah,
   PRODUCT_SLUG,
@@ -19,6 +20,28 @@ const basic = {
   service_regions: [],
   is_bookable: false,
 };
+test('public package reads omit credentials and accept only exact, unique durations', async () => {
+  const offer = {
+    id: version,
+    revision_id: version,
+    name: 'Paket uji',
+    items: [{ name: 'Box', quantity: 2 }],
+    rates: [{ days: 4, amount: '9007199254740993' }],
+  };
+  let rows: unknown[] = [{ ...offer, private_config: 'redacted' }];
+  const packages = createPublicPackageClient(async (path, init) => {
+    assert.equal(path, `/api/products/${PRODUCT_SLUG}/packages`);
+    assert.equal(init?.credentials, 'omit');
+    assert.equal(init?.cache, 'no-store');
+    return Response.json({ data: { packages: rows } });
+  });
+  const signal = new AbortController().signal;
+  assert.deepEqual(await packages(signal), [offer]);
+  rows = [{ ...offer, rates: [...offer.rates, ...offer.rates] }];
+  await assert.rejects(packages(signal), /Invalid package durations/);
+  rows = [{ ...offer, rates: [{ days: 4, amount: 9007199254740992 }] }];
+  await assert.rejects(packages(signal));
+});
 test('public transport omits credentials, redirects and caches, limits waiting and exposes no backend failure body', async () => {
   const client = createPublicCatalogClient(async (path, init) => {
     assert.equal(path, `/api/products/${PRODUCT_SLUG}`);

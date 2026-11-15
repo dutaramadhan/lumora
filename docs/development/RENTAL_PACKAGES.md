@@ -92,6 +92,10 @@ Rilis pertama membutuhkan pilihan paket pelanggan (#141), data dan kebijakan
 produksi yang disetujui (#12), serta verifikasi rilis (#68). Checkout manual
 Admin memakai kontrak v1.
 
+Frontend #141 menggunakan paket publik di `/checkout` dan menampilkan isi
+snapshot di bukti pembuatan reservasi dan booking terverifikasi. Lihat
+[alur checkout pelanggan](CUSTOMER_CHECKOUT.md#selection-quote-and-terms).
+
 ## Rollout dan tes
 
 ### Editor Owner (#92)

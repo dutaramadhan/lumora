@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { CustomerShell } from '../components/customer/site-shell';
+import { PackageContents } from '../components/customer/package-contents';
 import {
   Button,
   Feedback,
@@ -11,10 +12,12 @@ import {
 } from '../components/ui/controls';
 import {
   createPublicCatalogClient,
+  createPublicPackageClient,
   PRODUCT_SLUG,
   PRODUCT_URL,
   rupiah,
   type PublicProduct,
+  type PublicPackage,
 } from '../lib/api/public-catalog';
 import {
   checkoutFailure,
@@ -34,7 +37,12 @@ import {
 } from '../components/customer/payment-handoff';
 
 const client = createCheckoutClient(),
-  catalog = createPublicCatalogClient();
+  catalog = createPublicCatalogClient(),
+  loadPackages = createPublicPackageClient();
+
+function packageKey(offer: PublicPackage) {
+  return `${offer.id}/${offer.revision_id}`;
+}
 function PriceSummary({ price }: { price: CheckoutPrice }) {
   return (
     <dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-3 text-sm [&_dd]:m-0 [&_dd]:text-right">
@@ -110,6 +118,7 @@ function Receipt({ receipt }: { receipt: CreationReceipt }) {
         </time>
       </p>
       <PriceSummary price={receipt.price} />
+      {receipt.package && <PackageContents offer={receipt.package} />}
       <HoldCountdown
         deadline={receipt.hold_expires_at}
         serverTime={receipt.serverTime}
@@ -133,6 +142,13 @@ export function GuestCheckout() {
     'loading' | 'ready' | 'error'
   >('loading');
   const [catalogReload, setCatalogReload] = useState(0);
+  const [packages, setPackages] = useState<
+    PublicPackage[] | 'loading' | 'error'
+  >('loading');
+  const [selectedPackage, setSelectedPackage] = useState('');
+  const offer = Array.isArray(packages)
+    ? packages.find((entry) => packageKey(entry) === selectedPackage)
+    : undefined;
   const [selection, setSelection] = useState<UsageSelection>({
     mode: 'single',
     start: '',
@@ -169,16 +185,38 @@ export function GuestCheckout() {
     setQuote(null);
     setConsent(false);
   }
+  function reloadCatalog(clearPackage = false) {
+    invalidate();
+    if (clearPackage) setSelectedPackage('');
+    setCatalogState('loading');
+    setPackages('loading');
+    setCatalogReload((n) => n + 1);
+  }
   useEffect(() => {
     const abort = new AbortController();
     catalog
       .product(abort.signal)
       .then((value) => {
+        if (abort.signal.aborted) return;
         setProduct(value);
         setCatalogState('ready');
       })
       .catch(() => {
         if (!abort.signal.aborted) setCatalogState('error');
+      });
+    void loadPackages(abort.signal)
+      .then((values) => {
+        if (!abort.signal.aborted) {
+          setPackages(values);
+          setSelectedPackage((previous) =>
+            values.some((entry) => packageKey(entry) === previous)
+              ? previous
+              : '',
+          );
+        }
+      })
+      .catch(() => {
+        if (!abort.signal.aborted) setPackages('error');
       });
     return () => abort.abort();
   }, [catalogReload]);
@@ -230,6 +268,9 @@ export function GuestCheckout() {
   function request(): QuoteRequest {
     const period = usagePeriod(selection);
     return {
+      ...(offer && {
+        package: { id: offer.id, revision_id: offer.revision_id },
+      }),
       rental_start: period.start,
       rental_end: period.end,
       quantity: period.quantity,
@@ -253,6 +294,7 @@ export function GuestCheckout() {
       setMessage('Pilih wilayah pengiriman terlebih dahulu.');
       return;
     }
+    if (!input.package || !rate) return;
     const abort = new AbortController(),
       sequence = ++quoteRequest.current.sequence;
     quoteRequest.current.abort = abort;
@@ -272,13 +314,24 @@ export function GuestCheckout() {
         'Rincian biaya siap ditinjau. Unit belum ditahan; persetujuan ketentuan diperlukan sebelum mengirim pesanan.',
       );
     } catch (error) {
-      if (sequence === quoteRequest.current.sequence)
+      if (sequence === quoteRequest.current.sequence) {
+        if (
+          error instanceof CheckoutError &&
+          (error.status === 404 || error.code === 'PACKAGE_VERSION_CONFLICT')
+        ) {
+          reloadCatalog(true);
+          setMessage(
+            'Paket berubah atau ditarik. Pilih paket yang tersedia dan periksa kembali biaya.',
+          );
+          return;
+        }
         setMessage(
           error instanceof CheckoutError &&
             [400, 429, 503].includes(error.status)
             ? checkoutFailure(error)
             : 'Rincian biaya belum dapat dimuat. Periksa koneksi Anda dan coba kembali.',
         );
+      }
     } finally {
       if (sequence === quoteRequest.current.sequence) setQuoting(false);
     }
@@ -305,7 +358,12 @@ export function GuestCheckout() {
         !attempt.current!.uncertain && isDefinitiveFailure(error);
       if (definitive) {
         attempt.current = null;
-        invalidate();
+        if (
+          error instanceof CheckoutError &&
+          error.code === 'PACKAGE_VERSION_CONFLICT'
+        )
+          reloadCatalog(true);
+        else invalidate();
       } else attempt.current!.uncertain = true;
       setUncertain(!definitive);
       setMessage(
@@ -323,7 +381,7 @@ export function GuestCheckout() {
     if (
       sendingRef.current ||
       attempt.current ||
-      !quote ||
+      !quote?.package ||
       !consent ||
       !product?.terms
     )
@@ -363,18 +421,25 @@ export function GuestCheckout() {
         fulfillment,
         payment_choice: payment,
         accepted_terms_version: quote.terms_version,
+        package: {
+          id: quote.package.id,
+          revision_id: quote.package.revision_id,
+        },
       },
     };
     await send();
   }
   const locked = sending || uncertain || !!receipt;
   let periodText = 'Satu hari maupun beberapa hari dapat dipilih.';
+  let days: number | undefined;
   try {
     const p = usagePeriod(selection);
+    days = p.days;
     periodText = `${selection.start}${selection.mode === 'range' ? ` sampai ${selection.last}` : ''} · ${p.days} hari pemakaian · ${p.quantity} unit`;
   } catch {
     /* Initial/invalid selection has no duration. */
   }
+  const rate = offer?.rates.find((entry) => entry.days === days);
   return (
     <CustomerShell>
       <main
@@ -392,8 +457,8 @@ export function GuestCheckout() {
           Lengkapi pesanan Anda.
         </h1>
         <p className="text-text-muted max-w-2xl leading-relaxed">
-          Pilih periode, tinjau biaya, dan lengkapi detail acara. Jaminan
-          dicatat terpisah dari pembayaran sewa.
+          Pilih periode dan paket, tinjau biaya, lalu lengkapi detail acara.
+          Jaminan dicatat terpisah dari pembayaran sewa.
         </p>
         {receipt ? (
           <Receipt receipt={receipt} />
@@ -476,6 +541,88 @@ export function GuestCheckout() {
                 <p className="text-sm text-text-muted">
                   {periodText}. Tanggal terakhir masih termasuk pemakaian.
                 </p>
+              </section>
+              <section
+                aria-labelledby="checkout-package"
+                className="min-w-0 p-5 md:p-8 bg-surface rounded-card border border-solid border-border"
+              >
+                <h2 id="checkout-package" className="text-2xl mt-0">
+                  Paket sewa
+                </h2>
+                {packages === 'loading' && (
+                  <Feedback kind="loading">Memuat pilihan paket…</Feedback>
+                )}
+                {packages === 'error' && (
+                  <>
+                    <Feedback kind="error">
+                      Pilihan paket belum dapat dimuat.
+                    </Feedback>
+                    <Button variant="secondary" onClick={() => reloadCatalog()}>
+                      Muat ulang paket
+                    </Button>
+                  </>
+                )}
+                {Array.isArray(packages) &&
+                  (packages.length === 0 ? (
+                    <Feedback kind="empty">
+                      Belum ada paket sewa yang tersedia untuk dipesan.
+                    </Feedback>
+                  ) : (
+                    <SelectField
+                      label="Pilih paket"
+                      required
+                      value={offer ? selectedPackage : ''}
+                      onChange={(event) => {
+                        invalidate();
+                        setSelectedPackage(event.target.value);
+                        setMessage(
+                          'Periksa rincian biaya untuk paket dan periode yang dipilih.',
+                        );
+                      }}
+                    >
+                      <option value="">Pilih paket sewa</option>
+                      {packages.map((entry) => (
+                        <option key={entry.id} value={packageKey(entry)}>
+                          {entry.name}
+                        </option>
+                      ))}
+                    </SelectField>
+                  ))}
+                {offer && (
+                  <>
+                    <PackageContents offer={offer} />
+                    {rate && (
+                      <p className="text-sm">
+                        Tarif {rate.days} hari per unit{' '}
+                        <strong>{rupiah(rate.amount)}</strong>
+                      </p>
+                    )}
+                    {days !== undefined && !rate && (
+                      <Feedback kind="notice">
+                        Paket ini belum memiliki tarif untuk {days} hari. Pilih
+                        durasi atau paket lain.
+                      </Feedback>
+                    )}
+                    <details className="mt-4 text-sm">
+                      <summary className="flex min-h-11 cursor-pointer items-center font-medium underline underline-offset-4">
+                        Lihat tarif menurut durasi
+                      </summary>
+                      <dl className="space-y-2">
+                        {offer.rates.map(({ days, amount }) => (
+                          <div
+                            key={days}
+                            className="flex flex-wrap justify-between gap-x-3"
+                          >
+                            <dt>{days} hari per unit</dt>
+                            <dd className="m-0 font-medium tabular-nums">
+                              {rupiah(amount)}
+                            </dd>
+                          </div>
+                        ))}
+                      </dl>
+                    </details>
+                  </>
+                )}
               </section>
               <section className="p-5 md:p-8 bg-surface rounded-card border border-solid border-border">
                 <h2 className="text-2xl mt-0">02 · Data pemesan & acara</h2>
@@ -611,7 +758,11 @@ export function GuestCheckout() {
               <div className="flex flex-wrap gap-3 my-5">
                 <Button
                   disabled={
-                    locked || catalogState !== 'ready' || !product?.terms
+                    locked ||
+                    catalogState !== 'ready' ||
+                    !product?.terms ||
+                    !offer ||
+                    (days !== undefined && !rate)
                   }
                   pending={quoting}
                   pendingLabel="Memeriksa biaya…"
@@ -622,16 +773,21 @@ export function GuestCheckout() {
                 <Button
                   variant="secondary"
                   disabled={locked}
-                  onClick={() => {
-                    invalidate();
-                    setCatalogState('loading');
-                    setCatalogReload((n) => n + 1);
-                  }}
+                  onClick={() => reloadCatalog()}
                 >
                   Muat ulang ketentuan
                 </Button>
               </div>
-              {quote && <PriceSummary price={quote} />}
+              {quote && (
+                <>
+                  {quote.package && (
+                    <p className="font-semibold wrap-anywhere">
+                      {quote.package.name}
+                    </p>
+                  )}
+                  <PriceSummary price={quote} />
+                </>
+              )}
               <p className="text-xs text-text-muted leading-relaxed">
                 Sisa di atas adalah perkiraan setelah pembayaran pilihan Anda,
                 bukan saldo pembayaran terverifikasi. Jaminan manual tidak

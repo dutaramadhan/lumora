@@ -24,15 +24,19 @@ Satu hari on 5 November becomes `[2026-11-05,2026-11-06)`; 5–8 November become
 handoff hours, return timing, buffers and tariff rules are not inferred. The
 existing shared calendar helper supplies display/transport normalization only.
 
-The form loads published product terms/service regions and explicitly requests
-`POST /api/products/standing-rotary-premium/quote`. Only the server's canonical
+The form loads published product terms/service regions and the public package
+catalog. A customer chooses a package and can inspect its bundle and
+exact-duration rates before requesting
+`POST /api/products/standing-rotary-premium/packages/:id/quote` pinned to
+`revision_id`. Empty/unavailable catalogs and durations with no matching rate
+prevent submitting. Only the server's canonical
 integer-rupiah strings supply rental subtotal, delivery fee, rental total,
 due-now payment, estimated remainder and separate expected manual deposit.
 BigInt-backed formatting preserves values above JavaScript's safe integer range.
 No client tariff multiplication or DP rounding is added. DP/full selection follows
 the approved server quote; the browser does not hardcode a percentage.
 
-Changing dates, mode, quantity, fulfillment, region or DP/full invalidates quote
+Changing the package/revision, dates, mode, quantity, fulfillment, region or DP/full invalidates quote
 and consent, aborts pending quote work and prevents stale responses restoring it.
 Hiding the page also invalidates an unsubmitted quote. No quote is held in browser
 storage. Echoed request fields and matching configuration/terms versions are
@@ -46,8 +50,9 @@ an explicit published region, bounded address and preferred date/time. The time
 control is explicitly **WIB** and sends `+07:00`, independent of browser timezone.
 Express revalidates pickup policy, phone syntax, addresses, dates and timestamps;
 the UI does not approve an unavailable fulfillment method or event/rental rule.
-No production contact, rate, package name or physical specification is invented.
-Packages remain #91/#92 and do not create separate standing stock pools.
+Package names, contents and rates come from published Owner data. Packages
+share standing stock. The creation receipt and authenticated booking display
+the frozen package from the reservation; historical v1 bookings still render.
 
 ## Sending, retries and receipt
 
@@ -59,13 +64,15 @@ and key in memory, lock editing and offer **Coba ulang permintaan yang sama**.
 Retry can retrieve the original creation receipt without creating a new booking.
 
 Only documented backend failures that guarantee no creation clear the attempt:
-known validation errors, inventory conflict, terms-version conflict, and known
+known validation errors, inventory conflict, package/terms-version conflict, and known
 checkout/business-configuration gates on an attempt with no earlier uncertain
 outcome. After a lost response, even a later known gate cannot disprove prior
 creation; editing stays locked and the original key is retained until a valid
 replay receipt resolves it. Inputs remain, quote/consent are cleared for a
 definitive first-attempt failure,
-and the customer can explicitly adjust/recheck. Raw API messages are never shown.
+and the customer can explicitly adjust/recheck. On an unavailable or changed
+package the catalog reloads and the customer explicitly selects again.
+Raw API messages are never shown.
 Unknown errors, including idempotency conflicts, never silently generate a key.
 
 Private form values, payload and key are not stored in localStorage/sessionStorage,

@@ -1,8 +1,14 @@
 import { ApiError } from './client';
-import { PRODUCT_SLUG } from './public-catalog';
+import {
+  PRODUCT_SLUG,
+  decodePackageSnapshot,
+  type PackageSelection,
+  type PackageSnapshot,
+} from './public-catalog';
 import { decodePaymentSession, type PaymentSession } from './payments';
 
 export interface QuoteRequest {
+  package?: PackageSelection;
   rental_start: string;
   rental_end: string;
   quantity: 1 | 2;
@@ -26,6 +32,7 @@ export interface CheckoutRequest {
       };
   payment_choice: 'DP' | 'FULL';
   accepted_terms_version: string;
+  package?: PackageSelection;
 }
 const priceFields = [
   'rental_subtotal',
@@ -38,6 +45,7 @@ const priceFields = [
 ] as const;
 export type CheckoutPrice = Record<(typeof priceFields)[number], string>;
 export interface CheckoutQuote extends CheckoutPrice, QuoteRequest {
+  package?: PackageSnapshot;
   configuration_version: string;
   terms_version: string;
   rental_days: number;
@@ -48,6 +56,7 @@ export interface CreationReceipt {
   created_at: string;
   hold_expires_at: string;
   price: CheckoutPrice;
+  package?: PackageSnapshot;
   payment: PaymentSession | null;
   serverTime: string;
   receivedAt: number;
@@ -90,6 +99,16 @@ function price(value: unknown): CheckoutPrice {
     priceFields.map((key) => [key, money(p[key])]),
   ) as CheckoutPrice;
 }
+function matchedPackage(value: unknown, expected?: PackageSelection) {
+  if (!expected && value === undefined) return undefined;
+  const selection = decodePackageSnapshot(value);
+  if (
+    selection.id !== expected?.id ||
+    selection.revision_id !== expected.revision_id
+  )
+    throw new TypeError('Mismatched package revision');
+  return selection;
+}
 export function decodeQuote(
   value: unknown,
   request: QuoteRequest,
@@ -98,7 +117,7 @@ export function decodeQuote(
   const q = data.snapshot === undefined ? data : object(data.snapshot),
     f = object(q.fulfillment);
   if (
-    q.schema_version !== 1 ||
+    q.schema_version !== (request.package ? 2 : 1) ||
     q.rental_start !== request.rental_start ||
     q.rental_end !== request.rental_end ||
     q.quantity !== request.quantity ||
@@ -113,8 +132,11 @@ export function decodeQuote(
     Number(q.rental_days) < 1
   )
     throw new TypeError('Mismatched quote');
+  const { package: selection, ...details } = request;
+  const snapshot = matchedPackage(q.package, selection);
   return {
-    ...request,
+    ...details,
+    ...(snapshot && { package: snapshot }),
     ...price(q),
     configuration_version: uuid(q.configuration_version),
     terms_version: uuid(q.terms_version),
@@ -151,6 +173,7 @@ export function decodeReceipt(
     throw new TypeError('Invalid creation receipt');
   const created = instant(r.created_at),
     expires = instant(r.hold_expires_at);
+  const snapshot = matchedPackage(r.package, request.package);
   if (Date.parse(expires) <= Date.parse(created))
     throw new TypeError('Invalid hold deadline');
   if (
@@ -164,6 +187,7 @@ export function decodeReceipt(
     created_at: created,
     hold_expires_at: expires,
     price: price(r.price),
+    ...(snapshot && { package: snapshot }),
     payment:
       payment.integration_status === 'READY'
         ? decodePaymentSession(payment)
@@ -218,8 +242,19 @@ export function createCheckoutClient(fetcher: typeof fetch = fetch) {
   }
   return {
     async quote(request: QuoteRequest, signal?: AbortSignal) {
+      const { package: selection, ...quote } = request;
+      const productPath = `/api/products/${PRODUCT_SLUG}`;
       return decodeQuote(
-        await post(`/api/products/${PRODUCT_SLUG}/quote`, request, signal),
+        await (selection
+          ? post(
+              `${productPath}/packages/${uuid(selection.id)}/quote`,
+              {
+                revision_id: uuid(selection.revision_id),
+                quote,
+              },
+              signal,
+            )
+          : post(`${productPath}/quote`, quote, signal)),
         request,
       );
     },
@@ -245,9 +280,11 @@ export function isDefinitiveFailure(error: unknown) {
         'DELIVERY_REGION_NOT_SUPPORTED',
       ].includes(error.code)) ||
       (error.status === 409 &&
-        ['TERMS_VERSION_CONFLICT', 'INVENTORY_NOT_AVAILABLE'].includes(
-          error.code,
-        )) ||
+        [
+          'TERMS_VERSION_CONFLICT',
+          'INVENTORY_NOT_AVAILABLE',
+          'PACKAGE_VERSION_CONFLICT',
+        ].includes(error.code)) ||
       (error.status === 503 &&
         ['CHECKOUT_NOT_READY', 'BUSINESS_CONFIGURATION_REQUIRED'].includes(
           error.code,
@@ -258,6 +295,8 @@ export function checkoutFailure(error: unknown) {
   if (error instanceof CheckoutError) {
     if (error.code === 'TERMS_VERSION_CONFLICT')
       return 'Ketentuan berubah. Muat ulang ketentuan dan periksa biaya, lalu berikan persetujuan kembali.';
+    if (error.code === 'PACKAGE_VERSION_CONFLICT')
+      return 'Paket berubah atau ditarik. Pilih paket yang tersedia dan periksa kembali biaya.';
     if (error.code === 'INVENTORY_NOT_AVAILABLE')
       return 'Unit untuk pilihan ini tidak lagi tersedia. Sesuaikan tanggal atau jumlah, lalu periksa kembali.';
     if (error.code === 'CHECKOUT_NOT_READY')

@@ -1,6 +1,17 @@
 import { ApiError } from './client';
 export const PRODUCT_SLUG = 'standing-rotary-premium';
 export const PRODUCT_URL = `/products/${PRODUCT_SLUG}`;
+export interface PackageSelection {
+  id: string;
+  revision_id: string;
+}
+export interface PackageSnapshot extends PackageSelection {
+  name: string;
+  items: { name: string; quantity: number }[];
+}
+export interface PublicPackage extends PackageSnapshot {
+  rates: { days: number; amount: string }[];
+}
 export interface PublicPhoto {
   url: string;
   alt: string;
@@ -69,6 +80,51 @@ export function rupiah(value: string) {
     currency: 'IDR',
     maximumFractionDigits: 0,
   }).format(BigInt(money(value)));
+}
+export function decodePackageSnapshot(value: unknown): PackageSnapshot {
+  const p = obj(value);
+  const items = list(p.items);
+  if (!items.length || items.length > 30)
+    throw new TypeError('Invalid package contents');
+  return {
+    id: uuid(p.id),
+    revision_id: uuid(p.revision_id),
+    name: text(p.name, 120),
+    items: items.map((item) => {
+      const entry = obj(item);
+      return {
+        name: text(entry.name, 120),
+        quantity: int(entry.quantity, 100),
+      };
+    }),
+  };
+}
+
+export function createPublicPackageClient(fetcher: typeof fetch = fetch) {
+  return async (signal: AbortSignal): Promise<PublicPackage[]> => {
+    const value = await readCatalog(
+      fetcher,
+      `/api/products/${PRODUCT_SLUG}/packages`,
+      signal,
+    );
+    const packages = list(obj(obj(value).data).packages).map((value) => {
+      const rates = list(obj(value).rates).map((rate) => {
+        const { days, amount } = obj(rate);
+        const price = money(amount);
+        if (price === '0') throw new TypeError('Invalid package rate');
+        return { days: int(days), amount: price };
+      });
+      if (
+        !rates.length ||
+        new Set(rates.map(({ days }) => days)).size !== rates.length
+      )
+        throw new TypeError('Invalid package durations');
+      return { ...decodePackageSnapshot(value), rates };
+    });
+    if (new Set(packages.map(({ id }) => id)).size !== packages.length)
+      throw new TypeError('Duplicate package');
+    return packages;
+  };
 }
 export function decodePublicProduct(value: unknown): PublicProduct {
   const p = obj(obj(value).data);
@@ -151,21 +207,31 @@ export function decodePublicProduct(value: unknown): PublicProduct {
     },
   };
 }
+async function readCatalog(
+  fetcher: typeof fetch,
+  path: string,
+  signal?: AbortSignal,
+) {
+  const response = await fetcher(path, {
+    method: 'GET',
+    credentials: 'omit',
+    cache: 'no-store',
+    redirect: 'error',
+    headers: { Accept: 'application/json' },
+    signal: signal
+      ? AbortSignal.any([signal, AbortSignal.timeout(15000)])
+      : AbortSignal.timeout(15000),
+  });
+  if (!response.ok) throw new ApiError(response.status);
+  return response.json() as Promise<unknown>;
+}
+
 export function createPublicCatalogClient(fetcher: typeof fetch = fetch) {
   return {
     async product(signal?: AbortSignal) {
-      const response = await fetcher(`/api/products/${PRODUCT_SLUG}`, {
-        method: 'GET',
-        credentials: 'omit',
-        cache: 'no-store',
-        redirect: 'error',
-        headers: { Accept: 'application/json' },
-        signal: signal
-          ? AbortSignal.any([signal, AbortSignal.timeout(15000)])
-          : AbortSignal.timeout(15000),
-      });
-      if (!response.ok) throw new ApiError(response.status);
-      return decodePublicProduct(await response.json());
+      return decodePublicProduct(
+        await readCatalog(fetcher, `/api/products/${PRODUCT_SLUG}`, signal),
+      );
     },
   };
 }

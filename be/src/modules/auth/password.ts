@@ -1,13 +1,16 @@
 import { argon2id, hash, verify } from 'argon2';
 
+export function validNewPassword(password: unknown): password is string {
+  return (
+    typeof password === 'string' &&
+    password.length >= 8 &&
+    password.length <= 128 &&
+    !/[\r\n]/.test(password)
+  );
+}
+
 export function hashPassword(password: string): Promise<string> {
-  if (
-    password.length < 15 ||
-    password.length > 128 ||
-    /[\r\n]/.test(password)
-  ) {
-    throw new Error('Invalid bootstrap password');
-  }
+  if (!validNewPassword(password)) throw new Error('Invalid new password');
   return hash(password, {
     type: argon2id,
     memoryCost: 19456,

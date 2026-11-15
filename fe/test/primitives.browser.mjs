@@ -189,7 +189,7 @@ export async function checkPrimitives(base) {
         assert.ok(help);
         assert.match(
           await page.locator(`[id="${help}"]`).innerText(),
-          /15–128 karakter/,
+          /8–128 karakter/,
         );
         checks++;
         const roleSelect = screen.getByLabel('Peran', { exact: true });

@@ -104,7 +104,7 @@ export function userErrorMessage(error: unknown): string {
     if (error.code === 'USER_VERSION_CONFLICT')
       return 'Pengguna sudah diubah. Muat ulang daftar sebelum mengedit kembali.';
     if (error.status === 400)
-      return 'Periksa email, peran, dan kata sandi (15–128 karakter tanpa baris baru).';
+      return 'Periksa email, peran, dan kata sandi (8–128 karakter tanpa baris baru).';
   }
   return 'Tidak dapat memproses permintaan. Periksa koneksi, lalu coba lagi. Perubahan mungkin sudah tersimpan; muat ulang daftar sebelum mengulang.';
 }

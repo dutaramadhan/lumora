@@ -213,12 +213,13 @@ async function userCommand(
 
 test('Owner manages users with normalized email, safe DTOs, version checks, session revocation and audit', async () => {
   const f = await fixture();
+  const initialPassword = 'Local8ab';
   try {
     const owner = await login(f.base);
     const created = await userCommand(f.base, owner, 'POST', '', {
       email: ' New@example.test ',
       role: 'ADMIN',
-      password,
+      password: initialPassword,
     });
     assert.equal(created.status, 201);
     const user = (await created.json()).data.user;
@@ -231,7 +232,7 @@ test('Owner manages users with normalized email, safe DTOs, version checks, sess
     ]);
     assert.equal(user.email, 'new@example.test');
     assert.equal(user.version, 1);
-    const logged = await login(f.base, user.email);
+    const logged = await login(f.base, user.email, undefined, initialPassword);
     assert.equal(logged.response.status, 200);
     const updated = await userCommand(f.base, owner, 'PATCH', `/${user.id}`, {
       version: 1,
@@ -250,7 +251,12 @@ test('Owner manages users with normalized email, safe DTOs, version checks, sess
     });
     assert.equal(stale.status, 409);
     assert.equal((await stale.json()).error.code, 'USER_VERSION_CONFLICT');
-    const newLogin = await login(f.base, user.email);
+    const newLogin = await login(
+      f.base,
+      user.email,
+      undefined,
+      initialPassword,
+    );
     assert.equal((await userCommand(f.base, newLogin, 'GET', '')).status, 200);
     const disabled = await userCommand(f.base, owner, 'PATCH', `/${user.id}`, {
       version: 2,
@@ -258,23 +264,21 @@ test('Owner manages users with normalized email, safe DTOs, version checks, sess
     });
     assert.equal(disabled.status, 200);
     assert.equal((await userCommand(f.base, newLogin, 'GET', '')).status, 401);
-    assert.equal((await login(f.base, user.email)).response.status, 401);
+    assert.equal(
+      (await login(f.base, user.email, undefined, initialPassword)).response
+        .status,
+      401,
+    );
     const reset = await userCommand(f.base, owner, 'PATCH', `/${user.id}`, {
       version: 3,
       is_active: true,
       email: 'renamed@example.test',
-      password: 'replacement-only-test-password',
+      password: 'Reset8ab',
     });
     assert.equal(reset.status, 200);
     assert.equal(
-      (
-        await login(
-          f.base,
-          'renamed@example.test',
-          undefined,
-          'replacement-only-test-password',
-        )
-      ).response.status,
+      (await login(f.base, 'renamed@example.test', undefined, 'Reset8ab'))
+        .response.status,
       200,
     );
     const audits = (
@@ -302,7 +306,7 @@ test('Owner manages users with normalized email, safe DTOs, version checks, sess
     );
     assert.doesNotMatch(
       logs,
-      /example.test|replacement-only|password_hash|csrf_token/,
+      /example.test|Reset8ab|Local8ab|password_hash|csrf_token/,
     );
   } finally {
     await f.close();
@@ -355,7 +359,7 @@ test('user API denies anonymous/Admin/CSRF attempts and rejects invalid or confl
       {},
       { email: 'invalid', role: 'ADMIN', password },
       { email: 'x@example.test', role: 'ROOT', password },
-      { email: 'x@example.test', role: 'ADMIN', password: 'weak' },
+      { email: 'x@example.test', role: 'ADMIN', password: 'Short7a' },
       { email: 'x@example.test', role: 'ADMIN', password, is_active: false },
     ])
       assert.equal(
@@ -400,7 +404,7 @@ test('user API denies anonymous/Admin/CSRF attempts and rejects invalid or confl
       { version: 1, role: 'ROOT' },
       { version: 1, is_active: 'false' },
       { version: 0, email: 'a@example.test' },
-      { version: 1, password: 'weak' },
+      { version: 1, password: 'Short7a' },
       { version: 1, email: 'a@example.test', id: f.owner },
     ])
       assert.equal(

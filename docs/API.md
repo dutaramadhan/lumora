@@ -556,7 +556,7 @@ All routes below require a live OWNER session; POST/PATCH also require JSON, exa
 | Route | Request | Response data |
 |---|---|---|
 | `GET /api/admin/users` | `page=1`, `page_size=20` (1–100); page max 1,000,000; unknown/duplicate/invalid parameters rejected | `{items:[user]}` plus `meta.pagination:{page,page_size,total}`; `created_at DESC,id DESC` |
-| `POST /api/admin/users` | Exact `{email,role,password}`; role ADMIN/OWNER, normalized unique email, password 15–128 characters without CR/LF | HTTP 201 `{user}`; initially active |
+| `POST /api/admin/users` | Exact `{email,role,password}`; role ADMIN/OWNER, normalized unique email, password 8–128 characters without CR/LF | HTTP 201 `{user}`; initially active |
 | `PATCH /api/admin/users/:id` | UUID; `version` required plus at least one of `email`, `role`, `is_active`, `password`; unknown fields rejected | `{user}` with incremented version; all target sessions revoked |
 
 `user` is exactly `{id,email,role,is_active,version}`; no password hash, cookie, CSRF or other session fields. Omit password on edits to retain it (empty/null password is invalid). Omitted fields retain their current values; `is_active` must be boolean. There is no delete, customer registration or arbitrary permissions API.

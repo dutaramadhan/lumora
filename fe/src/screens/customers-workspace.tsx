@@ -88,7 +88,7 @@ function Directory({ id, disabled }: { id?: string; disabled: boolean }) {
           onReset={() => apply(empty)}
         >
           <fieldset disabled={disabled} className="m-0 min-w-0 border-0 p-0">
-            <div className="grid gap-x-4 md:grid-cols-2">
+            <div className="grid items-start gap-x-4 md:grid-cols-2">
               <TextField label="Nama pelanggan" name="name" maxLength={150} />
               <TextField
                 label="Nomor WhatsApp"
@@ -179,28 +179,30 @@ function Directory({ id, disabled }: { id?: string; disabled: boolean }) {
               ),
             )}
           </div>
-          <nav
-            aria-label="Halaman pelanggan"
-            className="flex flex-wrap items-center gap-3"
-          >
-            <Button
-              variant="secondary"
-              disabled={disabled || cursors.length === 1}
-              onClick={() => setCursors((values) => values.slice(0, -1))}
+          {(cursors.length > 1 || current.data.next) && (
+            <nav
+              aria-label="Halaman pelanggan"
+              className="flex flex-wrap items-center gap-3"
             >
-              Sebelumnya
-            </Button>
-            <span>Halaman {cursors.length}</span>
-            <Button
-              variant="secondary"
-              disabled={disabled || !current.data.next}
-              onClick={() =>
-                setCursors((values) => [...values, current.data!.next])
-              }
-            >
-              Berikutnya
-            </Button>
-          </nav>
+              <Button
+                variant="secondary"
+                disabled={disabled || cursors.length === 1}
+                onClick={() => setCursors((values) => values.slice(0, -1))}
+              >
+                Sebelumnya
+              </Button>
+              <span>Halaman {cursors.length}</span>
+              <Button
+                variant="secondary"
+                disabled={disabled || !current.data.next}
+                onClick={() =>
+                  setCursors((values) => [...values, current.data!.next])
+                }
+              >
+                Berikutnya
+              </Button>
+            </nav>
+          )}
         </>
       )}
     </>

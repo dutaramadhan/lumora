@@ -54,6 +54,7 @@ function Pager({
   disabled: boolean;
   onPage: (n: number) => void;
 }) {
+  if (page === 1 && !more) return null;
   return (
     <nav
       aria-label="Halaman riwayat"
@@ -212,7 +213,7 @@ function FulfillmentList({ disabled }: { disabled: boolean }) {
       >
         <fieldset
           disabled={disabled}
-          className="m-0 grid min-w-0 gap-x-4 border-0 p-0 sm:grid-cols-2 xl:grid-cols-4"
+          className="m-0 grid min-w-0 items-start gap-x-4 border-0 p-0 sm:grid-cols-2 xl:grid-cols-4"
         >
           <TextField
             label="Dari tanggal jadwal"
@@ -252,7 +253,9 @@ function FulfillmentList({ disabled }: { disabled: boolean }) {
               </option>
             ))}
           </SelectField>
-          <Button type="submit">Terapkan filter</Button>
+          <Button type="submit" className="justify-self-start">
+            Terapkan filter
+          </Button>
         </fieldset>
       </form>
       {busy && <Feedback kind="loading">Memuat jadwal…</Feedback>}

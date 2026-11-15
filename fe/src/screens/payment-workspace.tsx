@@ -223,7 +223,7 @@ function Ledger({ identity, disabled, onLock }: Props) {
         </p>
         <form
           onSubmit={find}
-          className="flex flex-wrap items-end gap-3"
+          className="mt-4 grid max-w-xl items-end gap-3 sm:grid-cols-[minmax(0,1fr)_auto] [&>div]:my-0"
           aria-label="Cari saldo booking"
         >
           <TextField
@@ -262,7 +262,7 @@ function Ledger({ identity, disabled, onLock }: Props) {
         <form
           onSubmit={filter}
           aria-label="Filter pembayaran"
-          className="grid gap-4 md:grid-cols-4"
+          className="mt-4 grid items-end gap-4 sm:grid-cols-2 xl:grid-cols-[repeat(3,minmax(0,1fr))_auto] [&>div]:my-0"
         >
           <SelectField
             label="Sumber pembayaran"
@@ -294,7 +294,7 @@ function Ledger({ identity, disabled, onLock }: Props) {
           <Button
             type="submit"
             disabled={blocked || loading}
-            className="self-end"
+            className="justify-self-start xl:justify-self-end"
           >
             Terapkan filter
           </Button>

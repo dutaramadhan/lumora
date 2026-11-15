@@ -172,10 +172,10 @@ function ProductForm({
       <EditorNavigation
         label="Bagian editor produk"
         items={[
-          ['product-content', '01 / Konten'],
-          ['product-specs', '02 / Spesifikasi'],
-          ['product-review', '03 / Review & simpan'],
-          ['product-photos', '04 / Foto'],
+          ['product-content', 'Konten'],
+          ['product-specs', 'Spesifikasi'],
+          ['product-review', 'Publikasi'],
+          ['product-photos', 'Foto'],
           ['product-packages', 'Paket sewa'],
         ]}
       />
@@ -189,10 +189,8 @@ function ProductForm({
           className="min-w-0 border-0 p-0 my-4 grid gap-5"
           disabled={busy}
         >
-          <legend className="font-semibold px-[0.4rem]">
-            Konten produk tunggal
-          </legend>
-          <EditorSection id="product-content" title="01 / Konten produk">
+          <legend className="sr-only">Konten produk tunggal</legend>
+          <EditorSection id="product-content" title="Konten produk">
             <TextField
               label="Nama produk"
               maxLength={120}
@@ -210,58 +208,61 @@ function ProductForm({
               }
             />
           </EditorSection>
-          <EditorSection id="product-specs" title="02 / Spesifikasi nyata">
-            <p>
-              Kosongkan atribut yang belum dikonfirmasi. Jangan menebak dari
-              foto.
+          <EditorSection id="product-specs" title="Spesifikasi produk">
+            <p className="mt-0 text-sm text-text-muted">
+              Tambahkan spesifikasi yang sudah dikonfirmasi.
             </p>
-            {specs.map((spec, index) => (
-              <div
-                className="grid grid-cols-[repeat(auto-fit,_minmax(min(100%,_14rem),_1fr))] gap-4 items-end"
-                key={index}
-              >
-                <TextField
-                  label={`Atribut ${index + 1}`}
-                  required
-                  maxLength={80}
-                  value={spec.label}
-                  onChange={(e) =>
-                    setDraft({
-                      ...draft,
-                      specifications: specs.map((s, i) =>
-                        i === index ? { ...s, label: e.target.value } : s,
-                      ),
-                    })
-                  }
-                />
-                <TextField
-                  label={`Nilai ${index + 1}`}
-                  required
-                  maxLength={300}
-                  value={spec.value}
-                  onChange={(e) =>
-                    setDraft({
-                      ...draft,
-                      specifications: specs.map((s, i) =>
-                        i === index ? { ...s, value: e.target.value } : s,
-                      ),
-                    })
-                  }
-                />
-                <Button
-                  variant="secondary"
-                  onClick={() =>
-                    setDraft({
-                      ...draft,
-                      specifications: specs.filter((_, i) => i !== index),
-                    })
-                  }
+            <div className="divide-y divide-border">
+              {specs.map((spec, index) => (
+                <div
+                  className="grid min-w-0 gap-x-4 gap-y-3 py-4 [&>div]:my-0 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] lg:grid-rows-[auto_auto] lg:[&>div]:row-span-2 lg:[&>div]:grid-rows-subgrid lg:[&>div]:gap-y-3"
+                  key={index}
                 >
-                  Hapus spesifikasi {index + 1}
-                </Button>
-              </div>
-            ))}
-            <div className="flex flex-wrap gap-3 my-4">
+                  <TextField
+                    label={`Atribut ${index + 1}`}
+                    required
+                    maxLength={80}
+                    value={spec.label}
+                    onChange={(e) =>
+                      setDraft({
+                        ...draft,
+                        specifications: specs.map((s, i) =>
+                          i === index ? { ...s, label: e.target.value } : s,
+                        ),
+                      })
+                    }
+                  />
+                  <TextField
+                    label={`Nilai ${index + 1}`}
+                    required
+                    maxLength={300}
+                    value={spec.value}
+                    onChange={(e) =>
+                      setDraft({
+                        ...draft,
+                        specifications: specs.map((s, i) =>
+                          i === index ? { ...s, value: e.target.value } : s,
+                        ),
+                      })
+                    }
+                  />
+                  <Button
+                    variant="secondary"
+                    aria-label={`Hapus spesifikasi ${index + 1}`}
+                    className="justify-self-end sm:col-span-2 lg:col-span-1 lg:col-start-3 lg:row-start-2 lg:self-stretch"
+                    onClick={() =>
+                      setDraft({
+                        ...draft,
+                        specifications: specs.filter((_, i) => i !== index),
+                      })
+                    }
+                  >
+                    Hapus
+                  </Button>
+                </div>
+              ))}
+            </div>
+            <div className="mt-4">
               <Button
                 disabled={specs.length >= 20}
                 variant="secondary"
@@ -274,12 +275,9 @@ function ProductForm({
               >
                 Tambah spesifikasi
               </Button>
-              <Button type="submit" disabled={!dirty}>
-                Simpan draft produk
-              </Button>
             </div>
           </EditorSection>
-          <EditorSection id="product-review" title="03 / Review dan simpan">
+          <EditorSection id="product-review" title="Simpan dan publikasikan">
             {dirty && (
               <Feedback kind="notice">
                 Ada perubahan produk belum tersimpan. Simpan sebelum menyetujui
@@ -287,6 +285,9 @@ function ProductForm({
               </Feedback>
             )}
             <div className="flex flex-wrap gap-3 my-4">
+              <Button type="submit" disabled={!dirty}>
+                Simpan draft produk
+              </Button>
               <Confirmation
                 label="Setujui publikasi produk"
                 disabled={
@@ -372,11 +373,13 @@ function Money({
   value,
   onChange,
   required = false,
+  showHint = true,
 }: {
   label: string;
   value: string;
   onChange: (value: string) => void;
   required?: boolean;
+  showHint?: boolean;
 }) {
   return (
     <TextField
@@ -387,7 +390,7 @@ function Money({
       maxLength={19}
       value={value}
       onChange={(e) => onChange(e.target.value)}
-      hint="Rupiah bulat, tanpa titik/koma. Tidak dihitung di browser."
+      hint={showHint ? 'Rupiah bulat, tanpa titik atau koma.' : ''}
     />
   );
 }
@@ -503,7 +506,7 @@ function SettingsForm({
                 Produksi — nilai nyata, perlu persetujuan Owner
               </option>
             </SelectField>
-            <div className="grid grid-cols-[repeat(auto-fit,_minmax(min(100%,_14rem),_1fr))] gap-4 items-end">
+            <div className="grid grid-cols-[repeat(auto-fit,_minmax(min(100%,_14rem),_1fr))] gap-4 items-start">
               {(['min_days', 'max_days'] as const).map((key, i) => (
                 <TextField
                   key={key}
@@ -548,61 +551,66 @@ function SettingsForm({
           </EditorSection>
           <EditorSection
             id="settings-rates"
-            title="03 / Tarif total per unit menurut durasi"
+            title="Tarif per unit menurut durasi"
           >
             <p>
-              Isi setiap durasi yang diizinkan. Tidak ada tarif perpanjangan
-              otomatis.
+              Isi tarif untuk setiap durasi yang diizinkan. Masukkan rupiah
+              bulat tanpa titik atau koma.
             </p>
-            {draft.rates.map((rate, index) => (
-              <div
-                className="grid grid-cols-[repeat(auto-fit,_minmax(min(100%,_14rem),_1fr))] gap-4 items-end"
-                key={index}
-              >
-                <TextField
-                  label={`Hari tarif ${index + 1}`}
-                  type="number"
-                  required
-                  min={1}
-                  max={366}
-                  value={rate.days}
-                  onChange={(e) =>
-                    set(
-                      'rates',
-                      draft.rates.map((r, i) =>
-                        i === index
-                          ? { ...r, days: Number(e.target.value) }
-                          : r,
-                      ),
-                    )
-                  }
-                />
-                <Money
-                  label={`Rupiah tarif ${index + 1}`}
-                  required
-                  value={rate.amount}
-                  onChange={(amount) =>
-                    set(
-                      'rates',
-                      draft.rates.map((r, i) =>
-                        i === index ? { ...r, amount } : r,
-                      ),
-                    )
-                  }
-                />
-                <Button
-                  variant="secondary"
-                  onClick={() =>
-                    set(
-                      'rates',
-                      draft.rates.filter((_, i) => i !== index),
-                    )
-                  }
+            <div className="divide-y divide-border">
+              {draft.rates.map((rate, index) => (
+                <div
+                  className="grid min-w-0 gap-x-4 gap-y-3 py-4 [&>div]:my-0 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] lg:grid-rows-[auto_auto] lg:[&>div]:row-span-2 lg:[&>div]:grid-rows-subgrid lg:[&>div]:gap-y-3"
+                  key={index}
                 >
-                  Hapus tarif {index + 1}
-                </Button>
-              </div>
-            ))}
+                  <TextField
+                    label={`Hari tarif ${index + 1}`}
+                    type="number"
+                    required
+                    min={1}
+                    max={366}
+                    value={rate.days}
+                    onChange={(e) =>
+                      set(
+                        'rates',
+                        draft.rates.map((r, i) =>
+                          i === index
+                            ? { ...r, days: Number(e.target.value) }
+                            : r,
+                        ),
+                      )
+                    }
+                  />
+                  <Money
+                    label={`Rupiah tarif ${index + 1}`}
+                    showHint={false}
+                    required
+                    value={rate.amount}
+                    onChange={(amount) =>
+                      set(
+                        'rates',
+                        draft.rates.map((r, i) =>
+                          i === index ? { ...r, amount } : r,
+                        ),
+                      )
+                    }
+                  />
+                  <Button
+                    variant="secondary"
+                    aria-label={`Hapus tarif ${index + 1}`}
+                    className="justify-self-end sm:col-span-2 lg:col-span-1 lg:col-start-3 lg:row-start-2 lg:self-stretch"
+                    onClick={() =>
+                      set(
+                        'rates',
+                        draft.rates.filter((_, i) => i !== index),
+                      )
+                    }
+                  >
+                    Hapus
+                  </Button>
+                </div>
+              ))}
+            </div>
             <Button
               variant="secondary"
               disabled={draft.rates.length >= 366}
@@ -618,7 +626,7 @@ function SettingsForm({
           </EditorSection>
           <EditorSection
             id="settings-regions"
-            title="04 / Wilayah dan biaya pengiriman"
+            title="Wilayah dan biaya pengiriman"
           >
             {draft.regions.map((region, index) => (
               <fieldset
@@ -628,7 +636,7 @@ function SettingsForm({
                 <legend className="font-semibold px-[0.4rem]">
                   Wilayah {index + 1}
                 </legend>
-                <div className="grid grid-cols-[repeat(auto-fit,_minmax(min(100%,_14rem),_1fr))] gap-4 items-end">
+                <div className="grid grid-cols-[repeat(auto-fit,_minmax(min(100%,_14rem),_1fr))] gap-4 items-start">
                   <TextField
                     label={`Kode wilayah ${index + 1}`}
                     required

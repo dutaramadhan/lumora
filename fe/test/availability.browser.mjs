@@ -1,3 +1,4 @@
+import { releaseWidths } from './support/responsive.mjs';
 import assert from 'node:assert/strict';
 import { setTimeout as delay } from 'node:timers/promises';
 import { chromium } from 'playwright';
@@ -175,7 +176,7 @@ export async function checkAvailability(base) {
     await page.evaluate(() => {
       delete document.hidden;
     });
-    for (const width of [320, 390, 768, 1440]) {
+    for (const width of [320, ...releaseWidths]) {
       await page.setViewportSize({ width, height: 900 });
       assert.equal(
         await page.evaluate(

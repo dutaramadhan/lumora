@@ -1,3 +1,4 @@
+import { releaseWidths } from './support/responsive.mjs';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 import {
@@ -217,7 +218,7 @@ export async function checkFulfillment(base) {
     assert.match(await proof.getAttribute('src'), /^blob:/);
     await unit.getByRole('button', { name: 'Sembunyikan bukti' }).click();
     await proof.waitFor({ state: 'detached' });
-    for (const width of [320, 390, 768, 1024, 1440, 1920]) {
+    for (const width of [320, ...releaseWidths, 1920]) {
       await page.setViewportSize({ width, height: 900 });
       assert.equal(
         await page.evaluate(

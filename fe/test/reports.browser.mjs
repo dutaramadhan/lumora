@@ -1,3 +1,4 @@
+import { assertResponsive } from './support/responsive.mjs';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 import { csrf, ids } from './support/fulfillment.mjs';
@@ -120,12 +121,7 @@ export async function checkReports(base) {
     await page.getByRole('button', { name: 'Tampilkan laporan' }).click();
     await filtered;
     await period.getByText('Penerimaan sewa bersih').waitFor();
-    assert.equal(
-      await page.evaluate(
-        () => document.documentElement.scrollWidth <= innerWidth,
-      ),
-      true,
-    );
+    await assertResponsive(page, 'reports');
     empty = true;
     await page.getByRole('button', { name: 'Muat ulang saldo' }).click();
     await page

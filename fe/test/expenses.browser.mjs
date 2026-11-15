@@ -1,3 +1,4 @@
+import { assertResponsive } from './support/responsive.mjs';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 import { csrf, ids } from './support/fulfillment.mjs';
@@ -133,12 +134,7 @@ export async function checkExpenses(base) {
     );
     await button('Terapkan filter').click();
     await filtered;
-    assert.equal(
-      await page.evaluate(
-        () => document.documentElement.scrollWidth <= innerWidth,
-      ),
-      true,
-    );
+    await assertResponsive(page, 'expenses');
   } finally {
     await browser.close();
   }

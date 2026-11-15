@@ -1,3 +1,4 @@
+import { releaseWidths } from './support/responsive.mjs';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 import { ids, csrf, stamp, deposits } from './support/fulfillment.mjs';
@@ -298,7 +299,7 @@ export async function checkReturns(base) {
     await btn('Kirim perintah').click();
     await page.getByRole('heading', { name: 'Penilaian tercatat' }).waitFor();
     assert.equal(await btn('Selesaikan deposit').isDisabled(), true);
-    for (const width of [320, 390, 768, 1440]) {
+    for (const width of [320, ...releaseWidths]) {
       await page.setViewportSize({ width, height: 900 });
       assert.ok(
         await page.evaluate(

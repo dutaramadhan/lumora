@@ -2,6 +2,8 @@
 import Image from 'next/image';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useAdminSession } from '../components/admin/session';
+import { useDirty } from '../components/admin/use-dirty';
+import { RentalPackageEditor } from './rental-package-editor';
 import {
   Button,
   Feedback,
@@ -92,61 +94,6 @@ function EditorNavigation({
     </nav>
   );
 }
-const dirtyForms = new Set<symbol>();
-function useDirty(dirty: boolean) {
-  useEffect(() => {
-    if (!dirty) return;
-    const ticket = Symbol();
-    dirtyForms.add(ticket);
-    const leave = (event: MouseEvent) => {
-      if (
-        dirtyForms.values().next().value !== ticket ||
-        event.button !== 0 ||
-        event.ctrlKey ||
-        event.metaKey ||
-        event.shiftKey ||
-        event.altKey
-      )
-        return;
-      const link =
-        event.target instanceof Element ? event.target.closest('a') : null;
-      if (
-        !link ||
-        link.target === '_blank' ||
-        link.hasAttribute('download') ||
-        link.href === window.location.href
-      )
-        return;
-      const destination = new URL(link.href);
-      if (
-        destination.origin === window.location.origin &&
-        destination.pathname === window.location.pathname &&
-        destination.search === window.location.search &&
-        destination.hash
-      )
-        return;
-      if (
-        !window.confirm(
-          'Perubahan belum tersimpan. Tinggalkan halaman dan buang perubahan?',
-        )
-      ) {
-        event.preventDefault();
-        event.stopImmediatePropagation();
-      }
-    };
-    const before = (event: BeforeUnloadEvent) => {
-      event.preventDefault();
-      event.returnValue = '';
-    };
-    window.addEventListener('beforeunload', before);
-    document.addEventListener('click', leave, true);
-    return () => {
-      dirtyForms.delete(ticket);
-      window.removeEventListener('beforeunload', before);
-      document.removeEventListener('click', leave, true);
-    };
-  }, [dirty]);
-}
 function Confirmation({
   onConfirm,
   children,
@@ -229,6 +176,7 @@ function ProductForm({
           ['product-specs', '02 / Spesifikasi'],
           ['product-review', '03 / Review & simpan'],
           ['product-photos', '04 / Foto'],
+          ['product-packages', 'Paket sewa'],
         ]}
       />
       <form
@@ -978,7 +926,13 @@ export function OwnerEditor({ section }: { section: 'product' | 'settings' }) {
           />
         ))}
       {section === 'product' && identity?.role === 'OWNER' && (
-        <PhotoEditor csrf={identity.csrf} refresh={refresh} />
+        <>
+          <PhotoEditor csrf={identity.csrf} refresh={refresh} />
+          <RentalPackageEditor
+            csrf={identity.csrf}
+            validating={state.kind === 'ready' && state.validating}
+          />
+        </>
       )}
     </section>
   );

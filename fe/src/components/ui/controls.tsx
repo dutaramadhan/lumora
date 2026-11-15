@@ -27,6 +27,7 @@ const controlClassName =
   'focus-visible:[outline:3px_solid_var(--color-primary)] focus-visible:[outline-offset:3px] w-full min-w-0 min-h-[44px] p-3 text-text bg-surface border border-solid border-control-border rounded-control [font-family:inherit] text-[length:inherit] leading-[1.5] disabled:text-text-muted disabled:bg-surface-soft aria-invalid:border-2 aria-invalid:border-solid aria-invalid:border-danger';
 
 type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
+  ref?: Ref<HTMLButtonElement>;
   variant?: 'primary' | 'secondary' | 'danger';
   pending?: boolean;
   pendingLabel?: string;

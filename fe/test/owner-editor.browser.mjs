@@ -151,6 +151,8 @@ export async function checkOwnerEditor(base) {
       }
       return send(settings);
     }
+    if (path === '/api/admin/packages' && method === 'GET')
+      return send({ packages: [] });
     throw new Error(`Unexpected ${path}`);
   });
   const confirm = async () => {

@@ -112,6 +112,7 @@ export async function checkAdminSession(base) {
         '/api/admin/products/standing-rotary-premium',
         '/api/admin/settings',
         '/api/admin/media',
+        '/api/admin/packages',
       ].includes(path)
     )
       return send({ error: { code: 'INTERNAL_ERROR' } }, 503);

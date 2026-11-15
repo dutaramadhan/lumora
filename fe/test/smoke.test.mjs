@@ -90,6 +90,14 @@ for (const mode of ['start', 'dev']) {
         assert.match(await admin.text(), /Memeriksa sesi administrasi/);
         const users = await fetch(`${base}/admin/settings/users`);
         assert.equal(users.status, 200, logs);
+        for (const shell of [admin, users]) {
+          assert.match(
+            shell.headers.get('cache-control') ?? '',
+            /\bno-store\b/,
+          );
+          assert.match(shell.headers.get('x-robots-tag') ?? '', /\bnoindex\b/);
+          assert.equal(shell.headers.get('referrer-policy'), 'no-referrer');
+        }
         const usersHtml = await users.text();
         assert.match(usersHtml, /Akses pengguna/);
         assert.match(usersHtml, /Memeriksa sesi administrasi/);

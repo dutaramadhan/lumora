@@ -1,3 +1,4 @@
+import { assertResponsive } from './support/responsive.mjs';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 import { csrf, ids } from './support/fulfillment.mjs';
@@ -99,12 +100,7 @@ export async function checkCustomers(base) {
       await page.getByRole('main').innerText(),
       /\+6281111111111|Tidak dicantumkan/,
     );
-    assert.equal(
-      await page.evaluate(
-        () => document.documentElement.scrollWidth <= innerWidth,
-      ),
-      true,
-    );
+    await assertResponsive(page, 'customers');
     assert.doesNotMatch(page.url(), /81111111111/);
   } finally {
     await browser.close();

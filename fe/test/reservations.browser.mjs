@@ -520,7 +520,12 @@ export async function checkReservations(base) {
       .waitFor();
     await page
       .getByRole('button', { name: 'Daftar jadwal', exact: true })
-      .click();
+      .press('Enter');
+    const schedule = page.getByRole('region', { name: 'Daftar jadwal unit' });
+    await schedule.getByText('Inspeksi sintetis').waitFor();
+    const scheduleTree = await schedule.ariaSnapshot();
+    assert.match(scheduleTree, /region "Daftar jadwal unit"/);
+    assert.match(scheduleTree, /link "Buka reservasi/);
     await page
       .getByRole('region', { name: 'Daftar jadwal unit' })
       .getByText('Inspeksi sintetis')

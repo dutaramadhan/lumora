@@ -184,6 +184,22 @@ export async function checkPayments(base) {
         .getAttribute('target'),
       '_blank',
     );
+    const handoff = page.getByRole('link', { name: /Buka pelunasan Midtrans/ });
+    const target = await handoff.getAttribute('href');
+    await page
+      .context()
+      .route('https://app.sandbox.midtrans.com/**', (route) =>
+        route.fulfill({
+          contentType: 'text/html',
+          body: '<title>Simulasi Snap</title><main>Snap fixture</main>',
+        }),
+      );
+    const popupReady = page.waitForEvent('popup');
+    await handoff.press('Enter');
+    const popup = await popupReady;
+    await popup.getByText('Snap fixture').waitFor();
+    assert.equal(popup.url(), target);
+    await popup.close();
     const before = reads;
     await page.evaluate(() => window.dispatchEvent(new Event('pageshow')));
     await details().waitFor();

@@ -1,3 +1,4 @@
+import { releaseWidths } from './support/responsive.mjs';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 import { setTimeout as delay } from 'node:timers/promises';
@@ -279,11 +280,32 @@ export async function checkCheckout(base) {
       await form.getByText(/Rincian biaya siap/).waitFor();
       await consent.check();
       await send.click();
-      await form
-        .getByText(
-          mode === 'terms' ? /Ketentuan berubah/ : /tidak lagi tersedia/,
-        )
-        .waitFor();
+      const error = form.getByRole('status').filter({
+        hasText: mode === 'terms' ? /Ketentuan berubah/ : /tidak lagi tersedia/,
+      });
+      await error.waitFor();
+      for (const width of releaseWidths) {
+        await page.setViewportSize({ width, height: 844 });
+        await error.scrollIntoViewIfNeeded();
+        assert.ok(
+          await error.evaluate((element) => {
+            const box = element.getBoundingClientRect();
+            const top = Math.max(box.top, 0),
+              bottom = Math.min(box.bottom, innerHeight);
+            return (
+              bottom > top &&
+              element.contains(
+                document.elementFromPoint(
+                  (box.left + box.right) / 2,
+                  (top + bottom) / 2,
+                ),
+              )
+            );
+          }),
+          `Checkout alert is covered at ${width}px`,
+        );
+      }
+      await page.setViewportSize({ width: 390, height: 844 });
       assert.equal(await consent.isChecked(), false);
       assert.equal(await send.isDisabled(), true);
     }
@@ -291,7 +313,7 @@ export async function checkCheckout(base) {
     assert.doesNotMatch(await page.innerText('body'), /private SQL fixture/);
     await check.click();
     await form.getByText(/Rincian biaya siap/).waitFor();
-    for (const width of [320, 390, 768, 1440]) {
+    for (const width of [320, ...releaseWidths]) {
       await page.setViewportSize({ width, height: 900 });
       assert.equal(
         await page.evaluate(

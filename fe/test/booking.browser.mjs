@@ -36,6 +36,12 @@ export async function checkBooking(base) {
         quantity: 2,
         hold_expires_at: '2020-11-01T00:30:00Z',
         product: { slug: 'standing-rotary-premium' },
+        package: {
+          id,
+          revision_id: id,
+          name: 'Paket historis fixture',
+          items: [{ name: 'Box saat dipesan', quantity: 2 }],
+        },
         agreement_price: {
           currency: 'IDR',
           rental_total: '9007199254740993',
@@ -147,6 +153,9 @@ export async function checkBooking(base) {
       .getByRole('heading', { name: 'LMR-TEST', exact: true })
       .waitFor();
     assert.match(await detail().innerText(), /4 hari pemakaian · 2 unit/);
+    await detail().getByText('Paket historis fixture').waitFor();
+    await detail().getByText('2 × Box saat dipesan').waitFor();
+    assert.ok(calls.every(({ path }) => path.startsWith('/api/booking/')));
     assert.match(
       await detail().innerText(),
       /5 November 2026 sampai 8 November 2026/,

@@ -115,6 +115,56 @@ test('creation decoder accepts historical receipt without inferring current paym
       decodeReceipt({ data: { ...receipt.data, ...patch } }, request),
     );
 });
+test('package quote and creation require the selected revision and project only snapshot fields', async () => {
+  const selection = {
+    id: version,
+    revision_id: '22222222-2222-4222-8222-222222222222',
+  };
+  const snapshot = {
+    ...selection,
+    name: 'Paket uji',
+    items: [{ name: 'Box', quantity: 1 }],
+  };
+  const content = {
+    ...quote.data,
+    schema_version: 2,
+    package: { ...snapshot, internal: 'private' },
+  };
+  const client = createCheckoutClient(async (path, init) => {
+    assert.equal(
+      path,
+      `/api/products/standing-rotary-premium/packages/${selection.id}/quote`,
+    );
+    assert.deepEqual(JSON.parse(String(init?.body)), {
+      revision_id: selection.revision_id,
+      quote: input,
+    });
+    return Response.json({ data: { snapshot: content } });
+  });
+  assert.deepEqual(
+    (await client.quote({ ...input, package: selection })).package,
+    snapshot,
+  );
+  assert.deepEqual(
+    decodeReceipt(
+      { data: { ...receipt.data, package: snapshot } },
+      { ...request, package: selection },
+    ).package,
+    snapshot,
+  );
+  assert.throws(() =>
+    decodeReceipt(receipt, { ...request, package: selection }),
+  );
+  assert.throws(() =>
+    decodeQuote(
+      { data: content },
+      { ...input, package: { ...selection, revision_id: version } },
+    ),
+  );
+  assert.ok(
+    isDefinitiveFailure(new CheckoutError(409, 'PACKAGE_VERSION_CONFLICT')),
+  );
+});
 test('quote decoder consumes the actual Express snapshot envelope without trusting readiness as price authority', () => {
   const flat = decodeQuote(quote, input);
   assert.deepEqual(

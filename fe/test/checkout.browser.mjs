@@ -26,6 +26,28 @@ export async function checkCheckout(base) {
     heldQuote,
     heldCheckout;
   const version = '11111111-1111-4111-8111-111111111111';
+  const bundle = {
+    id: '22222222-2222-4222-8222-222222222222',
+    revision_id: '33333333-3333-4333-8333-333333333333',
+    name: 'Paket fixture dengan box',
+    items: [{ name: 'Box fixture', quantity: 2 }],
+    rates: [
+      { days: 1, amount: '1001' },
+      { days: 4, amount: '9007199254740993' },
+    ],
+  };
+  const shortBundle = {
+    ...bundle,
+    id: '44444444-4444-4444-8444-444444444444',
+    name: 'Paket satu hari fixture',
+    rates: [{ days: 1, amount: '1001' }],
+  };
+  let activeBundle = bundle,
+    packagesMode = 'error';
+  function frozenPackage(selection) {
+    const offer = selection.id === bundle.id ? bundle : shortBundle;
+    return { ...selection, name: offer.name, items: offer.items };
+  }
   const terms = {
     version,
     rental: 'Sewa fixture disetujui',
@@ -70,23 +92,38 @@ export async function checkCheckout(base) {
     terms,
   };
   function quote(body) {
+    const amounts =
+      body.package.id === bundle.id &&
+      body.package.revision_id !== bundle.revision_id
+        ? {
+            ...price,
+            rental_subtotal: '9007199254741993',
+            rental_total: '9007199254742094',
+            dp_due: '4503599627371047',
+            initial_payment: '4503599627371047',
+            remaining_after_initial_payment: '4503599627371047',
+          }
+        : price;
     return {
       data: {
-        ...body,
-        ...price,
-        ...(body.payment_choice === 'FULL'
-          ? {
-              initial_payment: price.rental_total,
-              remaining_after_initial_payment: '0',
-            }
-          : {}),
-        schema_version: 1,
-        configuration_version: version,
-        terms_version: version,
-        rental_days: body.rental_end === '2026-11-09' ? 4 : 1,
-        fulfillment: {
-          ...body.fulfillment,
-          region: body.fulfillment.region ?? null,
+        snapshot: {
+          ...body,
+          ...amounts,
+          ...(body.payment_choice === 'FULL'
+            ? {
+                initial_payment: amounts.rental_total,
+                remaining_after_initial_payment: '0',
+              }
+            : {}),
+          schema_version: 2,
+          package: frozenPackage(body.package),
+          configuration_version: version,
+          terms_version: version,
+          rental_days: body.rental_end === '2026-11-09' ? 4 : 1,
+          fulfillment: {
+            ...body.fulfillment,
+            region: body.fulfillment.region ?? null,
+          },
         },
       },
     };
@@ -103,7 +140,8 @@ export async function checkCheckout(base) {
         rental_start: body.rental_start,
         rental_end: body.rental_end,
         quantity: body.quantity,
-        price: quote(body).data,
+        price: quote(body).data.snapshot,
+        package: frozenPackage(body.package),
         payment: {
           integration_status: 'NOT_INTEGRATED',
           snap_token: null,
@@ -122,15 +160,40 @@ export async function checkCheckout(base) {
           ? { data: product }
           : { error: { code: 'NOT_FOUND' } },
       });
+    if (path === '/api/products/standing-rotary-premium/packages') {
+      assert.equal(req.method(), 'GET');
+      return route.fulfill(
+        packagesMode === 'error'
+          ? { status: 503, json: { error: { code: 'REQUEST_FAILED' } } }
+          : {
+              json: {
+                data: {
+                  packages:
+                    packagesMode === 'empty' ? [] : [activeBundle, shortBundle],
+                },
+              },
+            },
+      );
+    }
     assert.equal(req.method(), 'POST');
     const body = req.postDataJSON();
     if (path.endsWith('/quote')) {
-      quotes.push(body);
+      assert.match(path, /\/packages\/[0-9a-f-]+\/quote$/);
+      const input = {
+        ...body.quote,
+        package: { id: path.split('/').at(-2), revision_id: body.revision_id },
+      };
+      quotes.push(input);
+      if (quoteMode === 'conflict')
+        return route.fulfill({
+          status: 409,
+          json: { error: { code: 'PACKAGE_VERSION_CONFLICT' } },
+        });
       if (quoteMode === 'slow') {
-        heldQuote = { route, body };
+        heldQuote = { route, body: input };
         return;
       }
-      return route.fulfill({ json: quote(body) });
+      return route.fulfill({ json: quote(input) });
     }
     assert.equal(path, '/api/reservations/checkout');
     submissions.push({ body, key: req.headers()['idempotency-key'] });
@@ -165,7 +228,9 @@ export async function checkCheckout(base) {
               ? 'CHECKOUT_NOT_READY'
               : checkoutMode === 'terms'
                 ? 'TERMS_VERSION_CONFLICT'
-                : 'INVENTORY_NOT_AVAILABLE',
+                : checkoutMode === 'package'
+                  ? 'PACKAGE_VERSION_CONFLICT'
+                  : 'INVENTORY_NOT_AVAILABLE',
           message: 'private SQL fixture',
         },
       },
@@ -183,13 +248,35 @@ export async function checkCheckout(base) {
       exact: true,
     });
     const consent = form.getByRole('checkbox');
+    const packageSelect = form.getByLabel('Pilih paket', { exact: false });
+    const chooseBundle = () =>
+      packageSelect.selectOption({ label: bundle.name });
     await page
       .getByText('Ketentuan produk belum dapat dimuat. Coba muat ulang.')
       .waitFor();
     assert.equal(await check.isDisabled(), true);
     assert.equal(await send.isDisabled(), true);
+    await form.getByText('Pilihan paket belum dapat dimuat.').waitFor();
+    packagesMode = 'empty';
+    await form.getByRole('button', { name: 'Muat ulang paket' }).click();
+    await form
+      .getByText('Belum ada paket sewa yang tersedia untuk dipesan.')
+      .waitFor();
+    assert.equal(await check.isDisabled(), true);
     productReady = true;
+    packagesMode = 'ready';
     await form.getByRole('button', { name: 'Muat ulang ketentuan' }).click();
+    await packageSelect.waitFor();
+    assert.equal(await check.isDisabled(), true);
+    await packageSelect.focus();
+    await page.keyboard.press('ArrowDown');
+    assert.equal(
+      await packageSelect.inputValue(),
+      `${bundle.id}/${bundle.revision_id}`,
+    );
+    await form.getByText('2 × Box fixture').waitFor();
+    await form.getByText('Lihat tarif menurut durasi').click();
+    await form.getByText('4 hari per unit', { exact: true }).waitFor();
     await check.waitFor();
     await page.waitForFunction(
       () =>
@@ -204,6 +291,13 @@ export async function checkCheckout(base) {
     await check.click();
     await form.getByText(/Rincian biaya siap/).waitFor();
     assert.equal(quotes.at(-1).rental_end, '2026-11-06');
+    await consent.check();
+    await packageSelect.selectOption({ label: shortBundle.name });
+    assert.equal(await consent.isChecked(), false);
+    assert.equal(await send.isDisabled(), true);
+    await chooseBundle();
+    await check.click();
+    await form.getByText(/Rincian biaya siap/).waitFor();
     await consent.check();
     await send.click();
     assert.equal(
@@ -227,6 +321,14 @@ export async function checkCheckout(base) {
     await form.getByLabel('Beberapa hari', { exact: true }).check();
     await form.getByLabel('Tanggal terakhir dipakai').fill('2026-11-08');
     await form.getByLabel('Jumlah unit').selectOption('2');
+    await packageSelect.selectOption({ label: shortBundle.name });
+    await form
+      .getByText('Paket ini belum memiliki tarif untuk 4 hari.', {
+        exact: false,
+      })
+      .waitFor();
+    assert.equal(await check.isDisabled(), true);
+    await chooseBundle();
     await check.click();
     await form.getByText(/Rincian biaya siap/).waitFor();
     assert.equal(quotes.at(-1).rental_end, '2026-11-09');
@@ -265,6 +367,10 @@ export async function checkCheckout(base) {
     assert.equal(submissions[0].body.customer.email, undefined);
     assert.equal(submissions[0].body.event.notes, undefined);
     assert.equal(submissions[0].body.accepted_terms_version, version);
+    assert.deepEqual(submissions[0].body.package, {
+      id: bundle.id,
+      revision_id: bundle.revision_id,
+    });
     assert.equal(
       submissions[0].body.fulfillment.address,
       'Alamat fixture privat',
@@ -311,6 +417,33 @@ export async function checkCheckout(base) {
     }
     assert.notEqual(submissions.at(-1).key, submissions[0].key);
     assert.doesNotMatch(await page.innerText('body'), /private SQL fixture/);
+    quoteMode = 'conflict';
+    activeBundle = {
+      ...bundle,
+      revision_id: '55555555-5555-4555-8555-555555555555',
+    };
+    await check.click();
+    await form.getByText(/Paket berubah atau ditarik/).waitFor();
+    await packageSelect.waitFor();
+    assert.equal(await packageSelect.inputValue(), '');
+    assert.equal(await send.isDisabled(), true);
+    assert.equal(
+      await form.getByLabel('Nama lengkap').inputValue(),
+      'Pemesan sintetis',
+    );
+    quoteMode = 'ready';
+    await chooseBundle();
+    await check.click();
+    await form.getByText(/Rincian biaya siap/).waitFor();
+    assert.equal(quotes.at(-1).package.revision_id, activeBundle.revision_id);
+    assert.match(await form.innerText(), /9\.007\.199\.254\.742\.094/);
+    checkoutMode = 'package';
+    await consent.check();
+    await send.click();
+    await form.getByText(/Paket berubah atau ditarik/).waitFor();
+    await packageSelect.waitFor();
+    assert.equal(await packageSelect.inputValue(), '');
+    await chooseBundle();
     await check.click();
     await form.getByText(/Rincian biaya siap/).waitFor();
     for (const width of [320, ...releaseWidths]) {
@@ -368,6 +501,7 @@ export async function checkCheckout(base) {
     await page
       .getByRole('heading', { name: 'Bukti pembuatan pesanan' })
       .waitFor();
+    await page.getByText('2 × Box fixture').waitFor();
     await page.getByText(/Batas waktu awal telah lewat/).waitFor();
     assert.match(
       await page.innerText('body'),
@@ -394,6 +528,7 @@ export async function checkCheckout(base) {
     await form.getByLabel('Nama lengkap').fill('Pemesan sintetis');
     await form.getByLabel('Nomor WhatsApp').fill('081111111111');
     await form.getByLabel('Tanggal acara').fill('2090-11-05');
+    await chooseBundle();
     await check.click();
     await form.getByText(/Rincian biaya siap/).waitFor();
     await consent.check();

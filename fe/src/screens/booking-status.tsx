@@ -9,6 +9,7 @@ import {
   type ReactNode,
 } from 'react';
 import { CustomerShell } from '../components/customer/site-shell';
+import { PackageContents } from '../components/customer/package-contents';
 import { usePathname } from 'next/navigation';
 import { Button, TextField } from '../components/ui/controls';
 import {
@@ -76,6 +77,12 @@ function BookingDetails({
             rotary
           </dd>
         </dl>
+        {booking.package && (
+          <>
+            <h3 className="mt-6 mb-0 text-lg">Paket yang dipesan</h3>
+            <PackageContents offer={booking.package} />
+          </>
+        )}
         <p className="text-xs text-text-muted">
           Tanggal terakhir masih termasuk pemakaian. Jam serah terima dan
           pengembalian mengikuti ketentuan yang disetujui.

@@ -1,5 +1,9 @@
 import { ApiError } from './client';
-import { PRODUCT_SLUG } from './public-catalog';
+import {
+  PRODUCT_SLUG,
+  decodePackageSnapshot,
+  type PackageSnapshot,
+} from './public-catalog';
 
 export const reservationLabels = {
   AWAITING_PAYMENT: 'Menunggu pembayaran',
@@ -24,6 +28,7 @@ export interface Booking {
   expires: string;
   csrf: string;
   agreement: { rental: string; dp: string; deposit: string };
+  package?: PackageSnapshot;
   payments: RentalPayments | null;
   serverTime: string;
   receivedAt: number;
@@ -207,6 +212,9 @@ export function decodeBooking(
       dp: money(p.dp_due),
       deposit: money(p.deposit_expected),
     },
+    ...(b.package === undefined
+      ? {}
+      : { package: decodePackageSnapshot(b.package) }),
     payments: rentalPayments(b.rental_payments),
     serverTime:
       b.server_time === undefined

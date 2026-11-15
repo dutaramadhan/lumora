@@ -260,6 +260,18 @@ Additive `202611060001_inventory_commands.sql` preserves existing physical ident
 
 Additive `202611050001_reservation_persistence.sql` creates five empty domain tables, same-product FKs, indexed half-open DATE periods, independent allocation/inspection phases, immutable pricing/policy/contact snapshots and checkout key/request digests. Generated BIGINT money columns preserve exact agreement aggregates. Deferred triggers serialize per-reservation cardinality checks, requiring exactly quantity unit rows and atomic terminal release. Physical history and idempotency results are protected from rewriting. This does not implement overlap safety: product-first locking and fresh eligibility queries remain #29. Package persistence/version extensions remain #91; no invented package columns or production seed are added. See [RESERVATION_PERSISTENCE.md](development/RESERVATION_PERSISTENCE.md) for the physical/writer contract, conservative down/forward recovery and real PostgreSQL tests.
 
+### Implemented package offers (#91)
+
+`rental_packages` links offers to the existing Product and stores the versioned
+draft/published pointers and archive state. `rental_package_revisions` freezes
+the name, bundle, purpose and exact-duration rates. Duration and integer
+rupiah arrays are aligned by position (PostgreSQL `integer[]` and `bigint[]`).
+`rental_package_approvals` records immutable approval; composite references
+keep each pointer scoped to its package. Archive drops the published pointer
+and retains history. Owner commands hold the same Product lock as business
+configuration updates. There is no migration to the current agreement schema.
+See the [package and quote contract](development/RENTAL_PACKAGES.md).
+
 ### Implemented catalog and physical identities (#23)
 
 **Business configuration extension (#25):** `202611040006_business_config.sql` adds `business_config_state` (version/current draft/approved pointers), `business_config_revisions` (purpose, duration, BIGINT deposit, DP percentage, fulfillment, terms, sealing, actor/time), `business_config_rates` and `business_config_regions` (BIGINT money), immutable `business_config_approvals` and `quote_adjustment_authorizations` (signed BIGINT amount, reason, exact JSONB snapshot and actor). Composite FKs keep state pointers and approvals within the product. Revisions allow only a one-way seal with unchanged fields; child insertion locks the parent and is rejected after sealing; child changes/deletion, approvals and adjustment-authorizations are immutable. Draft pointer moves only after sealing; approval requires sealing. This preserves old versions/FK references and saved snapshots through later price edits. Initial state contains no commercial data. Product-first locks, version/live Owner/session checks and transactional audit govern commands. Down requires untouched foundation; actual reservation snapshots/FKs remain #28/#32. [BUSINESS_CONFIG.md](development/BUSINESS_CONFIG.md) defines the schema/quote/readiness boundary, including synthetic-production isolation.

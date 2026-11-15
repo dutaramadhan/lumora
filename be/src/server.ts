@@ -7,6 +7,11 @@ import { createAuthService } from './modules/auth/auth.service.js';
 import { createAdminRouter } from './modules/auth/auth.controller.js';
 import { createCatalogService } from './modules/catalog/catalog.service.js';
 import { createBusinessConfigService } from './modules/catalog/business-config.service.js';
+import { createRentalPackageService } from './modules/catalog/rental-package.service.js';
+import {
+  createAdminPackageRouter,
+  createPublicPackageRouter,
+} from './modules/catalog/rental-package.controller.js';
 import {
   createBusinessConfigRouter,
   createPublicQuoteRouter,
@@ -79,6 +84,7 @@ try {
     : undefined;
   const auth = await createAuthService(database.pool, authConfig);
   const businessConfig = await createBusinessConfigService(database.pool);
+  const rentalPackages = await createRentalPackageService(database.pool);
   const catalog = await createCatalogService(database.pool, businessConfig);
   const media = await createMediaService(database.pool);
   const availability = await createAvailabilityService(
@@ -201,9 +207,11 @@ try {
   admin.use('/products', createAdminCatalogRouter(catalog));
   admin.use('/media', createAdminMediaRouter(media));
   admin.use('/settings', createBusinessConfigRouter(businessConfig));
+  admin.use('/packages', createAdminPackageRouter(rentalPackages));
   admin.use('/inventory', createInventoryRouter(inventory));
   const publicCatalog = createPublicCatalogRouter(catalog);
   publicCatalog.use(createPublicQuoteRouter(businessConfig));
+  publicCatalog.use(createPublicPackageRouter(rentalPackages));
   const runtime = await startServer(
     config,
     async () => {

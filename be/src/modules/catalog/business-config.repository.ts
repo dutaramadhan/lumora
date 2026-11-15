@@ -79,6 +79,8 @@ export function createBusinessConfigRepository(pool: Pool) {
     async withOwner<T>(
       session: AdminSession,
       work: (tx: {
+        client: PoolClient;
+        audit: (action: string, id: string, type?: string) => Promise<unknown>;
         state: State;
         draft: PolicyRevision | null;
         published: PolicyRevision | null;
@@ -127,6 +129,8 @@ export function createBusinessConfigRepository(pool: Pool) {
             [randomUUID(), session.user_id, action, type, id],
           );
         const result = await work({
+          client,
+          audit,
           state,
           draft: await load(client, state.draft_id),
           published: await load(client, state.published_id),

@@ -53,7 +53,7 @@ function instant(value: unknown) {
     throw new AuthError(400, 'INVALID_REQUEST');
   return normalized.slice(0, 19) + '.' + (match[5] ?? '').padEnd(6, '0') + 'Z';
 }
-export function checkoutInput(value: unknown) {
+export function checkoutInput(value: unknown, allowPackage = false) {
   const input = object(value, [
     'product_slug',
     'rental_start',
@@ -64,6 +64,7 @@ export function checkoutInput(value: unknown) {
     'fulfillment',
     'payment_choice',
     'accepted_terms_version',
+    ...(allowPackage ? ['package'] : []),
   ]);
   if (input.product_slug !== 'standing-rotary-premium')
     throw new AuthError(400, 'INVALID_REQUEST');
@@ -108,6 +109,10 @@ export function checkoutInput(value: unknown) {
       preferred_time: instant(fulfillment.preferred_time),
     };
   } else throw new AuthError(400, 'INVALID_REQUEST');
+  const selection =
+    input.package === undefined
+      ? null
+      : object(input.package, ['id', 'revision_id']);
   return {
     product_slug: input.product_slug,
     rental_start: period.start,
@@ -122,6 +127,12 @@ export function checkoutInput(value: unknown) {
     fulfillment: delivery,
     payment_choice: paymentChoice,
     accepted_terms_version: uuid(input.accepted_terms_version).toLowerCase(),
+    ...(selection && {
+      package: {
+        id: uuid(selection.id).toLowerCase(),
+        revision_id: uuid(selection.revision_id).toLowerCase(),
+      },
+    }),
   };
 }
 export type CheckoutInput = ReturnType<typeof checkoutInput>;

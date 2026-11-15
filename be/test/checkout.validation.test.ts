@@ -16,6 +16,23 @@ const valid = {
   payment_choice: 'DP',
   accepted_terms_version: terms,
 };
+test('only guest checkout accepts exact package and revision UUIDs', () => {
+  const selection = {
+    id: 'AAAAAAAA-AAAA-4AAA-8AAA-AAAAAAAAAAAA',
+    revision_id: terms,
+  };
+  assert.throws(() => checkoutInput({ ...valid, package: selection }));
+  assert.deepEqual(
+    checkoutInput({ ...valid, package: selection }, true).package,
+    {
+      id: selection.id.toLowerCase(),
+      revision_id: terms,
+    },
+  );
+  assert.equal(Object.hasOwn(checkoutInput(valid, true), 'package'), false);
+  for (const invalid of [null, { id: terms }, { ...selection, amount: '1' }])
+    assert.throws(() => checkoutInput({ ...valid, package: invalid }, true));
+});
 test('WhatsApp syntax normalizes local/international presentation without asserting ownership or region', () => {
   for (const value of [
     '0812-3456-7890',

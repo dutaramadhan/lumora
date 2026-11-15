@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import { createHash, randomUUID } from 'node:crypto';
 import test from 'node:test';
 import { createNotificationService } from '../src/modules/payments/notification.service.js';
+import { createRentalPackageService } from '../src/modules/catalog/rental-package.service.js';
+import { createBookingService } from '../src/modules/reservations/booking.service.js';
 import {
   createSnapFixture,
   fakeMidtrans,
@@ -39,9 +41,9 @@ async function fixture() {
     if (current instanceof Error) throw current;
     return current instanceof Response ? current : Response.json(current);
   });
-  const create = async (quantity = 1, choice = 'DP') => {
+  const create = async (quantity = 1, choice = 'DP', overrides = {}) => {
     const result = await f.service.checkout(
-      { ...f.input(quantity), payment_choice: choice },
+      { ...f.input(quantity), payment_choice: choice, ...overrides },
       randomUUID(),
     );
     assert.equal(result.receipt.payment.integration_status, 'READY');
@@ -79,6 +81,73 @@ async function fixture() {
     },
   };
 }
+
+test('package-specific amount is verified and a protected booking retains its approved bundle after archive', async () => {
+  const f = await fixture();
+  try {
+    const packages = await createRentalPackageService(f.db.pool);
+    const draft = await packages.create(f.session, {
+      package: {
+        purpose: 'PRODUCTION',
+        name: 'Synthetic four-day bundle',
+        items: [{ name: 'Synthetic box', quantity: 2 }],
+        rates: [{ days: 4, amount: '31001' }],
+      },
+    });
+    await packages.approve(f.session, draft.id, {
+      version: draft.version,
+      revision_id: draft.draft.id,
+      approved: true,
+    });
+    const { status, booking, payment } = await f.create(2, 'DP', {
+      rental_end: '2090-11-09',
+      package: { id: draft.id, revision_id: draft.draft.id },
+    });
+    assert.equal(payment.amount, '31001');
+    const agreement = (
+      await f.db.pool.query(
+        'SELECT code,pricing_snapshot,package_id,package_revision_id,rental_total FROM lumora.reservations WHERE id=$1',
+        [booking],
+      )
+    ).rows[0];
+    assert.equal(agreement.rental_total, '62002');
+    assert.equal(agreement.pricing_snapshot.schema_version, 2);
+    assert.equal(agreement.package_id, draft.id);
+    assert.equal(agreement.package_revision_id, draft.draft.id);
+    await packages.archive(f.session, draft.id, { version: draft.version + 1 });
+    assert.equal((await f.notify(signed(status))).status, 200);
+    assert.equal((await f.notify(signed(status))).status, 200);
+    const [row] = await state(f);
+    assert.equal(row.booking, 'CONFIRMED');
+    assert.equal(row.net_paid, '31001');
+    assert.equal(row.reserved, 2);
+    const reader = await createBookingService(f.db.pool, {
+      publicOrigin: 'https://snap.example.test',
+      sessionSecret: 'booking-fixture-only-secret-longer-than-32-bytes',
+      secureCookie: true,
+    });
+    await assert.rejects(reader.authenticate(null), {
+      code: 'AUTHENTICATION_REQUIRED',
+    });
+    const look = await reader.lookup(
+      { booking_code: agreement.code, whatsapp: '081111111111' },
+      'fixture',
+      null,
+    );
+    const view = await reader.read(
+      await reader.authenticate(look.token),
+      booking,
+    );
+    assert.deepEqual(view.package, {
+      id: draft.id,
+      revision_id: draft.draft.id,
+      name: 'Synthetic four-day bundle',
+      items: [{ name: 'Synthetic box', quantity: 2 }],
+    });
+  } finally {
+    await f.close();
+  }
+});
 async function state(f: Fixture) {
   return (
     await f.db.pool

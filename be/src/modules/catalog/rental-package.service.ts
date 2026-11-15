@@ -17,7 +17,7 @@ import {
 } from './rental-package.repository.js';
 import { missingPackage, packageContent } from './rental-package.validation.js';
 
-function packageQuote(
+export function packageQuote(
   policy: PolicyRevision | null,
   packageId: string,
   revision: PackageRevision,

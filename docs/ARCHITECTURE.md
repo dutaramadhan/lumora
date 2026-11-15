@@ -150,9 +150,10 @@ Scheduled rental end may have passed while the item is still out or awaiting ins
 ## 6. Pricing and snapshot
 
 Package offers (#91) are revisions of offers for the existing Product, with
-Owner approval, archive and an advisory v2 quote. Catalog and quote operations
-do not allocate units. Future package checkout must use the existing Product
-lock and allocator before persisting a v2 agreement. See the
+Owner approval, archive and an advisory v2 quote. Checkout (#140) revalidates
+the selection under the existing Product lock and uses the shared allocator.
+The hold, immutable v2 agreement and checkout key commit together before
+provider calls. See the
 [package and quote contract](development/RENTAL_PACKAGES.md).
 
 **Admin reservation presentation #50:** [UI/contract verification](development/ADMIN_RESERVATION_UI.md)

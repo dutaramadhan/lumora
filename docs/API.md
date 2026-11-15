@@ -167,6 +167,13 @@ Validation and guarantees:
 
 ### `POST /api/reservations/checkout`
 
+Package checkout (#140) adds optional `package: {id, revision_id}`. The
+server rechecks the approved selection under the Product lock. A missing,
+withdrawn or stale selection returns 409 `PACKAGE_VERSION_CONFLICT`. Package
+receipts and protected booking views include the stored
+`package: {id, revision_id, name, items}`. Omitting the selection preserves
+the existing v1 contract. See [checkout and booking history](development/RENTAL_PACKAGES.md#checkout-dan-riwayat-pesanan-140).
+
 **#32 foundation:** [CHECKOUT.md](development/CHECKOUT.md) implements server validation, immutable agreement, exact 30-minute atomic hold and durable idempotency. Normal bootstrap currently returns `503 CHECKOUT_NOT_READY` for valid requests until #39 provider integration and approved scheduling are ready. Hold-only execution is explicit isolated non-production test wiring, never an environment/request toggle. No Snap success or payment state is fabricated.
 
 Required header: `Idempotency-Key: <unique client-generated opaque key>`. Decision §3 defines scope, normalized request matching, retry and retention safety.

@@ -138,6 +138,7 @@ export async function createSnapFixture(
       allocator,
       snap,
       service,
+      session,
       input,
       async notify(
         body: unknown,

@@ -268,8 +268,13 @@ the name, bundle, purpose and exact-duration rates. Duration and integer
 rupiah arrays are aligned by position (PostgreSQL `integer[]` and `bigint[]`).
 `rental_package_approvals` records immutable approval; composite references
 keep each pointer scoped to its package. Archive drops the published pointer
-and retains history. Owner commands hold the same Product lock as business
-configuration updates. There is no migration to the current agreement schema.
+and retains history. Owner commands and package checkout hold the same Product
+lock as business configuration updates. Migration #140 adds nullable
+`package_id` and `package_revision_id` to reservations and accepts pricing
+snapshot versions 1 and 2. Product-scoped and approval FKs bind a v2 snapshot
+to its package history. The insert trigger matches frozen package content to
+the published revision. Existing immutable agreement checks keep the original
+JSON and ID consistency checks keep the references aligned.
 See the [package and quote contract](development/RENTAL_PACKAGES.md).
 
 ### Implemented catalog and physical identities (#23)

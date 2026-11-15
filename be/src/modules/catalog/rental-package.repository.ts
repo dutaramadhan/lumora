@@ -152,5 +152,16 @@ export function createRentalPackageRepository(pool: Pool) {
       );
       return rows;
     },
+    // The caller already holds the Product lock that serializes Owner commands.
+    async checkoutRevision(client: PoolClient, product: string, id: string) {
+      const { rows } = await client.query<PackageRevision>(
+        `SELECT ${revisionColumns}
+         FROM lumora.rental_packages p
+         JOIN lumora.rental_package_revisions r ON r.id=p.published_id AND r.package_id=p.id
+         WHERE p.product_id=$1 AND p.id=$2 AND NOT p.archived AND r.purpose='PRODUCTION'`,
+        [product, id],
+      );
+      return rows[0] ?? null;
+    },
   };
 }

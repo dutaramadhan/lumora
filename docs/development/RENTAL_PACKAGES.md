@@ -63,17 +63,34 @@ eksplisit per unit dikalikan jumlah unit untuk mendapat subtotal. DP, ongkir,
 deposit, dan terms memakai konfigurasi yang disetujui. Contoh pemakaian
 5 November menggunakan interval `[2026-11-05,2026-11-06)` (1 hari), sedangkan
 5–8 November memakai `[2026-11-05,2026-11-09)` (4 hari). Tarif 4 hari berasal
-dari entri 4 hari. Checkout produk dan penyimpanan reservasi saat ini tetap
-versi 1. Quote v2 adalah hasil kalkulasi sementara dan tidak menahan unit.
+dari entri 4 hari. Quote publik v2 bersifat sementara dan tidak menahan unit.
 
-Ketika integrasi pemesanan paket ditambahkan, checkout perlu membawa ID paket
-dan revisi yang dipilih dalam identitas request idempotensi, mengambil lock
-Product yang sama, memeriksa publikasi dan konfigurasi terkini, menghitung ulang
-quote, lalu menyimpan nilai snapshot v2 dan referensi revisi paket bersama
-reservasi dan alokasi. Pembacaan historis perlu mendukung v1 dan v2. Paket
-yang ditarik dari katalog tetap terbaca dari snapshot tersimpan. Semua paket
-tetap memakai pool Product, validasi availability, dan alokasi transaksional
-yang sama, termasuk hold kuantitas dua.
+## Checkout dan riwayat pesanan (#140)
+
+`POST /api/reservations/checkout` memakai body v1 yang sudah ada dengan field
+opsional `package: {id, revision_id}`. Tanpa field tersebut checkout menghasilkan
+snapshot v1. Dengan field tersebut Express mengambil lock Product yang sama
+dengan penerbitan paket, memeriksa konfigurasi/terms terkini, lalu menghitung
+ulang quote paket dari data yang disetujui. Paket hilang, tidak aktif, sintetis
+atau revisi berubah menghasilkan 409 `PACKAGE_VERSION_CONFLICT`. Durasi tanpa
+tarif paket yang disetujui menghasilkan 503. Kegagalan tidak membuat hold
+atau percobaan pembayaran.
+
+Snapshot v2, referensi revisi paket, hold, dan identitas idempotensi disimpan
+bersama secara atomik. Satu key tetap dipakai untuk semua mode checkout.
+Paket atau revisi yang berbeda dengan key sama menghasilkan
+409 `IDEMPOTENCY_KEY_REUSED`. Retry yang cocok memakai pesanan asli meskipun
+paket sudah diarsipkan. Respons checkout dan respons booking yang dilindungi
+menambahkan `package: {id, revision_id, name, items}` untuk v2. Informasi
+itu berasal dari snapshot, sehingga perubahan katalog tidak mengubah
+pesanan yang sudah dibuat.
+
+Semua paket memakai pool stok standing yang sama, termasuk hold dua unit.
+Snap menggunakan nominal dari snapshot dan verifikasi pembayaran tetap
+server-side. Checkout produksi masih ditutup oleh gate yang sudah ada.
+Rilis pertama membutuhkan pilihan paket pelanggan (#141), data dan kebijakan
+produksi yang disetujui (#12), serta verifikasi rilis (#68). Checkout manual
+Admin memakai kontrak v1.
 
 ## Rollout dan tes
 
@@ -100,8 +117,9 @@ Jalankan `npm run smoke --workspace fe`.
 
 ### Migration dan backend
 
-Terapkan migration `202611150001_rental_packages.sql` sebelum memulai backend
-baru. Migration bersifat aditif. Down mengikuti guard migration sebelumnya
+Terapkan migration katalog `202611150001_rental_packages.sql` dan integrasi
+`202611150002_package_checkout.sql` sebelum memulai backend baru. Migration
+bersifat aditif. Down mengikuti guard migration sebelumnya
 dan hanya tersedia pada skema yang belum dipakai. Untuk instalasi yang sudah
 berisi data, pertahankan tabel dan gunakan perbaikan ke depan.
 

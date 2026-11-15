@@ -1,0 +1,9 @@
+{$LUMORA_HOST} {
+	@api path /api /api/*
+	handle @api {
+		reverse_proxy 127.0.0.1:3001
+	}
+	handle {
+		reverse_proxy 127.0.0.1:3000
+	}
+}

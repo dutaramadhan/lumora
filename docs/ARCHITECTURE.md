@@ -277,6 +277,10 @@ Payments and deposits are separate ledgers/models. Derive paid rental receipts *
 - Production secrets via environment/secret manager, not Git. Backup database routinely and **test restore before go-live**.
 - Image storage is PostgreSQL bytea (#24); container host and job scheduler remain scoped implementation choices. The implemented database foundation uses `pg`/SQL migrations (no ORM), while CI is defined below; these technical selections do not change product rules.
 
+The [deployment and recovery runbook](development/DEPLOYMENT_RECOVERY.md)
+provides a Caddy configuration, reconciliation health signals, release and
+rollback steps, and a reproducible PostgreSQL restore drill (#67).
+
 ### 10.1 Implemented CI (issue #17)
 
 GitHub Actions runs `.github/workflows/ci.yml` on PRs, main pushes and manual dispatch. Separate Ubuntu jobs perform clean pinned-toolchain installs for quality checks, frontend build/dev-production smoke, and PostgreSQL integration/backend build-smoke. PostgreSQL 17.9 is a healthy-waited, disposable loopback service; tests use only a synthetic test-admin URI and their existing unique-database harness. No application/production secrets or deployment authority are supplied.

@@ -21,6 +21,7 @@ import { useAdminSession } from '../components/admin/session';
 
 const client = createUserClient();
 type Ready = { items: ManagedUser[]; total: number };
+const userColumns = 'lg:grid-cols-[minmax(0,1fr)_5rem_6.5rem_8rem]';
 
 function UserForm({
   user,
@@ -60,71 +61,69 @@ function UserForm({
   return (
     <form
       onSubmit={submit}
-      className="mt-8 p-5 md:p-7 rounded-card border border-solid border-border bg-surface"
+      className="my-6 min-w-0 rounded-card border border-solid border-border bg-surface p-4 sm:p-6"
       aria-busy={busy}
     >
-      <h2 ref={heading} tabIndex={-1}>
+      <h2 ref={heading} tabIndex={-1} className="m-0 text-xl">
         {user ? 'Ubah akses pengguna' : 'Tambah pengguna'}
       </h2>
       <fieldset className="min-w-0 border-0 p-0" disabled={busy}>
-        <legend className="py-3">Identitas dan izin</legend>
-        <TextField
-          label="Email"
-          name="email"
-          type="email"
-          required
-          maxLength={254}
-          defaultValue={user?.email ?? ''}
-          autoComplete="off"
-          error={emailError}
-          onInvalid={() => setEmailError('Masukkan email yang valid.')}
-          onChange={() => setEmailError('')}
-        />
-        <SelectField
-          label="Peran"
-          name="role"
-          defaultValue={user?.role ?? 'ADMIN'}
-          hint="Owner dapat mengelola pengguna, pengaturan, dan laporan."
-        >
-          <option value="ADMIN">Admin</option>
-          <option value="OWNER">Owner</option>
-        </SelectField>
-        {user && (
-          <CheckboxField
-            label="Akses aktif"
-            name="active"
-            defaultChecked={user.is_active}
+        <legend className="sr-only">Identitas dan izin</legend>
+        <div className="grid min-w-0 gap-x-6 sm:grid-cols-2">
+          <TextField
+            label="Email"
+            name="email"
+            type="email"
+            required
+            maxLength={254}
+            defaultValue={user?.email ?? ''}
+            autoComplete="off"
+            error={emailError}
+            onInvalid={() => setEmailError('Masukkan email yang valid.')}
+            onChange={() => setEmailError('')}
           />
-        )}
-        <TextField
-          label={user ? 'Kata sandi baru (opsional)' : 'Kata sandi awal'}
-          name="password"
-          type="password"
-          required={!user}
-          minLength={8}
-          maxLength={128}
-          autoComplete="new-password"
-          value={password}
-          hint={`8–128 karakter tanpa baris baru. ${user ? 'Kosongkan untuk mempertahankan kata sandi.' : 'Sampaikan secara pribadi kepada pengguna.'}`}
-          error={passwordError}
-          onInvalid={() =>
-            setPasswordError('Gunakan kata sandi 8–128 karakter.')
-          }
-          onChange={(event) => {
-            setPassword(event.target.value);
-            setPasswordError('');
-          }}
-        />
-        <p>
-          Setiap perubahan mencabut seluruh sesi pengguna yang diubah, termasuk
-          sesi Anda jika mengubah akun sendiri.
-        </p>
-        <div className="flex gap-3 items-center flex-wrap my-4">
-          <Button type="submit" pending={busy} pendingLabel="Menyimpan…">
-            {user ? 'Simpan perubahan akses' : 'Buat pengguna'}
-          </Button>
+          <SelectField
+            label="Peran"
+            name="role"
+            defaultValue={user?.role ?? 'ADMIN'}
+            hint="Owner dapat mengelola pengguna, pengaturan, dan laporan."
+          >
+            <option value="ADMIN">Admin</option>
+            <option value="OWNER">Owner</option>
+          </SelectField>
+          <TextField
+            label={user ? 'Kata sandi baru (opsional)' : 'Kata sandi awal'}
+            name="password"
+            type="password"
+            required={!user}
+            minLength={8}
+            maxLength={128}
+            autoComplete="new-password"
+            value={password}
+            hint={`8–128 karakter tanpa baris baru. ${user ? 'Kosongkan untuk mempertahankan kata sandi.' : 'Sampaikan secara pribadi kepada pengguna.'}`}
+            error={passwordError}
+            onInvalid={() =>
+              setPasswordError('Gunakan kata sandi 8–128 karakter.')
+            }
+            onChange={(event) => {
+              setPassword(event.target.value);
+              setPasswordError('');
+            }}
+          />
+          {user && (
+            <CheckboxField
+              label="Akses aktif"
+              name="active"
+              defaultChecked={user.is_active}
+            />
+          )}
+        </div>
+        <div className="flex flex-wrap justify-end gap-3 border-t border-solid border-border border-x-0 border-b-0 pt-4">
           <Button variant="secondary" onClick={onCancel}>
             Batal
+          </Button>
+          <Button type="submit" pending={busy} pendingLabel="Menyimpan…">
+            {user ? 'Simpan perubahan akses' : 'Buat pengguna'}
           </Button>
         </div>
       </fieldset>
@@ -190,6 +189,13 @@ export function UserAccess() {
     undefined,
   );
   const [busy, setBusy] = useState(false);
+  const editTrigger = useRef<HTMLButtonElement | null>(null);
+  function openForm(user: ManagedUser | null, trigger: HTMLButtonElement) {
+    editTrigger.current = trigger;
+    setEditing(user);
+    setError('');
+    setNotice('');
+  }
   useEffect(() => {
     const abort = new AbortController();
     setLoading(true);
@@ -241,105 +247,136 @@ export function UserAccess() {
     }
   }
   return (
-    <section aria-label="Pengelolaan akses pengguna" className="wrap-anywhere">
-      <p>Kelola akses Admin dan Owner. Tidak ada akun pelanggan.</p>
+    <section
+      aria-label="Pengelolaan akses pengguna"
+      className="min-w-0 wrap-anywhere"
+    >
       {loading && <p role="status">Memeriksa akses dan memuat pengguna…</p>}
       {notice && <Feedback kind="notice">{notice}</Feedback>}
-      {error && <Feedback kind="error">{error}</Feedback>}
       {!loading && (
-        <Button
-          type="button"
-          variant="secondary"
-          disabled={busy}
-          onClick={() => setRevision((value) => value + 1)}
-        >
-          Muat ulang daftar
-        </Button>
+        <div className="my-5 flex flex-wrap items-center justify-between gap-3">
+          {ready && (
+            <p className="m-0 text-sm text-text-muted">
+              {ready.total} pengguna
+            </p>
+          )}
+          <div className="flex flex-wrap gap-2">
+            <Button
+              variant="secondary"
+              disabled={busy}
+              onClick={() => setRevision((value) => value + 1)}
+            >
+              Muat ulang daftar
+            </Button>
+            {ready && (
+              <Button
+                disabled={busy}
+                onClick={(event) => openForm(null, event.currentTarget)}
+              >
+                Tambah pengguna
+              </Button>
+            )}
+          </div>
+        </div>
       )}
+      {error && <Feedback kind="error">{error}</Feedback>}
       {ready && (
         <>
-          <div className="flex gap-3 items-center flex-wrap my-4 justify-between">
-            <h2>Pengguna ({ready.total})</h2>
-            <Button
-              type="button"
-              disabled={busy}
-              onClick={() => {
-                setEditing(null);
-                setError('');
-                setNotice('');
+          {editing !== undefined && (
+            <UserForm
+              key={editing ? editing.id + '-' + editing.version : 'new'}
+              user={editing}
+              busy={busy}
+              onSave={save}
+              onCancel={() => {
+                setEditing(undefined);
+                editTrigger.current?.focus();
               }}
-            >
-              Tambah pengguna
-            </Button>
-          </div>
+            />
+          )}
           {ready.items.length === 0 ? (
             <Feedback kind="empty">Belum ada pengguna di halaman ini.</Feedback>
           ) : (
-            <ul className="p-0 list-none">
-              {ready.items.map((user) => (
-                <li
-                  key={user.id}
-                  className="flex justify-between items-center flex-wrap gap-4 border border-solid border-border bg-surface rounded-card p-5 mb-4"
-                >
-                  <div className="min-w-0 flex-[1_1_14rem]">
-                    <strong>{user.email}</strong>
-                    <p className="my-[0.4rem] mx-0">
-                      {user.role === 'OWNER' ? 'Owner' : 'Admin'} ·{' '}
+            <div className="overflow-hidden rounded-card border border-solid border-border bg-surface">
+              <div
+                aria-hidden="true"
+                className={
+                  'hidden gap-4 bg-surface-soft px-5 py-3 text-sm font-semibold text-text-muted lg:grid ' +
+                  userColumns
+                }
+              >
+                <span>Email</span>
+                <span>Peran</span>
+                <span>Status</span>
+                <span className="text-right">Aksi</span>
+              </div>
+              <ul
+                aria-label="Daftar pengguna"
+                className="m-0 list-none divide-y divide-border p-0"
+              >
+                {ready.items.map((user) => (
+                  <li
+                    key={user.id}
+                    className={
+                      'grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-3 gap-y-2 px-4 py-4 sm:px-5 lg:gap-x-4 ' +
+                      userColumns
+                    }
+                  >
+                    <div className="col-span-full min-w-0 lg:col-span-1">
+                      <strong className="block wrap-anywhere">
+                        {user.email}
+                      </strong>
+                      {user.id === identity?.id && (
+                        <span className="text-xs text-text-muted">
+                          Akun Anda
+                        </span>
+                      )}
+                    </div>
+                    <span className="text-sm text-text-muted">
+                      {user.role === 'OWNER' ? 'Owner' : 'Admin'}
+                    </span>
+                    <div>
                       <StatusBadge
                         tone={user.is_active ? 'success' : 'neutral'}
                       >
                         {user.is_active ? 'Aktif' : 'Nonaktif'}
                       </StatusBadge>
-                      {user.id === identity?.id ? ' · Akun Anda' : ''}
-                    </p>
-                  </div>
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    disabled={busy}
-                    onClick={() => {
-                      setEditing(user);
-                      setError('');
-                      setNotice('');
-                    }}
-                    aria-label={`Ubah akses ${user.email}`}
-                  >
-                    Ubah akses
-                  </Button>
-                </li>
-              ))}
-            </ul>
+                    </div>
+                    <Button
+                      variant="secondary"
+                      disabled={busy}
+                      onClick={(event) => openForm(user, event.currentTarget)}
+                      className="justify-self-end"
+                      aria-label={'Ubah akses ' + user.email}
+                    >
+                      Ubah akses
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+            </div>
           )}
-          <nav
-            aria-label="Halaman pengguna"
-            className="flex gap-3 items-center flex-wrap my-4"
-          >
-            <Button
-              type="button"
-              variant="secondary"
-              disabled={busy || page <= 1}
-              onClick={() => setPage((value) => value - 1)}
+          {(ready.total > 20 || page > 1) && (
+            <nav
+              aria-label="Halaman pengguna"
+              className="my-4 flex flex-wrap items-center gap-3"
             >
-              Sebelumnya
-            </Button>
-            <span>Halaman {page}</span>
-            <Button
-              type="button"
-              variant="secondary"
-              disabled={busy || page * 20 >= ready.total}
-              onClick={() => setPage((value) => value + 1)}
-            >
-              Berikutnya
-            </Button>
-          </nav>
-          {editing !== undefined && (
-            <UserForm
-              key={editing ? `${editing.id}-${editing.version}` : 'new'}
-              user={editing}
-              busy={busy}
-              onSave={save}
-              onCancel={() => setEditing(undefined)}
-            />
+              <Button
+                variant="secondary"
+                disabled={busy || page <= 1}
+                onClick={() => setPage((value) => value - 1)}
+              >
+                Sebelumnya
+              </Button>
+              <span>Halaman {page}</span>
+              <Button
+                variant="secondary"
+                disabled={busy || page * 20 >= ready.total}
+                onClick={() => setPage((value) => value + 1)}
+              >
+                Berikutnya
+              </Button>
+            </nav>
           )}
         </>
       )}

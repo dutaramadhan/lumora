@@ -504,7 +504,7 @@
 }
 
 .editorial-closing a:focus-visible,
-.editorial-footer a:focus-visible {
+.editorial-footer :focus-visible {
   outline-color: var(--color-background);
 }
 

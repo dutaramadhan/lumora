@@ -176,7 +176,10 @@ export function CustomerShell({
               Kebijakan Privasi
             </Link>
           </nav>
-          <div>
+          <div
+            id={editorial ? 'kontak' : undefined}
+            tabIndex={editorial ? -1 : undefined}
+          >
             <h2 className="[font-family:var(--font-body)] text-xs font-semibold uppercase tracking-widest m-0 mb-5">
               Hubungi kami
             </h2>

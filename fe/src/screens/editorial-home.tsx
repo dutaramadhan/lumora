@@ -304,9 +304,12 @@ export function EditorialHome() {
 
       <RentalFaq product={product} />
 
-      <section id="kontak" tabIndex={-1} className="editorial-closing">
+      <section
+        aria-labelledby="editorial-closing-title"
+        className="editorial-closing"
+      >
         <div className="editorial-container">
-          <h2 className="editorial-heading">
+          <h2 id="editorial-closing-title" className="editorial-heading">
             Mari wujudkan momen
             <br className="hidden sm:inline" /> yang berkesan.
           </h2>

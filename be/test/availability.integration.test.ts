@@ -251,12 +251,19 @@ test('HTTP rejects invalid dates, duration bounds, quantities and duplicate/unkn
         'INVALID_RENTAL_PERIOD',
       ],
       ['start=2090-11-05&end=2090-11-06', 'INVALID_REQUEST'],
-      ...['0', '3', '-1', '1.5', '01', '1e0', '%201', '1&quantity=2'].map(
-        (quantity) => [
-          `start=2090-11-05&end=2090-11-06&quantity=${quantity}`,
-          'INVALID_REQUEST',
-        ],
-      ),
+      ...[
+        '0',
+        '2147483648',
+        '-1',
+        '1.5',
+        '01',
+        '1e0',
+        '%201',
+        '1&quantity=2',
+      ].map((quantity) => [
+        `start=2090-11-05&end=2090-11-06&quantity=${quantity}`,
+        'INVALID_REQUEST',
+      ]),
       [query + '&start=2090-11-05', 'INVALID_RENTAL_PERIOD'],
       [query + '&policy=SYNTHETIC', 'INVALID_REQUEST'],
       [query + '&package_id=example', 'INVALID_REQUEST'],

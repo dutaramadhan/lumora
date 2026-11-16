@@ -7,6 +7,7 @@ import { createDatabase } from '../src/database/pool.js';
 import { createTestDatabase } from './database-harness.js';
 import { createCheckoutService } from '../src/modules/reservations/checkout.service.js';
 import { createCheckoutRouter } from '../src/modules/reservations/checkout.controller.js';
+import { createInventoryService } from '../src/modules/inventory/inventory.service.js';
 import { createAllocationService } from '../src/modules/inventory/allocation.service.js';
 import { createBusinessConfigService } from '../src/modules/catalog/business-config.service.js';
 import { createCatalogService } from '../src/modules/catalog/catalog.service.js';
@@ -185,6 +186,78 @@ async function counts(f: Awaited<ReturnType<typeof fixture>>) {
     )
   ).rows[0];
 }
+test('new units are inactive until assessed and orders above two allocate all or none', async () => {
+  const f = await fixture();
+  try {
+    const inventory = await createInventoryService(f.db.pool, f.allocator);
+    const key = randomUUID();
+    const results = await Promise.all([
+      inventory.create(f.session, {}, key),
+      inventory.create(f.session, {}, key),
+    ]);
+    assert.deepEqual(results.map(({ replayed }) => replayed).sort(), [
+      false,
+      true,
+    ]);
+    assert.deepEqual(results[0].data, results[1].data);
+    const created = results.find(({ replayed }) => !replayed);
+    assert.ok(created && !created.replayed);
+    const { unit } = created.data;
+    assert.equal(unit.code, 'ROTARY-003');
+    assert.equal(unit.is_active, false);
+    assert.equal(unit.condition, null);
+    const firstPage = await inventory.list(f.session, { page_size: '2' });
+    const secondPage = await inventory.list(f.session, {
+      page_size: '2',
+      page: '2',
+    });
+    assert.equal(firstPage.pagination.total, 3);
+    assert.deepEqual(
+      secondPage.data.items.map(({ id }) => id),
+      [unit.id],
+    );
+    const history = await inventory.history(f.session, unit.id, {});
+    assert.equal(history.data.items[0]?.action, 'UNIT_CREATED');
+
+    const rejected = await f.checkout(f.input(3));
+    assert.equal(rejected.status, 409);
+    assert.equal(rejected.json.error.code, 'INVENTORY_NOT_AVAILABLE');
+    assert.deepEqual(await counts(f), {
+      customers: '0',
+      reservations: '0',
+      units: '0',
+      keys: '0',
+    });
+    await inventory.command(
+      f.session,
+      unit.id,
+      'condition',
+      {
+        version: unit.version,
+        condition: 'GOOD',
+        is_active: true,
+        reason: 'Synthetic inspection complete',
+      },
+      randomUUID(),
+    );
+
+    const orders = await Promise.all([
+      f.checkout(f.input(3)),
+      f.checkout(f.input(3)),
+    ]);
+    assert.deepEqual(orders.map(({ status }) => status).sort(), [201, 409]);
+    const accepted = orders.find(({ status }) => status === 201)!;
+    assert.equal(accepted.json.data.quantity, 3);
+    assert.deepEqual(await counts(f), {
+      customers: '1',
+      reservations: '1',
+      units: '3',
+      keys: '1',
+    });
+  } finally {
+    await f.close();
+  }
+});
 test('package checkout rejects stale selections and different packages contend for the same last unit', async () => {
   const f = await fixture();
   try {
@@ -280,7 +353,7 @@ test('public bootstrap gate, Origin/JSON/key/input validation do not create unpa
   try {
     assert.equal((await f.checkout()).json.error.code, 'CHECKOUT_NOT_READY');
     assert.equal((await f.checkout(f.input(), 'short')).status, 400);
-    assert.equal((await f.checkout({ ...f.input(), quantity: 3 })).status, 400);
+    assert.equal((await f.checkout({ ...f.input(), quantity: 0 })).status, 400);
     assert.equal(
       (
         await f.checkout(f.input(), randomUUID(), {

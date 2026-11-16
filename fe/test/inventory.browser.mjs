@@ -37,6 +37,13 @@ export async function checkInventory(base) {
     changes = [],
     allocationPage = 1,
     receipt = null;
+  const newUnit = {
+    ...second,
+    id: 'c0300000-0000-4000-8000-000000000099',
+    code: 'ROTARY-003',
+    condition: null,
+    is_active: false,
+  };
   const image = Buffer.from(
     'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a42kAAAAASUVORK5CYII=',
     'base64',
@@ -62,6 +69,13 @@ export async function checkInventory(base) {
         csrf_token: csrf,
       });
     if (path === '/api/admin/inventory') {
+      if (req.method() === 'POST') {
+        assert.deepEqual(req.postDataJSON(), {});
+        assert.equal(req.headers()['x-csrf-token'], csrf);
+        assert.match(req.headers()['idempotency-key'], /^[a-f0-9-]{36}$/);
+        return respond(route, { unit: newUnit }, 201);
+      }
+
       if (mode === 'error')
         return route.fulfill({
           status: 503,
@@ -70,6 +84,8 @@ export async function checkInventory(base) {
         });
       return sendPage(route, mode === 'empty' ? [] : [unit, second]);
     }
+    if (path === `/api/admin/inventory/${newUnit.id}/summary`)
+      return respond(route, summary(newUnit));
     if (path.endsWith('/summary'))
       return respond(route, {
         ...summary(unit),
@@ -228,6 +244,17 @@ export async function checkInventory(base) {
       /Kondisi aktual unit sintetis|LM-SYNTHETIC|csrf_token/,
     );
     await page.goto(base + '/admin/inventory');
+    await page.getByText('Belum ada unit yang tercatat.').waitFor();
+    await click('Tambah unit');
+    await page
+      .getByRole('dialog')
+      .getByRole('button', { name: 'Tambah unit', exact: true })
+      .click();
+    await page
+      .getByRole('heading', { name: 'ROTARY-003', exact: true })
+      .waitFor();
+    await page.getByText('Nonaktif', { exact: true }).first().waitFor();
+    await page.reload();
     await page.getByText('Belum ada unit yang tercatat.').waitFor();
     mode = 'error';
     await click('Muat ulang daftar unit');

@@ -799,7 +799,7 @@ test('Owner guards, CSRF, incomplete policy, invalid inputs and stale versions p
       { ...requestQuote, price: '1' },
       { ...requestQuote, rental_start: '2027-02-29' },
       { ...requestQuote, rental_end: requestQuote.rental_start },
-      { ...requestQuote, quantity: 3 },
+      { ...requestQuote, quantity: 0 },
       {
         ...requestQuote,
         fulfillment: { method: 'DELIVERY', region: 'unknown' },

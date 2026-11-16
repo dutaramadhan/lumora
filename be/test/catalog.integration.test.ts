@@ -132,7 +132,7 @@ test('catalog migration seeds one unpublished product and two inactive unknown-c
       "UPDATE lumora.products SET slug='other-product'",
       'UPDATE lumora.products SET id=gen_random_uuid()',
       'DELETE FROM lumora.products',
-      "INSERT INTO lumora.inventory_units(id,product_id,code) SELECT gen_random_uuid(),id,'ROTARY-003' FROM lumora.products",
+      "INSERT INTO lumora.inventory_units(id,product_id,code) SELECT gen_random_uuid(),id,'INVALID-CODE' FROM lumora.products",
       "INSERT INTO lumora.inventory_units(id,product_id,code) SELECT gen_random_uuid(),id,'ROTARY-001' FROM lumora.products",
       "UPDATE lumora.inventory_units SET code='ROTARY-002' WHERE code='ROTARY-001'",
       'UPDATE lumora.inventory_units SET id=gen_random_uuid()',

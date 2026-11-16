@@ -1,3 +1,4 @@
+import { isRentalQuantity } from '../../shared/rental-quantity.js';
 import type { Pool } from 'pg';
 import { rentalPeriod } from '../../shared/rental-period.js';
 import { AuthError } from '../auth/auth.types.js';
@@ -19,7 +20,9 @@ export async function createAvailabilityService(
         Object.keys(input).some(
           (key) => !['start', 'end', 'quantity'].includes(key),
         ) ||
-        (input.quantity !== '1' && input.quantity !== '2')
+        typeof input.quantity !== 'string' ||
+        !/^[1-9][0-9]{0,9}$/.test(input.quantity) ||
+        !isRentalQuantity(Number(input.quantity))
       )
         throw new AuthError(400, 'INVALID_REQUEST');
       const { start, end, days } = rentalPeriod(input.start, input.end);

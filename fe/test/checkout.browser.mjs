@@ -320,7 +320,7 @@ export async function checkCheckout(base) {
       .fill('2026-11-05T09:30');
     await form.getByLabel('Beberapa hari', { exact: true }).check();
     await form.getByLabel('Tanggal terakhir dipakai').fill('2026-11-08');
-    await form.getByLabel('Jumlah unit').selectOption('2');
+    await form.getByLabel('Jumlah unit').fill('2');
     await packageSelect.selectOption({ label: shortBundle.name });
     await form
       .getByText('Paket ini belum memiliki tarif untuk 4 hari.', {
@@ -347,14 +347,14 @@ export async function checkCheckout(base) {
       document.querySelector('button[aria-busy="true"]'),
     );
     while (!heldQuote) await delay(10);
-    await form.getByLabel('Jumlah unit').selectOption('1');
+    await form.getByLabel('Jumlah unit').fill('1');
     await heldQuote.route
       .fulfill({ json: quote(heldQuote.body) })
       .catch(() => {});
     await delay(100);
     assert.equal(await consent.isDisabled(), true);
     quoteMode = 'ready';
-    await form.getByLabel('Jumlah unit').selectOption('2');
+    await form.getByLabel('Jumlah unit').fill('2');
     await check.click();
     await form.getByText(/Rincian biaya siap/).waitFor();
     await consent.check();

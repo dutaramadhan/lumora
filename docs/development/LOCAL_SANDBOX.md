@@ -63,7 +63,7 @@ claim that Admin operational work is finished.
 ## Test through the UI
 
 1. Open `http://127.0.0.1:3000` and check the MODE SANDBOX label.
-2. Choose one usage day or a 1–4-day inclusive range, quantity 1–2, then checkout.
+2. Choose one usage day or a 1–4-day inclusive range, quantity within seeded stock, then checkout.
 3. Use synthetic name/WhatsApp/event details and pickup. Review the quote, consent
    to the clearly synthetic terms, choose DP/full and submit. Keep the booking code.
 4. Click **Buka pembayaran Midtrans**, choose BCA Virtual Account and copy its

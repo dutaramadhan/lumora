@@ -1,3 +1,4 @@
+import { isRentalQuantity } from '../availability-period';
 import { createAdminTransport, record, AdminApiError } from './admin';
 export const paymentStates = [
   'PENDING',
@@ -169,7 +170,7 @@ function booking(v: unknown): BookingBalance {
   };
   const start = date(r.rental_start),
     end = date(r.rental_end);
-  if (![1, 2].includes(r.quantity as number) || end <= start)
+  if (!isRentalQuantity(r.quantity) || end <= start)
     throw new TypeError('Invalid booking');
   return {
     reservation: {

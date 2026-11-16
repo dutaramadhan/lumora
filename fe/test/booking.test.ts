@@ -61,7 +61,7 @@ test('cross-booking, payment-as-reservation, invalid dates and unsupported finan
     { status: '__proto__' },
     { rental_end: raw.rental_start },
     { rental_start: '2026-02-30' },
-    { quantity: 3 },
+    { quantity: 0 },
     { csrf_token: 'bad' },
     { agreement_price: { ...raw.agreement_price, rental_total: 10 } },
     { financials: { ...raw.financials, net_paid: '0' } },

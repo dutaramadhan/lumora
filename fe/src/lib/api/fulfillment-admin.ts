@@ -10,7 +10,7 @@ export interface FulfillmentRow {
   code: string;
   status: ReservationState;
   version: number;
-  quantity: 1 | 2;
+  quantity: number;
   fulfillment: 'PICKUP' | 'DELIVERY';
   rental_start: string;
   rental_end: string;
@@ -65,7 +65,7 @@ export interface FulfillmentDetail {
     code: string;
     status: ReservationState;
     version: number;
-    quantity: 1 | 2;
+    quantity: number;
     rental_start: string;
     rental_end: string;
     dp_due: string;
@@ -210,7 +210,7 @@ function period(o: Record<string, unknown>) {
   return {
     rental_start: start,
     rental_end: end,
-    quantity: integer(o.quantity, 1, 2) as 1 | 2,
+    quantity: integer(o.quantity),
   };
 }
 export function decodeFulfillmentList(
@@ -285,7 +285,7 @@ export function decodeFulfillmentDetail(
     dp_due: fulfillmentMoney(r.dp_due),
   };
   const units = unique(
-    items(d.units, 2).map((value) => {
+    items(d.units, reservation.quantity).map((value) => {
       const u = record(value);
       return {
         id: reservationId(u.id),
@@ -337,7 +337,9 @@ export function decodeFulfillmentDetail(
       scheduled_at: maybeStamp(a.scheduled_at),
     };
   }
-  const movements = unique(items(d.movements, 2).map((v) => movement(v, id)));
+  const movements = unique(
+    items(d.movements, 2147483647).map((v) => movement(v, id)),
+  );
   if (
     new Set(movements.map((m) => m.reservation_unit_id)).size !==
       movements.length ||
@@ -542,9 +544,9 @@ export function createFulfillmentAdminClient(fetcher: typeof fetch = fetch) {
         throw new TypeError('Invalid command receipt');
       const delivery = reservationId(d.delivery_id),
         event = reservationId(d.event_id),
-        moves = items(d.movements, 2).map((v) => movement(v, id));
+        moves = items(d.movements, 2147483647).map((v) => movement(v, id));
       if (action === 'handover') {
-        const expected = items(body.units, 2).map(record);
+        const expected = items(body.units, 2147483647).map(record);
         if (
           moves.length !== expected.length ||
           new Set(moves.map((m) => m.reservation_unit_id)).size !==

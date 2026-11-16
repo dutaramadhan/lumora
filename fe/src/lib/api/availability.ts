@@ -2,12 +2,12 @@ import { createApiClient } from './client';
 export interface AvailabilityRequest {
   start: string;
   end: string;
-  quantity: 1 | 2;
+  quantity: number;
 }
 export interface AvailabilityResult {
   start: string;
   end: string;
-  requested_quantity: 1 | 2;
+  requested_quantity: number;
   available_quantity: number;
   can_fulfill: boolean;
   is_provisional: true;
@@ -31,9 +31,8 @@ export function decodeAvailability(
     data.end !== expected.end ||
     data.requested_quantity !== expected.quantity ||
     typeof count !== 'number' ||
-    !Number.isInteger(count) ||
+    !Number.isSafeInteger(count) ||
     count < 0 ||
-    count > 2 ||
     data.can_fulfill !== count >= expected.quantity ||
     data.is_provisional !== true
   )

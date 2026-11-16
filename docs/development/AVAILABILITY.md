@@ -28,7 +28,7 @@ Usage only on 5 November sends `[2090-11-05,2090-11-06)`; usage 5–8 November s
 operational-hour policy is invented here.
 
 Success is the standard envelope with `meta.request_id` and data containing only
-`start`, `end`, `requested_quantity`, `available_quantity` (0/1/2), `can_fulfill`
+`start`, `end`, `requested_quantity`, `available_quantity` (nonnegative integer), `can_fulfill`
 and literal `is_provisional:true`. Insufficient stock still returns **200**, with
 false fulfillability; a later booking attempt enforces 409 atomically. No raw
 unit IDs/codes, customer data, booking codes, maintenance reasons, physical

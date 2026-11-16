@@ -529,14 +529,14 @@ export function GuestCheckout() {
                       onChange={(e) => changePeriod({ last: e.target.value })}
                     />
                   )}
-                  <SelectField
+                  <TextField
                     label="Jumlah unit"
                     value={selection.quantity}
                     onChange={(e) => changePeriod({ quantity: e.target.value })}
-                  >
-                    <option value="1">1 unit</option>
-                    <option value="2">2 unit</option>
-                  </SelectField>
+                    type="number"
+                    min={1}
+                    step={1}
+                  />
                 </div>
                 <p className="text-sm text-text-muted">
                   {periodText}. Tanggal terakhir masih termasuk pemakaian.

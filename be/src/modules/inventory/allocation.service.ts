@@ -127,11 +127,7 @@ export function createAllocationService(
             async assertHandoff(id, units, occurredAt) {
               scope();
               uuid(id);
-              if (
-                units.length < 1 ||
-                units.length > 2 ||
-                new Set(units).size !== units.length
-              )
+              if (units.length < 1 || new Set(units).size !== units.length)
                 throw new AuthError(400, 'INVALID_REQUEST');
               units.forEach(uuid);
               const scheduling = requirePolicy(),
@@ -328,11 +324,7 @@ export function createAllocationService(
               scope();
               period(requested);
               const policy = requirePolicy();
-              if (
-                units.length < 1 ||
-                units.length > 2 ||
-                new Set(units).size !== units.length
-              )
+              if (units.length < 1 || new Set(units).size !== units.length)
                 throw new AuthError(400, 'INVALID_REQUEST');
               units.forEach(uuid);
               if (

@@ -165,6 +165,7 @@ test('expense startup requires migration and untouched schema can roll back', as
     await migrate(isolated.url, 'down');
     await migrate(isolated.url, 'down');
     await migrate(isolated.url, 'down');
+    await migrate(isolated.url, 'down');
     await assert.rejects(createExpenseRouter(db.pool), /migration is required/);
     await migrate(isolated.url);
     await createExpenseRouter(db.pool);

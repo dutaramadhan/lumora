@@ -156,8 +156,8 @@ Response shape (also includes standard `meta.request_id`):
 Validation and guarantees:
 
 - `start < end`; owner-configured min/max duration and operational buffer policy apply.
-- All three query fields are required scalar strings. Strict calendar dates use `YYYY-MM-DD` (1000–9999, matching quote/allocation validation); quantity is exactly `1` or `2`. Duplicate, nested and unknown query parameters, including package/policy/product overrides, are rejected. Invalid date/bounds/duration returns `400 INVALID_RENTAL_PERIOD`; invalid quantity/query shape returns `400 INVALID_REQUEST`.
-- Request quantity is a positive integer and may not exceed configured sellable inventory (currently 1–2).
+- All three query fields are required scalar strings. Strict calendar dates use `YYYY-MM-DD` (1000–9999, matching quote/allocation validation); quantity is a positive integer representable by PostgreSQL INTEGER. Duplicate, nested and unknown query parameters, including package/policy/product overrides, are rejected. Invalid date/bounds/duration returns `400 INVALID_RENTAL_PERIOD`; invalid quantity/query shape returns `400 INVALID_REQUEST`.
+- Request quantity is a positive integer and is fulfilled only when sufficient eligible stock is available for the requested dates.
 - Availability counts concrete units after checking live holds, allocated reservations, maintenance, inactive/damaged condition and physical handoff/inspection restrictions.
 - The response is **advisory only**. No row is reserved until checkout's transactional hold succeeds.
 - Success uses `200` even when requested quantity cannot be fulfilled (`can_fulfill:false`, real count 0/1); booking conflicts remain `409`. Every routed response is `Cache-Control: no-store`, with no booking session, cookie, hold, internal unit IDs or restriction details. Unpublished product returns `404 NOT_FOUND`; missing/withdrawn/synthetic commercial policy or unapproved scheduling returns `503 BUSINESS_CONFIGURATION_REQUIRED`, never a fabricated zero. Database failures return a redacted error rather than an availability result.
@@ -412,7 +412,8 @@ The PRD requires `/api/admin/*` functionality but does not name individual comma
 | `POST /api/admin/reservations/:id/cancel` | Admin, Owner | Record reason/policy, safely release future allocation; no automatic refund |
 | `POST /api/admin/reservations/:id/approve-without-payment` | Owner only | Document reason/approval and audit |
 | `GET /api/admin/calendar` | Admin, Owner | Calendar by date/unit with maintenance blocks |
-| `GET /api/admin/inventory` | Admin, Owner | Unit condition, maintenance and usage history |
+| `GET /api/admin/inventory` | Admin, Owner | Paginated unit list with `page` and `page_size` |
+| `POST /api/admin/inventory` | Admin, Owner | Add one inactive unit with an automatically assigned code |
 | `POST /api/admin/inventory/:unitId/maintenance` | Authorized Admin/Owner | Under booking serialization; reject unsafe overlaps |
 | `GET /api/admin/payments` | Admin, Owner | Gateway/manual payment list and outstanding amounts |
 | `POST /api/admin/reservations/:id/manual-payments` | Admin, Owner | Record actual amount/method/time/reference/evidence and actor |
@@ -476,6 +477,8 @@ late verified funds require review. Scoped reads are implemented in #49;
 reservation screens are implemented in #50.
 
 **Implemented inventory #31:** [INVENTORY.md](development/INVENTORY.md) documents Admin/Owner `GET /api/admin/inventory`, paginated `GET /:unitId/history`, and POST `/:unitId/condition`, `/:unitId/maintenance`, `/:unitId/maintenance/:maintenanceId/cancel`. Commands require JSON, CSRF, reason, optimistic version and actor-scoped `Idempotency-Key`. Product serialization and fresh session/role/conflict checks govern both first execution and replay. No public inventory IDs/history are exposed; maintenance creation still requires #12 scheduling approval and repair closure remains #54.
+
+**Add inventory unit #154:** Send JSON `{}` with an actor-scoped `Idempotency-Key` and CSRF token. Returns `201` with `{unit}`, or `200` with the original receipt on replay. The unit starts inactive with unknown condition and records a `UNIT_CREATED` history event. Assess and activate it through the condition command. Availability covers all eligible units across packages. Checkout allocates the full quantity atomically.
 
 **Inventory workspace/supporting reads #51:** [INVENTORY_UI.md](development/INVENTORY_UI.md) defines authenticated `GET /api/admin/inventory/:unitId/summary` (current/unresolved physical allocations, earliest future booking and current/future maintenance; explicit no availability assertion), paginated `GET /:unitId/photos` and idempotent `POST /:unitId/photos` with `{version,evidence_id,caption,reason}`. Photo attachment references private EVIDENCE, bumps unit version and records actor/reason/audit without altering condition or clearance. The frontend consumes existing #31 commands and #24 private uploads/content; original receipts require current-state reload. Policy approval and inspection/repair/settlement remain separate.
 

@@ -31,7 +31,8 @@ activation require the remaining launch work in #12 and #68.
 5. Store the runtime connection string separately from the migration URI.
    For production, use a dedicated runtime login limited to the necessary
    `lumora` schema objects and without schema-changing privileges. Verify
-   the runtime role against staging before promotion. Both URIs are
+   the runtime role against staging before promotion. Grant the runtime role
+   `USAGE` on `lumora.inventory_unit_number_seq` for adding inventory units. Both URIs are
    backend-only. Browser code does not need a Supabase API key.
 
 ## Render Express service

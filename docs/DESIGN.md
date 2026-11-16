@@ -239,7 +239,7 @@ States: loading skeleton; populated grid; “Belum ada produk yang tersedia”; 
 
 Recommended placement: raised card slightly overlapping the hero on larger screens, ordinary stacked card below the hero on mobile.
 
-**Fields:** rental start date, rental end date, quantity (currently 1–2), optional fulfillment preview if price relevant. Product can be omitted or preset for the single-product MVP.
+**Fields:** rental start date, rental end date, quantity (positive whole number), optional fulfillment preview if price relevant. Product can be omitted or preset for the single-product MVP.
 
 | State | Customer message / UI |
 |---|---|
@@ -470,7 +470,7 @@ The [fulfillment workspace](development/FULFILLMENT_UI.md) filters schedules by 
 
 ### 6.9 Returns, inspection and damage `/admin/returns` [PRD]
 
-**One inspection workflow per physical unit** even for quantity=2 reservations:
+**One inspection workflow per physical unit** for every reservation quantity:
 
 - Actual return date/time and receiver.
 - Condition: `GOOD`, `MINOR_DAMAGE`, `DAMAGED`.
@@ -589,7 +589,7 @@ This is a **recommended target layout**, not proof that these code directories a
 **Important payment/booking invariants reflected in UI:**
 
 1. `GET /api/availability` is informational; only a successful transactional hold means assigned inventory.
-2. Both checkout and admin booking use the same conflict/locking rules; quantity 2 allocation must be all-or-nothing.
+2. Both checkout and admin booking use the same conflict/locking rules; multi-unit allocation must be all-or-nothing.
 3. Payment and reservation statuses are separate; verified DP may produce a confirmed, partially paid booking.
 4. Duplicate webhooks/payment callbacks must not duplicate collected amount or confirmation.
 5. Late payments after unsafe expiry are admin-review cases, not new automatic holds.
@@ -605,7 +605,7 @@ This is a **recommended target layout**, not proof that these code directories a
 - [ ] **Brand:** Lumora naming, logo choice, colors and typography are consistent; provisional copy/branding clearly marked until approved.
 - [ ] **Homepage:** responsive hero, legitimate product imagery, availability CTA, process overview, contact/FAQ.
 - [ ] **Product:** actual specs/images/fees/terms only; rental price and refundable deposit separately visible.
-- [ ] **Availability:** handles valid/invalid dates, quantity 0–2, sold out, stale results and `409` inventory conflicts.
+- [ ] **Availability:** handles valid/invalid dates, invalid quantity and quantities above available stock, sold out, stale results and `409` inventory conflicts.
 - [ ] **Checkout:** delivery/pickup fields, DP/full, server-calculated price, terms acceptance, progress, 30-minute hold, retry/expiry.
 - [ ] **Payment:** distinguishes pending, verified paid, failed, expired, and paid-needs-review; never treats frontend callbacks as final truth.
 - [ ] **Booking:** code + WhatsApp protected lookup, correct status/timeline, remaining payment and deposit breakdown.

@@ -1,3 +1,11 @@
+export function isRentalQuantity(value: unknown): value is number {
+  return (
+    typeof value === 'number' &&
+    Number.isInteger(value) &&
+    value >= 1 &&
+    value <= 2147483647
+  );
+}
 export interface UsageSelection {
   mode: 'single' | 'range';
   start: string;
@@ -37,12 +45,13 @@ export function usagePeriod(value: UsageSelection) {
       value.mode === 'single' ? 'start' : 'last',
       'Tanggal terakhir melewati batas kalender yang didukung.',
     );
-  if (value.quantity !== '1' && value.quantity !== '2')
-    throw new UsageError('quantity', 'Pilih 1 atau 2 unit.');
+  const quantity = Number(value.quantity);
+  if (!/^[1-9][0-9]{0,9}$/.test(value.quantity) || !isRentalQuantity(quantity))
+    throw new UsageError('quantity', 'Masukkan jumlah unit yang valid.');
   return {
     start: value.start,
     end,
-    quantity: Number(value.quantity) as 1 | 2,
+    quantity,
     days: (last - start) / 86400000 + 1,
   };
 }

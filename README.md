@@ -8,7 +8,7 @@
 ## MVP at a glance
 
 - One catalog product, initially **two physical units**: `ROTARY-001` and `ROTARY-002`.
-- Public website, product page, 0–2 unit availability, quantity 1–2 and **guest checkout** (no customer account).
+- Public website, product page, date-based availability and **guest checkout** for any quantity within eligible stock (no customer account).
 - Atomic **30-minute holds**, verified Midtrans Snap payment for DP or full payment, and booking status by **code + WhatsApp**.
 - Admin/Owner dashboard for bookings, calendar, manual transactions, maintenance, delivery/pickup, returns, inspection, damage, manual deposit, expenses and operational cash reporting.
 - No double allocation for overlapping unit/date ranges, including concurrent requests and manual Admin bookings.

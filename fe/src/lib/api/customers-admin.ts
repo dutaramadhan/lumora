@@ -1,3 +1,4 @@
+import { isRentalQuantity } from '../availability-period';
 import { createAdminTransport, record } from './admin';
 import {
   reservationId,
@@ -40,7 +41,7 @@ function booking(value: unknown) {
   if (
     !reservationStates.includes(status) ||
     start >= end ||
-    (r.quantity !== 1 && r.quantity !== 2) ||
+    !isRentalQuantity(r.quantity) ||
     (r.fulfillment !== 'PICKUP' && r.fulfillment !== 'DELIVERY')
   )
     throw new TypeError('Invalid customer booking');

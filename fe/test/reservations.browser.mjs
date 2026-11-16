@@ -305,7 +305,7 @@ export async function checkReservations(base) {
     await manual().getByLabel('Tanggal acara').fill('2091-11-05');
     await manual().getByLabel('Tanggal mulai dipakai').fill('2091-11-05');
     await manual().getByLabel('Tanggal terakhir dipakai').fill('2091-11-05');
-    await manual().getByLabel('Jumlah unit').selectOption('2');
+    await manual().getByLabel('Jumlah unit').fill('2');
     await manual().getByLabel('Cara penerimaan').selectOption('DELIVERY');
     await manual().getByLabel('Wilayah pengiriman').selectOption('synthetic');
     await manual()

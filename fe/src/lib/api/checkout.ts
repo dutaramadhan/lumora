@@ -11,7 +11,7 @@ export interface QuoteRequest {
   package?: PackageSelection;
   rental_start: string;
   rental_end: string;
-  quantity: 1 | 2;
+  quantity: number;
   fulfillment: { method: 'PICKUP' } | { method: 'DELIVERY'; region: string };
   payment_choice: 'DP' | 'FULL';
 }
@@ -19,7 +19,7 @@ export interface CheckoutRequest {
   product_slug: typeof PRODUCT_SLUG;
   rental_start: string;
   rental_end: string;
-  quantity: 1 | 2;
+  quantity: number;
   customer: { full_name: string; whatsapp: string; email?: string };
   event: { date: string; notes?: string };
   fulfillment:

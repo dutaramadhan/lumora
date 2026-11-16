@@ -1,3 +1,4 @@
+import { isRentalQuantity } from '../../shared/rental-quantity.js';
 import { AuthError } from '../auth/auth.types.js';
 import { rentalPeriod } from '../../shared/rental-period.js';
 import {
@@ -33,7 +34,7 @@ export function quote(
     duration > policy.max_days
   )
     throw new AuthError(400, 'INVALID_RENTAL_PERIOD');
-  if (input.quantity !== 1 && input.quantity !== 2)
+  if (!isRentalQuantity(input.quantity))
     throw new AuthError(400, 'INVALID_REQUEST');
   if (input.payment_choice !== 'DP' && input.payment_choice !== 'FULL')
     throw new AuthError(400, 'INVALID_REQUEST');

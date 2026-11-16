@@ -1,3 +1,4 @@
+import { isRentalQuantity } from '../availability-period';
 import { ApiError } from './client';
 import {
   PRODUCT_SLUG,
@@ -23,7 +24,7 @@ export interface Booking {
   start: string;
   last: string;
   days: number;
-  quantity: 1 | 2;
+  quantity: number;
   holdExpires: string | null;
   expires: string;
   csrf: string;
@@ -170,7 +171,7 @@ export function decodeBooking(
     (expected.id && id !== expected.id) ||
     typeof b.status !== 'string' ||
     !Object.hasOwn(reservationLabels, b.status) ||
-    (b.quantity !== 1 && b.quantity !== 2) ||
+    !isRentalQuantity(b.quantity) ||
     end <= start ||
     object(b.product).slug !== PRODUCT_SLUG ||
     p.currency !== 'IDR' ||

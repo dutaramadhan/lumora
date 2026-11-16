@@ -15,20 +15,25 @@ export function createFulfillmentRouter(service: FulfillmentService) {
       await service.read(req.admin!, String(req.params.id), req.query),
     ),
   );
+  const parseHandover = express.json({ limit: '1mb' });
   for (const action of ['prepare', 'ready', 'handover'] as const)
-    router.post(`/reservations/:id/${action}`, async (req, res) => {
-      if (!req.is('application/json'))
-        throw new AuthError(400, 'INVALID_REQUEST');
-      authSuccess(
-        res,
-        await service.command(
-          req.admin!,
-          String(req.params.id),
-          action,
-          req.body as unknown,
-          req.get('Idempotency-Key'),
-        ),
-      );
-    });
+    router.post(
+      `/reservations/:id/${action}`,
+      action === 'handover' ? [parseHandover] : [],
+      async (req: express.Request, res: express.Response) => {
+        if (!req.is('application/json'))
+          throw new AuthError(400, 'INVALID_REQUEST');
+        authSuccess(
+          res,
+          await service.command(
+            req.admin!,
+            String(req.params.id),
+            action,
+            req.body as unknown,
+            req.get('Idempotency-Key'),
+          ),
+        );
+      },
+    );
   return router;
 }

@@ -76,7 +76,7 @@ function reservation(value: unknown) {
     code: field(r.code, 64),
     status: oneOf(r.status, reservationStates),
     version: integer(r.version, 1),
-    quantity: integer(r.quantity, 1, 2),
+    quantity: integer(r.quantity, 1),
     rental_end: end,
   };
 }

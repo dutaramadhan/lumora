@@ -349,6 +349,7 @@ function Change({ item }: { item: InventoryChange }) {
         {
           {
             CONDITION_CHANGED: 'Kondisi / aktivasi diubah',
+            UNIT_CREATED: 'Unit ditambahkan',
             MAINTENANCE_CREATED: 'Maintenance dijadwalkan',
             MAINTENANCE_CANCELLED: 'Maintenance dibatalkan',
           }[item.action]
@@ -872,11 +873,13 @@ function InventoryView({
   identity: AdminIdentity;
   disabled: boolean;
 }) {
-  const [units, setUnits] = useState<InventoryUnit[] | null>(null),
+  const [units, setUnits] = useState<InventoryPage<InventoryUnit> | null>(null),
     [loading, setLoading] = useState(true),
     [error, setError] = useState(''),
     [revision, setRevision] = useState(0),
     [selected, setSelected] = useState<string | null>(null);
+  const [page, setPage] = useState(1);
+  const [addingUnit, setAddingUnit] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     const a = new AbortController();
@@ -885,9 +888,9 @@ function InventoryView({
     setError('');
     if (disabled) return () => a.abort();
     void client
-      .units(a.signal)
+      .units(a.signal, page)
       .then((d) => {
-        if (!a.signal.aborted) setUnits(d.items);
+        if (!a.signal.aborted) setUnits(d);
       })
       .catch((e) => {
         if (!a.signal.aborted) setError(inventoryFailure(e));
@@ -896,7 +899,7 @@ function InventoryView({
         if (!a.signal.aborted) setLoading(false);
       });
     return () => a.abort();
-  }, [revision, disabled]);
+  }, [revision, disabled, page]);
   if (selected)
     return (
       <UnitView
@@ -922,14 +925,45 @@ function InventoryView({
             Inventaris fisik
           </h1>
         </div>
-        <Button
-          variant="secondary"
-          disabled={disabled || loading}
-          onClick={() => setRevision((v) => v + 1)}
-        >
-          Muat ulang daftar unit
-        </Button>
+        <div className="flex flex-wrap gap-3">
+          <Button
+            variant="secondary"
+            disabled={disabled || loading || addingUnit}
+            onClick={() => setRevision((v) => v + 1)}
+          >
+            Muat ulang daftar unit
+          </Button>
+          {!addingUnit && (
+            <Button
+              disabled={disabled || loading || !units}
+              onClick={() => setAddingUnit(true)}
+            >
+              Tambah unit
+            </Button>
+          )}
+        </div>
       </div>
+      {addingUnit && (
+        <InventoryCommand
+          action="create"
+          id={null}
+          identity={identity}
+          disabled={disabled}
+          title="Unit baru"
+          prepare={() => ({})}
+          onClose={() => {
+            setAddingUnit(false);
+            requestAnimationFrame(() => heading.current?.focus());
+          }}
+          onDone={(unit) => {
+            setAddingUnit(false);
+            setSelected(unit.id);
+          }}
+          onStale={() => setRevision((v) => v + 1)}
+        >
+          <p>Unit baru akan dicatat sebagai nonaktif.</p>
+        </InventoryCommand>
+      )}
       <p>Kelola kondisi, ketersediaan, dan perawatan unit.</p>
       <Feedback kind="notice">
         Status unit bukan jaminan ketersediaan tanggal. Periksa periode, jadwal
@@ -937,11 +971,11 @@ function InventoryView({
       </Feedback>
       {loading && <Feedback kind="loading">Memuat unit fisik…</Feedback>}
       {error && <Feedback kind="error">{error}</Feedback>}
-      {units?.length === 0 && (
+      {units?.items.length === 0 && (
         <Feedback kind="empty">Belum ada unit yang tercatat.</Feedback>
       )}
       <div className="my-6 grid gap-5 xl:grid-cols-2">
-        {units?.map((unit) => (
+        {units?.items.map((unit) => (
           <article
             key={unit.id}
             className="rounded-card border border-solid border-border bg-surface p-5 md:p-7"
@@ -950,12 +984,22 @@ function InventoryView({
             <h2>{unit.code}</h2>
             <UnitBadges unit={unit} />
             <p className="text-sm">Diperbarui {timeText(unit.updated_at)}</p>
-            <Button disabled={disabled} onClick={() => setSelected(unit.id)}>
+            <Button
+              disabled={disabled || addingUnit}
+              onClick={() => setSelected(unit.id)}
+            >
               Lihat unit {unit.code}
             </Button>
           </article>
         ))}
       </div>
+      {units && (units.page > 1 || units.total > units.page_size) && (
+        <Pager
+          data={units}
+          disabled={disabled || addingUnit}
+          onPage={setPage}
+        />
+      )}
     </>
   );
 }

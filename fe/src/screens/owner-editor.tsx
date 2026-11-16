@@ -99,18 +99,20 @@ function Confirmation({
   children,
   label,
   disabled = false,
+  primary = false,
 }: {
   onConfirm: () => void;
   children: ReactNode;
   label: string;
   disabled?: boolean;
+  primary?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   return (
     <>
       <Button
         disabled={disabled}
-        variant="secondary"
+        variant={primary ? 'primary' : 'secondary'}
         onClick={() => setOpen(true)}
       >
         {label}
@@ -159,19 +161,14 @@ function ProductForm({
   const dirty = JSON.stringify(draft) !== JSON.stringify(baseline);
   useDirty(dirty);
   const specs = draft.specifications ?? [];
+  const savedChanges = !!data.draft && data.draft.id !== data.published?.id;
+  const canPublish = savedChanges && !!data.draft?.content.name?.trim();
   return (
     <>
-      <Feedback kind="notice">
-        {data.published
-          ? 'Pelanggan melihat konten yang sudah disetujui.'
-          : 'Produk belum dipublikasikan.'}
-      </Feedback>
       <EditorNavigation
         label="Bagian editor produk"
         items={[
-          ['product-content', 'Konten'],
-          ['product-specs', 'Spesifikasi'],
-          ['product-review', 'Publikasi'],
+          ['product-content', 'Informasi produk'],
           ['product-photos', 'Foto'],
           ['product-packages', 'Paket sewa'],
         ]}
@@ -187,7 +184,15 @@ function ProductForm({
           disabled={busy}
         >
           <legend className="sr-only">Konten produk tunggal</legend>
-          <EditorSection id="product-content" title="Konten produk">
+          <EditorSection id="product-content" title="Informasi produk">
+            <p role="status" className="text-sm text-text-muted">
+              {data.published
+                ? 'Produk tampil ke pelanggan.'
+                : 'Produk belum tampil ke pelanggan.'}
+              {dirty
+                ? ' Ada perubahan yang belum disimpan.'
+                : canPublish && ' Perubahan tersimpan dan siap ditampilkan.'}
+            </p>
             <TextField
               label="Nama produk"
               maxLength={120}
@@ -204,131 +209,122 @@ function ProductForm({
                 setDraft({ ...draft, description: description || null })
               }
             />
-          </EditorSection>
-          <EditorSection id="product-specs" title="Spesifikasi produk">
-            <p className="mt-0 text-sm text-text-muted">
-              Tambahkan spesifikasi yang sudah dikonfirmasi.
-            </p>
-            <div className="divide-y divide-border">
-              {specs.map((spec, index) => (
-                <div
-                  className="grid min-w-0 gap-x-4 gap-y-3 py-4 [&>div]:my-0 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] lg:grid-rows-[auto_auto] lg:[&>div]:row-span-2 lg:[&>div]:grid-rows-subgrid lg:[&>div]:gap-y-3"
-                  key={index}
-                >
-                  <TextField
-                    label={`Atribut ${index + 1}`}
-                    required
-                    maxLength={80}
-                    value={spec.label}
-                    onChange={(e) =>
-                      setDraft({
-                        ...draft,
-                        specifications: specs.map((s, i) =>
-                          i === index ? { ...s, label: e.target.value } : s,
-                        ),
-                      })
-                    }
-                  />
-                  <TextField
-                    label={`Nilai ${index + 1}`}
-                    required
-                    maxLength={300}
-                    value={spec.value}
-                    onChange={(e) =>
-                      setDraft({
-                        ...draft,
-                        specifications: specs.map((s, i) =>
-                          i === index ? { ...s, value: e.target.value } : s,
-                        ),
-                      })
-                    }
-                  />
-                  <Button
-                    variant="secondary"
-                    aria-label={`Hapus spesifikasi ${index + 1}`}
-                    className="justify-self-end sm:col-span-2 lg:col-span-1 lg:col-start-3 lg:row-start-2 lg:self-stretch"
-                    onClick={() =>
-                      setDraft({
-                        ...draft,
-                        specifications: specs.filter((_, i) => i !== index),
-                      })
-                    }
+            <div className="mt-6 border-t border-solid border-border border-x-0 border-b-0 pt-5">
+              <h3 className="m-0 text-lg">Spesifikasi (opsional)</h3>
+              <div className="divide-y divide-border">
+                {specs.map((spec, index) => (
+                  <div
+                    className="grid min-w-0 gap-x-4 gap-y-3 py-4 [&>div]:my-0 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] lg:grid-rows-[auto_auto] lg:[&>div]:row-span-2 lg:[&>div]:grid-rows-subgrid lg:[&>div]:gap-y-3"
+                    key={index}
                   >
-                    Hapus
-                  </Button>
-                </div>
-              ))}
+                    <TextField
+                      label={`Nama spesifikasi ${index + 1}`}
+                      placeholder="Contoh: Tinggi"
+                      required
+                      maxLength={80}
+                      value={spec.label}
+                      onChange={(e) =>
+                        setDraft({
+                          ...draft,
+                          specifications: specs.map((s, i) =>
+                            i === index ? { ...s, label: e.target.value } : s,
+                          ),
+                        })
+                      }
+                    />
+                    <TextField
+                      label={`Isi spesifikasi ${index + 1}`}
+                      placeholder="Contoh: 120 cm"
+                      required
+                      maxLength={300}
+                      value={spec.value}
+                      onChange={(e) =>
+                        setDraft({
+                          ...draft,
+                          specifications: specs.map((s, i) =>
+                            i === index ? { ...s, value: e.target.value } : s,
+                          ),
+                        })
+                      }
+                    />
+                    <Button
+                      variant="secondary"
+                      aria-label={`Hapus spesifikasi ${index + 1}`}
+                      className="justify-self-end sm:col-span-2 lg:col-span-1 lg:col-start-3 lg:row-start-2 lg:self-stretch"
+                      onClick={() =>
+                        setDraft({
+                          ...draft,
+                          specifications: specs.filter((_, i) => i !== index),
+                        })
+                      }
+                    >
+                      Hapus
+                    </Button>
+                  </div>
+                ))}
+              </div>
+              <div className="mt-4">
+                <Button
+                  disabled={specs.length >= 20}
+                  variant="secondary"
+                  onClick={() =>
+                    setDraft({
+                      ...draft,
+                      specifications: [...specs, { label: '', value: '' }],
+                    })
+                  }
+                >
+                  Tambah spesifikasi
+                </Button>
+              </div>
             </div>
-            <div className="mt-4">
-              <Button
-                disabled={specs.length >= 20}
-                variant="secondary"
-                onClick={() =>
-                  setDraft({
-                    ...draft,
-                    specifications: [...specs, { label: '', value: '' }],
-                  })
-                }
-              >
-                Tambah spesifikasi
-              </Button>
-            </div>
-          </EditorSection>
-          <EditorSection id="product-review" title="Simpan dan publikasikan">
-            {dirty && (
-              <Feedback kind="notice">
-                Ada perubahan produk belum tersimpan. Simpan sebelum menyetujui
-                publikasi.
-              </Feedback>
+            {savedChanges && !dirty && !canPublish && (
+              <p className="text-sm text-text-muted">
+                Isi nama produk agar bisa ditampilkan.
+              </p>
             )}
-            <div className="flex flex-wrap gap-3 my-4">
-              <Button type="submit" disabled={!dirty}>
-                Simpan draft produk
-              </Button>
-              <Confirmation
-                label="Setujui publikasi produk"
-                disabled={
-                  dirty || !data.draft || data.draft.id === data.published?.id
-                }
-                onConfirm={() =>
-                  void run(() =>
-                    client.productCommand(
-                      'publish',
-                      data.version,
-                      csrf,
-                      data.draft!.id,
-                    ),
-                  )
-                }
-              >
-                <p>Anda menyetujui kebenaran konten draft yang tersimpan.</p>
-                <div className="whitespace-pre-wrap">
-                  {data.draft?.content.name}
-                  <p>{data.draft?.content.description}</p>
-                  <dl>
-                    {data.draft?.content.specifications?.map((spec) => (
-                      <div key={spec.label}>
-                        <dt>{spec.label}</dt>
-                        <dd>{spec.value}</dd>
-                      </div>
-                    ))}
-                  </dl>
-                </div>
-              </Confirmation>
-              {data.published && (
+            <div className="mt-6 flex flex-wrap gap-3">
+              {dirty && <Button type="submit">Simpan perubahan</Button>}
+              {!dirty && canPublish && (
                 <Confirmation
-                  label="Tarik publikasi produk"
-                  disabled={dirty}
+                  label="Tampilkan ke pelanggan"
+                  primary
+                  onConfirm={() =>
+                    void run(() =>
+                      client.productCommand(
+                        'publish',
+                        data.version,
+                        csrf,
+                        data.draft!.id,
+                      ),
+                    )
+                  }
+                >
+                  <p>Pelanggan akan melihat informasi produk berikut.</p>
+                  <div className="whitespace-pre-wrap">
+                    {data.draft?.content.name}
+                    <p>{data.draft?.content.description}</p>
+                    <dl>
+                      {data.draft?.content.specifications?.map((spec) => (
+                        <div key={spec.label}>
+                          <dt>{spec.label}</dt>
+                          <dd>{spec.value}</dd>
+                        </div>
+                      ))}
+                    </dl>
+                  </div>
+                </Confirmation>
+              )}
+              {data.published && !dirty && (
+                <Confirmation
+                  label="Sembunyikan produk"
                   onConfirm={() =>
                     void run(() =>
                       client.productCommand('unpublish', data.version, csrf),
                     )
                   }
                 >
-                  <p>
-                    Produk dan foto publik tidak akan dapat diakses. Riwayat
-                    tetap disimpan.
-                  </p>
+                  <p>Produk dan foto tidak lagi terlihat oleh pelanggan.</p>
                 </Confirmation>
               )}
             </div>
@@ -878,13 +874,13 @@ export function OwnerEditor({ section }: { section: 'product' | 'settings' }) {
   return (
     <section className="max-w-256 wrap-anywhere" aria-label="Editor Owner">
       <h1 ref={heading} tabIndex={-1}>
-        {section === 'product' ? 'Produk Lumora' : 'Pengaturan bisnis'}
+        {section === 'product' ? 'Produk' : 'Pengaturan bisnis'}
       </h1>
       {loading && <Feedback kind="loading">Memuat data Owner…</Feedback>}
       {busy && <Feedback kind="loading">Memproses perintah Owner…</Feedback>}
       {notice && <Feedback kind="notice">{notice}</Feedback>}
       {error && <Feedback kind="error">{error}</Feedback>}
-      {!loading && (
+      {!loading && (section !== 'product' || error) && (
         <Confirmation
           label="Muat ulang data"
           disabled={busy}

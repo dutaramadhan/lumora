@@ -175,13 +175,15 @@ export async function checkOwnerEditor(base) {
       .getByRole('button', { name: 'Tambah spesifikasi', exact: true })
       .click();
     await page
-      .getByLabel('Atribut 1 (wajib)', { exact: true })
+      .getByLabel('Nama spesifikasi 1 (wajib)', { exact: true })
       .fill('Atribut dikonfirmasi');
     await page
-      .getByLabel('Nilai 1 (wajib)', { exact: true })
+      .getByLabel('Isi spesifikasi 1 (wajib)', { exact: true })
       .fill('Nilai fixture');
     await page.setViewportSize({ width: 1440, height: 900 });
-    const specField = await page.getByLabel('Nilai 1 (wajib)').boundingBox();
+    const specField = await page
+      .getByLabel('Isi spesifikasi 1 (wajib)')
+      .boundingBox();
     const removeSpec = await page
       .getByRole('button', { name: 'Hapus spesifikasi 1' })
       .boundingBox();
@@ -195,9 +197,9 @@ export async function checkOwnerEditor(base) {
     await page.setViewportSize({ width: 390, height: 844 });
     assert.equal(
       await page
-        .getByRole('button', { name: 'Setujui publikasi produk', exact: true })
-        .isDisabled(),
-      true,
+        .getByRole('button', { name: 'Tampilkan ke pelanggan', exact: true })
+        .count(),
+      0,
     );
     const dialogHandler = (d) => d.dismiss();
     let anchorDialogs = 0;
@@ -209,7 +211,7 @@ export async function checkOwnerEditor(base) {
     const writesBeforeAnchor = writes;
     await page
       .getByRole('navigation', { name: 'Bagian editor produk', exact: true })
-      .getByRole('link', { name: 'Spesifikasi', exact: true })
+      .getByRole('link', { name: 'Informasi produk', exact: true })
       .click();
     assert.equal(
       anchorDialogs,
@@ -223,7 +225,7 @@ export async function checkOwnerEditor(base) {
     );
     assert.equal(
       await page
-        .locator('#product-specs')
+        .locator('#product-content')
         .evaluate((e) => e === document.activeElement),
       true,
     );
@@ -234,17 +236,17 @@ export async function checkOwnerEditor(base) {
     assert.equal(new URL(page.url()).pathname, '/admin/products');
     page.off('dialog', dialogHandler);
     await page
-      .getByRole('button', { name: 'Simpan draft produk', exact: true })
+      .getByRole('button', { name: 'Simpan perubahan', exact: true })
       .click();
     await page
-      .getByRole('button', { name: 'Setujui publikasi produk', exact: true })
+      .getByRole('button', { name: 'Tampilkan ke pelanggan', exact: true })
       .waitFor();
     await page
-      .getByRole('button', { name: 'Setujui publikasi produk', exact: true })
+      .getByRole('button', { name: 'Tampilkan ke pelanggan', exact: true })
       .click();
     await confirm();
     await page
-      .getByText('Pelanggan melihat konten yang sudah disetujui.', {
+      .getByText('Produk tampil ke pelanggan.', {
         exact: false,
       })
       .waitFor();
@@ -254,10 +256,21 @@ export async function checkOwnerEditor(base) {
     );
     assert.equal(
       await page
-        .getByRole('heading', { name: 'Produk Lumora', exact: true })
+        .getByRole('heading', { name: 'Produk', exact: true })
         .evaluate((element) => element === document.activeElement),
       true,
     );
+    await page.getByRole('button', { name: 'Sembunyikan produk' }).click();
+    await confirm();
+    await page
+      .getByText('Produk belum tampil ke pelanggan.', { exact: false })
+      .waitFor();
+    assert.equal(product.published, null);
+    await page.getByRole('button', { name: 'Tampilkan ke pelanggan' }).click();
+    await confirm();
+    await page
+      .getByText('Produk tampil ke pelanggan.', { exact: true })
+      .waitFor();
     const upload = page.getByLabel('File foto', { exact: true });
     const uploadStyle = await upload.evaluate((element) => {
       const css = getComputedStyle(element);

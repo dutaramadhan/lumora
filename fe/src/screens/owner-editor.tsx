@@ -360,10 +360,6 @@ const reasons: Record<string, string> = {
   DEPOSIT_TERMS_REQUIRED: 'Ketentuan deposit belum diisi.',
   CANCELLATION_TERMS_REQUIRED: 'Ketentuan pembatalan belum diisi.',
   PRIVACY_TERMS_REQUIRED: 'Kebijakan privasi belum diisi.',
-  APPROVED_PRODUCTION_CONFIGURATION_REQUIRED:
-    'Konfigurasi produksi belum lengkap dan disetujui.',
-  BOOKING_PAYMENT_AND_OPERATIONAL_GATES_REQUIRED:
-    'Checkout menunggu booking, pembayaran, dan kebijakan operasional yang disetujui.',
 };
 function Money({
   label,
@@ -418,15 +414,15 @@ function SettingsForm({
           : 'Harga dan ketentuan belum tersedia untuk pelanggan.'}{' '}
         Pemesanan pelanggan belum dibuka.
       </Feedback>
-      <ul>
-        {[...data.draft_missing, ...data.readiness.blocking_reasons].map(
-          (code) => (
+      {data.draft_missing.length > 0 && (
+        <ul>
+          {data.draft_missing.map((code) => (
             <li key={code}>
-              {reasons[code] ?? 'Masih ada persyaratan yang perlu ditinjau.'}
+              {reasons[code] ?? 'Periksa kembali isian pengaturan.'}
             </li>
-          ),
-        )}
-      </ul>
+          ))}
+        </ul>
+      )}
       <EditorNavigation
         label="Bagian pengaturan bisnis"
         items={[

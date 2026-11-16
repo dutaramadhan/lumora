@@ -185,6 +185,19 @@ export async function checkOwnerEditor(base) {
     await page
       .getByLabel('Nilai 1 (wajib)', { exact: true })
       .fill('Nilai fixture');
+    await page.setViewportSize({ width: 1440, height: 900 });
+    const specField = await page.getByLabel('Nilai 1 (wajib)').boundingBox();
+    const removeSpec = await page
+      .getByRole('button', { name: 'Hapus spesifikasi 1' })
+      .boundingBox();
+    assert.ok(specField && removeSpec);
+    assert.ok(Math.abs(specField.y - removeSpec.y) < 2);
+    assert.ok(
+      Math.abs(
+        specField.y + specField.height - removeSpec.y - removeSpec.height,
+      ) < 2,
+    );
+    await page.setViewportSize({ width: 390, height: 844 });
     assert.equal(
       await page
         .getByRole('button', { name: 'Setujui publikasi produk', exact: true })
@@ -201,7 +214,7 @@ export async function checkOwnerEditor(base) {
     const writesBeforeAnchor = writes;
     await page
       .getByRole('navigation', { name: 'Bagian editor produk', exact: true })
-      .getByRole('link', { name: '02 / Spesifikasi', exact: true })
+      .getByRole('link', { name: 'Spesifikasi', exact: true })
       .click();
     assert.equal(
       anchorDialogs,

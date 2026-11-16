@@ -124,7 +124,7 @@ export function TextField({
   const generated = useId();
   const controlId = id ?? generated;
   return (
-    <div className="grid gap-2 min-w-0 my-5">
+    <div className="grid content-start gap-2 min-w-0 my-5">
       <label className="font-semibold leading-[1.5]" htmlFor={controlId}>
         {label}
         {props.required && <span> (wajib)</span>}
@@ -157,7 +157,7 @@ export function SelectField({
   const generated = useId();
   const controlId = id ?? generated;
   return (
-    <div className="grid gap-2 min-w-0 my-5">
+    <div className="grid content-start gap-2 min-w-0 my-5">
       <label className="font-semibold leading-[1.5]" htmlFor={controlId}>
         {label}
         {props.required && <span> (wajib)</span>}
@@ -191,7 +191,7 @@ export function CheckboxField({
   const generated = useId();
   const controlId = id ?? generated;
   return (
-    <div className="grid gap-2 min-w-0 my-5">
+    <div className="grid content-start gap-2 min-w-0 my-5">
       <label
         className="flex items-center gap-3 min-h-[44px] font-semibold leading-[1.5]"
         htmlFor={controlId}

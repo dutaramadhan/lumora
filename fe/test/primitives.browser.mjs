@@ -159,8 +159,41 @@ export async function checkPrimitives(base) {
           1,
         );
         checks++;
+        const list = screen.getByRole('list', { name: 'Daftar pengguna' });
+        const originalViewport = page.viewportSize();
+        await page.setViewportSize({ width: 1440, height: 900 });
+        assert.ok(
+          await list.evaluate((element) => {
+            const rows = Array.from(element.children);
+            const bounds = (row, index) =>
+              row.children[index].getBoundingClientRect();
+            return (
+              rows.length >= 2 &&
+              [0, 1, 2].every(
+                (column) =>
+                  Math.abs(
+                    bounds(rows[0], column).left - bounds(rows[1], column).left,
+                  ) < 1,
+              ) &&
+              Math.abs(bounds(rows[0], 3).right - bounds(rows[1], 3).right) < 1
+            );
+          }),
+          'Desktop user columns align across account rows',
+        );
+        await page.setViewportSize(originalViewport);
         await add.click();
         const email = screen.getByLabel('Email (wajib)', { exact: true });
+        assert.ok(
+          await email.evaluate((field) =>
+            Boolean(
+              field
+                .closest('form')
+                ?.compareDocumentPosition(
+                  document.querySelector('[aria-label="Daftar pengguna"]'),
+                ) & Node.DOCUMENT_POSITION_FOLLOWING,
+            ),
+          ),
+        );
         const password = screen.getByLabel('Kata sandi awal (wajib)', {
           exact: true,
         });

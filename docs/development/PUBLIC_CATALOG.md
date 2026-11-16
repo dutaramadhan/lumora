@@ -6,6 +6,12 @@ The former disabled date/quantity teaser is replaced by #34's shared [customer a
 
 Routes `/`, `/products/standing-rotary-premium`, `/terms` and `/privacy` now provide Indonesian customer presentation. Existing serif/system fonts and ivory/brown/gold tokens are reused; no stock/reference/generated inventory images, fabricated testimonials, physical specifications, example prices or contact details are shipped.
 
+## Editorial homepage (#156)
+
+The homepage has its own layout and scoped cream, brown and gold tokens. Cormorant Garamond and DM Sans are served locally under OFL. Navigation, availability and catalog loading reuse the existing customer components. Published catalog photos appear in the hero and gallery. An abstract stationery composition fills the hero when there is no published photo. Unpublished product specifications, rates, deposits and contact details stay absent.
+
+The landing page routes customers from the hero directly to advisory availability. The selected date or inclusive range and quantity still follow the existing checkout handoff. Sticky navigation, responsive booking controls, a numbered process and native FAQ disclosures support keyboard use. Smooth scrolling and disclosure motion respect reduced-motion settings. Product detail, legal pages, SEO metadata and the launch indexing gate retain their existing layouts and behavior.
+
 ## Published source and transport
 
 The typed browser client reads only `GET /api/products/standing-rotary-premium` through the public same-origin Express boundary. Requests omit cookies, disable caching/redirects, support cancellation and have a 15-second deadline. HTTP failures expose status only; unexpected/malformed JSON produces a generic recoverable UI error rather than rendering raw payloads.

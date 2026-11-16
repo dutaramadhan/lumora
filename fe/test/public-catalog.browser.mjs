@@ -316,14 +316,32 @@ export async function checkPublicCatalog(base) {
         `home overflow ${width}`,
       );
     }
-    const heroActions = await page
-      .getByRole('link', { name: 'Lihat Produk', exact: true })
-      .evaluate((element) => ({
-        gap: parseFloat(getComputedStyle(element.parentElement).columnGap),
-        border: parseFloat(getComputedStyle(element).borderTopWidth),
-      }));
-    assert.ok(heroActions.gap >= 8, 'adjacent hero actions stay separated');
-    assert.ok(heroActions.border >= 1, 'secondary action retains its boundary');
+    const heroLink = page.getByRole('link', {
+      name: 'Jelajahi Produk',
+      exact: true,
+    });
+    assert.equal(await heroLink.getAttribute('href'), '#produk');
+    assert.ok((await heroLink.boundingBox()).height >= 44);
+    await heroLink.click();
+    await page.waitForURL('**/#produk');
+
+    const bookingAction = page
+      .getByRole('navigation', { name: 'Navigasi utama' })
+      .getByRole('link', { name: 'Pesan Sekarang', exact: true });
+    await bookingAction.click();
+    await page.waitForURL('**/#pemesanan');
+
+    const cancellation = page
+      .locator('#faq')
+      .getByText('Bagaimana ketentuan pembatalan?', { exact: true });
+    await cancellation.focus();
+    await page.keyboard.press('Enter');
+    await page
+      .locator('#faq')
+      .getByText(terms.cancellation, { exact: true })
+      .waitFor();
+    await page.keyboard.press('Enter');
+    assert.equal(await cancellation.locator('..').getAttribute('open'), null);
     const galleryAction = await page
       .getByRole('button', { name: 'Foto berikutnya', exact: true })
       .evaluate((element) => {
@@ -335,7 +353,7 @@ export async function checkPublicCatalog(base) {
         };
       });
     assert.ok(galleryAction.border >= 1);
-    assert.equal(galleryAction.color, 'rgb(139, 122, 107)');
+    assert.equal(galleryAction.color, 'rgb(139, 116, 101)');
     assert.ok(galleryAction.weight >= 600, 'action labels retain emphasis');
     if (process.env.PUBLIC_CATALOG_SCREENSHOT)
       await page.screenshot({

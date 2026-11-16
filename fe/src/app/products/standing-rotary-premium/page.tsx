@@ -12,5 +12,5 @@ export const metadata: Metadata = {
   },
 };
 export default function ProductPage() {
-  return <PublicCatalog detail />;
+  return <PublicCatalog />;
 }

@@ -272,17 +272,15 @@ export async function checkAdminSession(base) {
       await page
         .getByRole('heading', {
           name:
-            name === 'Produk'
-              ? 'Produk Lumora'
-              : name === 'Pengaturan'
-                ? 'Pengaturan bisnis'
-                : name === 'Kalender'
-                  ? 'Kalender unit'
-                  : name === 'Inventaris'
-                    ? 'Inventaris fisik'
-                    : name === 'Pengiriman'
-                      ? 'Pengiriman & pickup'
-                      : name,
+            name === 'Pengaturan'
+              ? 'Pengaturan bisnis'
+              : name === 'Kalender'
+                ? 'Kalender unit'
+                : name === 'Inventaris'
+                  ? 'Inventaris fisik'
+                  : name === 'Pengiriman'
+                    ? 'Pengiriman & pickup'
+                    : name,
           exact: true,
         })
         .waitFor();

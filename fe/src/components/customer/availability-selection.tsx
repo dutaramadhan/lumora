@@ -38,7 +38,11 @@ function failure(error: unknown) {
   }
   return 'Ketersediaan belum dapat diperiksa. Periksa koneksi Anda, lalu coba lagi.';
 }
-export function AvailabilitySelection() {
+export function AvailabilitySelection({
+  editorial = false,
+}: {
+  editorial?: boolean;
+}) {
   const id = useId(),
     form = useRef<HTMLFormElement>(null);
   const [selection, setSelection] = useState<UsageSelection>({
@@ -142,9 +146,19 @@ export function AvailabilitySelection() {
     <section
       id="pemesanan"
       tabIndex={-1}
-      className="py-10 md:py-14 border-t border-solid border-border scroll-mt-6"
+      className={
+        editorial
+          ? 'editorial-booking editorial-container'
+          : 'py-10 md:py-14 border-t border-solid border-border scroll-mt-6'
+      }
     >
-      <div className="rounded-card border border-solid border-border bg-surface p-5 md:p-7">
+      <div
+        className={
+          editorial
+            ? 'editorial-booking-panel'
+            : 'rounded-card border border-solid border-border bg-surface p-5 md:p-7'
+        }
+      >
         <p className="text-xs uppercase tracking-[0.16em] font-semibold text-primary">
           Rencanakan sewa
         </p>
@@ -190,7 +204,7 @@ export function AvailabilitySelection() {
             </div>
           </fieldset>
           <div
-            className={`grid gap-x-4 items-start ${selection.mode === 'range' ? 'md:grid-cols-3' : 'md:grid-cols-2'}`}
+            className={`${editorial ? 'editorial-booking-fields' : ''} grid gap-x-4 items-start ${selection.mode === 'range' ? 'md:grid-cols-3' : 'md:grid-cols-2'}`}
           >
             <TextField
               id={`${id}-start`}
@@ -264,10 +278,12 @@ export function AvailabilitySelection() {
               </ActionLink>
             </div>
           )}
-          <p className="text-xs text-text-muted">
-            Pemesanan dan pembayaran online belum dibuka. Hasil pengecekan bukan
-            konfirmasi booking.
-          </p>
+          {!editorial && (
+            <p className="text-xs text-text-muted">
+              Pemesanan dan pembayaran online belum dibuka. Hasil pengecekan
+              bukan konfirmasi booking.
+            </p>
+          )}
         </form>
       </div>
     </section>

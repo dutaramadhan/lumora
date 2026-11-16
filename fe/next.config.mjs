@@ -1,6 +1,7 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { developmentRewrites } from './dev-api.mjs';
+import { hostedRewrites } from './hosted-api.mjs';
 
 const workspaceRoot = path.resolve(
   fileURLToPath(new URL('../', import.meta.url)),
@@ -20,7 +21,7 @@ const config = {
         { key: 'Referrer-Policy', value: 'no-referrer' },
       ],
     })),
-  rewrites: async () => developmentRewrites(),
+  rewrites: async () => [...developmentRewrites(), ...hostedRewrites()],
 };
 
 export default config;

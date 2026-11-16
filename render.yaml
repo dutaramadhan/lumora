@@ -1,0 +1,22 @@
+services:
+  - type: web
+    name: lumora-preview-api
+    runtime: node
+    plan: free
+    autoDeployTrigger: 'off'
+    buildCommand: npx --yes npm@10.9.8 ci --include=dev && npm run build --workspace be
+    startCommand: npm run start --workspace be
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: HOST
+        value: 0.0.0.0
+      - key: BUSINESS_TIMEZONE
+        value: Asia/Jakarta
+      - key: DATABASE_URL
+        sync: false
+      - key: PUBLIC_ORIGIN
+        sync: false
+      - key: SESSION_SECRET
+        generateValue: true

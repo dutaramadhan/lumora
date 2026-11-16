@@ -1,5 +1,8 @@
 # Same-origin deployment and recovery (#67)
 
+For a hosted walkthrough, use the
+[Vercel, Render and Supabase preview setup](HOSTED_DEPLOYMENT.md).
+
 Use the reviewed release commit and pinned Node/npm versions. Build both
 workspaces in a clean environment with `npm ci` and
 `npm run build --workspaces --if-present`. Publish the Next build, Express

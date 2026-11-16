@@ -332,8 +332,7 @@ function Ledger({
       )}
       {!d.inspectionComplete && (
         <Feedback kind="notice">
-          Penyelesaian deposit menunggu hasil inspeksi seluruh unit dari
-          backend.
+          Selesaikan inspeksi semua unit sebelum menyelesaikan deposit.
         </Feedback>
       )}
       {d.inspectionComplete && pendingReview && (
@@ -482,8 +481,7 @@ function ReturnsRecord({
                   pemakaian {dateText(lastUsage(detail.reservation.rental_end))}
                 </p>
                 <p>
-                  Alokasi berikutnya tetap diperiksa oleh backend berdasarkan
-                  jadwal dan kondisi terkini.
+                  Unit yang belum lolos inspeksi belum bisa diserahkan lagi.
                 </p>
                 <Button
                   variant="secondary"
@@ -523,7 +521,7 @@ function ReturnsRecord({
                   identity={identity}
                   disabled={disabled}
                   onClose={() => refresh()}
-                  onDone={() => refresh('Pencatatan dikonfirmasi backend.')}
+                  onDone={() => refresh('Perubahan tersimpan.')}
                   onStale={() =>
                     refresh(
                       'Data berubah. Periksa versi terbaru sebelum mencatat kembali.',

@@ -118,7 +118,7 @@ function Confirmation({
       <Dialog
         open={open}
         title={label}
-        description="Tinjau sebelum melanjutkan. Tindakan ini dicatat oleh server."
+        description="Periksa perubahan sebelum melanjutkan."
         onDismiss={() => setOpen(false)}
       >
         {children}
@@ -163,12 +163,9 @@ function ProductForm({
     <>
       <Feedback kind="notice">
         {data.published
-          ? 'Konten publik memiliki revisi tersendiri. Mengubah draft tidak langsung mengubah publikasi.'
+          ? 'Pelanggan melihat konten yang sudah disetujui.'
           : 'Produk belum dipublikasikan.'}
       </Feedback>
-      <p className="text-xs text-text-muted">
-        Versi produk {data.version} · menyimpan draft tidak memublikasikan
-      </p>
       <EditorNavigation
         label="Bagian editor produk"
         items={[
@@ -417,10 +414,9 @@ function SettingsForm({
     <>
       <Feedback kind="notice">
         {data.readiness.commercial_ready
-          ? 'Konfigurasi komersial produksi disetujui.'
-          : 'Konfigurasi komersial belum siap untuk publik.'}{' '}
-        Harga baru tidak mengubah snapshot booking lama. Checkout masih
-        dinonaktifkan.
+          ? 'Harga dan ketentuan produksi sudah disetujui.'
+          : 'Harga dan ketentuan belum tersedia untuk pelanggan.'}{' '}
+        Pemesanan pelanggan belum dibuka.
       </Feedback>
       <ul>
         {[...data.draft_missing, ...data.readiness.blocking_reasons].map(
@@ -431,12 +427,6 @@ function SettingsForm({
           ),
         )}
       </ul>
-      <p className="text-xs text-text-muted">
-        Versi konfigurasi {data.version} ·{' '}
-        {data.draft?.purpose === 'SYNTHETIC'
-          ? 'Draft sintetis untuk pengujian privat'
-          : 'Draft dan publikasi dikelola terpisah'}
-      </p>
       <EditorNavigation
         label="Bagian pengaturan bisnis"
         items={[
@@ -763,7 +753,7 @@ function SettingsForm({
                 <p>
                   Tujuan:{' '}
                   {data.draft?.purpose === 'PRODUCTION'
-                    ? 'Produksi — konfirmasi nilai dan terms nyata'
+                    ? 'Produksi — tinjau harga dan ketentuan pelanggan'
                     : 'Sintetis — tidak menjadi harga publik'}
                   . Tinjau semua isian tersimpan di formulir. Persetujuan harga
                   tidak mengaktifkan checkout.
@@ -815,8 +805,8 @@ function SettingsForm({
                   }
                 >
                   <p>
-                    Harga dan terms aktif ditarik; versi lama dan snapshot tetap
-                    disimpan.
+                    Harga dan ketentuan ini tidak lagi tampil ke pelanggan.
+                    Pesanan yang sudah dibuat tetap sama.
                   </p>
                 </Confirmation>
               )}
@@ -872,9 +862,7 @@ export function OwnerEditor({ section }: { section: 'product' | 'settings' }) {
     try {
       await work();
       heading.current?.focus();
-      setNotice(
-        'Tersimpan. Server memperbarui versi; riwayat lama tetap dipertahankan.',
-      );
+      setNotice('Perubahan tersimpan.');
       setRevision((v) => v + 1);
       return true;
     } catch (e) {
@@ -906,10 +894,7 @@ export function OwnerEditor({ section }: { section: 'product' | 'settings' }) {
           disabled={busy}
           onConfirm={() => setRevision((v) => v + 1)}
         >
-          <p>
-            Perubahan lokal yang belum disimpan akan dibuang. Muat ulang untuk
-            memeriksa hasil atau konflik versi.
-          </p>
+          <p>Perubahan yang belum disimpan akan dibuang.</p>
         </Confirmation>
       )}
       {data &&
@@ -1009,7 +994,7 @@ function PhotoCard({
         {photo.published ? 'publik' : photo.archived ? 'diarsipkan' : 'draft'}
       </legend>
       <Button variant="secondary" onClick={onPreview}>
-        {preview ? 'Tutup pratinjau privat' : 'Lihat pratinjau privat'}
+        {preview ? 'Tutup pratinjau' : 'Lihat pratinjau'}
       </Button>
       {preview && image && (
         <Image
@@ -1021,22 +1006,18 @@ function PhotoCard({
           alt={photo.alt ?? 'Pratinjau privat foto yang belum disetujui'}
         />
       )}
-      <p>
-        {photo.width} × {photo.height} piksel.{' '}
-        {photo.archived ? 'Asli dan riwayat tetap disimpan privat.' : ''}
-      </p>
       {error && <p role="status">{error}</p>}
       {!photo.archived && (
         <>
           <TextField
-            label="Alt foto"
+            label="Deskripsi foto"
             maxLength={300}
             value={alt}
             disabled={photo.published}
             onChange={(e) => setAlt(e.target.value)}
           />
           {photo.published ? (
-            <p>Tarik foto sebelum mengubah alt dan menyetujui ulang.</p>
+            <p>Tarik foto sebelum mengubah deskripsinya.</p>
           ) : (
             <SelectField
               label="Ganti foto publik (opsional)"
@@ -1065,7 +1046,7 @@ function PhotoCard({
               </Confirmation>
             ) : (
               <Confirmation
-                label="Setujui foto dan alt"
+                label="Publikasikan foto"
                 disabled={!alt.trim()}
                 onConfirm={() =>
                   void run(() =>
@@ -1080,11 +1061,8 @@ function PhotoCard({
                 }
               >
                 <p>
-                  Anda menyetujui foto asli produk, hak publikasi dan alt: {alt}
-                  .{' '}
-                  {replaces
-                    ? 'Foto publik yang dipilih ditarik secara atomik.'
-                    : ''}
+                  Pastikan Anda berhak memublikasikan foto ini. Deskripsi: {alt}
+                  . {replaces ? 'Foto yang dipilih akan diganti.' : ''}
                 </p>
               </Confirmation>
             )}
@@ -1094,10 +1072,7 @@ function PhotoCard({
                 void run(() => client.mediaCommand(photo, 'archive', csrf))
               }
             >
-              <p>
-                Foto tidak dapat dipublikasikan kembali; file asli, referensi
-                dan audit tetap dipertahankan.
-              </p>
+              <p>Foto yang diarsipkan tidak dapat dipublikasikan lagi.</p>
             </Confirmation>
           </div>
         </>
@@ -1158,15 +1133,9 @@ function PhotoEditor({
   return (
     <section id="product-photos" tabIndex={-1} aria-label="Foto produk">
       <h2 ref={heading} tabIndex={-1}>
-        Foto produk dan alt
+        Foto produk
       </h2>
       {busy && <Feedback kind="loading">Memproses foto…</Feedback>}
-      <p>
-        JPEG/PNG/WebP hingga 5 MiB, satu frame, maksimal 16 juta piksel. Server
-        memeriksa file. Unggah tidak langsung mempublikasikan foto. Foto
-        mengikuti urutan unggah. Daftar mencakup foto produk di antara 100 media
-        terbaru.
-      </p>
       {error && <Feedback kind="error">{error}</Feedback>}
       <form
         onSubmit={(e) => {
@@ -1182,9 +1151,16 @@ function PhotoEditor({
             Unggah foto produk
           </legend>
           <label htmlFor="product-photo">File foto</label>
+          <p
+            id="product-photo-hint"
+            className="mt-1 mb-3 text-sm text-text-muted"
+          >
+            JPG, PNG, atau WebP. Maksimal 5 MB.
+          </p>
           <input
             key={revision}
             id="product-photo"
+            aria-describedby="product-photo-hint"
             type="file"
             className="max-w-full min-h-[44px] [font-family:inherit] text-[length:inherit] focus-visible:[outline:3px_solid_var(--color-primary)] focus-visible:outline-offset-3"
             accept="image/jpeg,image/png,image/webp"
@@ -1198,7 +1174,9 @@ function PhotoEditor({
                   next.size > 5242880 ||
                   next.size === 0)
               ) {
-                setError('Gunakan JPEG/PNG/WebP tidak kosong hingga 5 MiB.');
+                setError(
+                  'Pilih foto JPG, PNG, atau WebP yang tidak kosong dan maksimal 5 MB.',
+                );
                 setFile(null);
               } else {
                 setError('');
@@ -1225,9 +1203,7 @@ function PhotoEditor({
       {photos === null ? (
         <Feedback kind="loading">Memuat foto privat…</Feedback>
       ) : photos.length === 0 ? (
-        <Feedback kind="empty">
-          Tidak ada foto produk dalam daftar media terbaru.
-        </Feedback>
+        <Feedback kind="empty">Belum ada foto produk.</Feedback>
       ) : (
         photos.map((photo) => (
           <PhotoCard

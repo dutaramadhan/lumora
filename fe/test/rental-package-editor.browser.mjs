@@ -196,7 +196,7 @@ export async function checkRentalPackageEditor(base) {
     );
     await button('Tinjau draft paket').click();
     await review.getByRole('button', { name: 'Setujui revisi paket' }).click();
-    await panel.getByText('Revisi paket disetujui.').waitFor();
+    await panel.getByText('Paket disetujui.').waitFor();
 
     for (const width of [375, 390, 430, 768, 1024, 1440]) {
       await page.setViewportSize({ width, height: 844 });
@@ -215,7 +215,7 @@ export async function checkRentalPackageEditor(base) {
     await formName.fill('Perubahan lokal');
     await button('Simpan draft paket').click();
     await panel
-      .getByText('Versi paket sudah berubah.', { exact: false })
+      .getByText('Paket sudah diperbarui.', { exact: false })
       .waitFor();
     assert.equal(await formName.inputValue(), 'Perubahan lokal');
     assert.equal(await button('Simpan draft paket').isDisabled(), true);

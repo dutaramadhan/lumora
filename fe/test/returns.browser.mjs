@@ -193,9 +193,12 @@ export async function checkReturns(base) {
     await page.goto(base + '/admin/returns');
     await page.getByRole('link', { name: 'LM-RETURN-TEST' }).click();
     await page
-      .getByText('Penyelesaian deposit menunggu hasil inspeksi', {
-        exact: false,
-      })
+      .getByText(
+        'Selesaikan inspeksi semua unit sebelum menyelesaikan deposit.',
+        {
+          exact: false,
+        },
+      )
       .waitFor();
     assert.equal(await btn('Selesaikan deposit').isDisabled(), true);
     await page

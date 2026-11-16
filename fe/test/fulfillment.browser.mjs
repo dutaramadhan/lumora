@@ -186,7 +186,7 @@ export async function checkFulfillment(base) {
     await page.evaluate(() => window.dispatchEvent(new Event('focus')));
     await session;
     await button('Ulangi permintaan yang sama').click();
-    await text('Pencatatan dikonfirmasi backend').waitFor();
+    await text('Perubahan tersimpan').waitFor();
     assert.deepEqual(posts[0], posts[1]);
     await button('Catat serah terima').click();
     for (const [i, code] of ['ROTARY-001', 'ROTARY-002'].entries()) {
@@ -203,7 +203,7 @@ export async function checkFulfillment(base) {
     await review('Pickup aktual sintetis');
     await button('Kirim perintah').click();
     await text('Unit tidak aman diserahkan').waitFor();
-    assert.equal(await text('Pencatatan dikonfirmasi backend').count(), 0);
+    assert.equal(await text('Perubahan tersimpan').count(), 0);
     mode = 'normal';
     await review('Pickup aktual sintetis');
     await button('Kirim perintah').click();

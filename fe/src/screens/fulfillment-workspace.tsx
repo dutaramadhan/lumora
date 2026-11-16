@@ -522,9 +522,8 @@ function FulfillmentRecord({
           <p>Pengambilan oleh pelanggan; tidak ada alamat pengiriman.</p>
         )}
         <p className="text-text-muted">
-          Rencana tidak berubah saat mencatat waktu aktual. Jendela operasional
-          tetap diperiksa server; kebijakan yang belum tersedia akan memblokir
-          tindakan.
+          Catat waktu serah terima yang sebenarnya. Jadwal rencana tetap
+          tersimpan.
         </p>
       </section>
       <section
@@ -534,7 +533,7 @@ function FulfillmentRecord({
         <h2 className="mt-0">Pembayaran dan deposit</h2>
         <dl className="grid gap-3 sm:grid-cols-2">
           {[
-            ['Minimum DP snapshot', r.dp_due],
+            ['DP sesuai pesanan', r.dp_due],
             ['Sewa terverifikasi bersih', data.payments.net_paid],
             ['Sisa sewa', data.payments.outstanding],
             ['Deposit yang disyaratkan', data.deposit.expected_amount],
@@ -547,8 +546,7 @@ function FulfillmentRecord({
           ))}
         </dl>
         <p>
-          DP sesuai snapshot cukup untuk penyerahan. Deposit adalah kewajiban
-          terpisah; sisa sewa tetap ditagih.
+          Periksa DP dan deposit sebelum serah terima. Sisa sewa tetap ditagih.
         </p>
         <Link href="/admin/payments">Periksa pembayaran sewa</Link>
       </section>
@@ -595,11 +593,7 @@ function FulfillmentRecord({
             );
           })}
         </div>
-        <p>
-          Kondisi di layar belum menyatakan kesiapan fisik. Server memeriksa
-          konflik, maintenance dan clearance pemakaian sebelumnya secara
-          transaksional.
-        </p>
+        <p>Pastikan kondisi fisik unit siap sebelum menyerahkannya.</p>
         <Link href="/admin/inventory">Periksa inventaris</Link>
       </section>
       {blockers.length > 0 && canHandover && (
@@ -661,11 +655,7 @@ function FulfillmentRecord({
           disabled={disabled || uploadBusy}
           prepare={prepare}
           onClose={() => refresh()}
-          onDone={() =>
-            refresh(
-              'Pencatatan dikonfirmasi backend. Data dan riwayat terbaru ditampilkan.',
-            )
-          }
+          onDone={() => refresh('Perubahan tersimpan.')}
           onStale={() =>
             refresh(
               'Versi atau alokasi berubah. Formulir lama ditutup; tinjau data terbaru.',

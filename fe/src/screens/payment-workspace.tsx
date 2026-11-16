@@ -425,8 +425,7 @@ function Ledger({ identity, disabled, onLock }: Props) {
               </p>
               {detail.payment.expires_at && (
                 <p className="text-xs text-text-muted">
-                  Batas percobaan: {when(detail.payment.expires_at)}. Status dan
-                  keamanan alokasi tetap ditetapkan server.
+                  Batas pembayaran: {when(detail.payment.expires_at)}
                 </p>
               )}
               {detail.payment.created_by && (
@@ -800,7 +799,7 @@ function Cases({ identity, disabled, onLock }: Props) {
               <BalanceView balance={detail.balance} />
               {detail.task && (
                 <p className="text-sm">
-                  Rekonsiliasi backend: {detail.task.state} ·{' '}
+                  Pemeriksaan pembayaran: {detail.task.state} ·{' '}
                   {detail.task.last_reason ?? 'Belum ada alasan'}
                 </p>
               )}
@@ -896,9 +895,8 @@ export function PaymentWorkspace() {
   return (
     <div className="space-y-6">
       <p className="max-w-3xl text-text-muted">
-        Telusuri penerimaan sewa, refund dan kebutuhan review. Semua nilai
-        berasal dari backend; jaminan manual tetap terpisah dari penerimaan
-        sewa.
+        Lihat pembayaran sewa, pengembalian dana, dan transaksi yang perlu
+        diperiksa. Deposit dicatat terpisah.
       </p>
       <div className="flex flex-wrap gap-3" aria-label="Bagian pembayaran">
         <Button

@@ -930,10 +930,7 @@ function InventoryView({
           Muat ulang daftar unit
         </Button>
       </div>
-      <p>
-        Kelola kondisi, aktivasi, foto dan maintenance dua unit fisik. Seluruh
-        perubahan diperiksa dan dicatat backend.
-      </p>
+      <p>Kelola kondisi, ketersediaan, dan perawatan unit.</p>
       <Feedback kind="notice">
         Status unit bukan jaminan ketersediaan tanggal. Periksa periode, jadwal
         dan riwayat inspeksi sebelum serah terima.

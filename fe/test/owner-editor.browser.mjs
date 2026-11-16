@@ -164,12 +164,7 @@ export async function checkOwnerEditor(base) {
   try {
     await page.goto(`${base}/admin/products`);
     await page.getByLabel('Nama produk', { exact: true }).waitFor();
-    assert.equal(
-      await page
-        .getByText('Tidak ada foto produk dalam daftar media terbaru.')
-        .count(),
-      1,
-    );
+    assert.equal(await page.getByText('Belum ada foto produk.').count(), 1);
     await page
       .getByLabel('Nama produk', { exact: true })
       .fill('Produk nyata untuk fixture');
@@ -249,7 +244,9 @@ export async function checkOwnerEditor(base) {
       .click();
     await confirm();
     await page
-      .getByText('Konten publik memiliki revisi tersendiri.', { exact: false })
+      .getByText('Pelanggan melihat konten yang sudah disetujui.', {
+        exact: false,
+      })
       .waitFor();
     assert.equal(
       product.published.content.specifications[0].value,
@@ -288,21 +285,21 @@ export async function checkOwnerEditor(base) {
       .getByRole('button', { name: 'Unggah foto', exact: true })
       .click();
     await page
-      .getByLabel('Alt foto', { exact: true })
-      .fill('Alt foto yang disetujui');
+      .getByLabel('Deskripsi foto', { exact: true })
+      .fill('Deskripsi foto yang disetujui');
     await page
-      .getByRole('button', { name: 'Setujui foto dan alt', exact: true })
+      .getByRole('button', { name: 'Publikasikan foto', exact: true })
       .click();
     await confirm();
     await page
       .getByRole('button', { name: 'Tarik foto', exact: true })
       .waitFor();
-    assert.equal(media[0].alt, 'Alt foto yang disetujui');
+    assert.equal(media[0].alt, 'Deskripsi foto yang disetujui');
     await page
-      .getByRole('button', { name: 'Lihat pratinjau privat', exact: true })
+      .getByRole('button', { name: 'Lihat pratinjau', exact: true })
       .click();
     await page
-      .getByRole('img', { name: 'Alt foto yang disetujui', exact: true })
+      .getByRole('img', { name: 'Deskripsi foto yang disetujui', exact: true })
       .waitFor();
     if (process.env.OWNER_EDITOR_SCREENSHOT)
       await page.screenshot({
@@ -315,9 +312,7 @@ export async function checkOwnerEditor(base) {
       .getByRole('button', { name: 'Arsipkan foto', exact: true })
       .click();
     await confirm();
-    await page
-      .getByText('Asli dan riwayat tetap disimpan privat.', { exact: false })
-      .waitFor();
+    await page.getByText('Foto diarsipkan', { exact: false }).waitFor();
     await page.goto(`${base}/admin/settings`);
     await page.getByLabel('Durasi minimum (hari)', { exact: true }).waitFor();
     await page.getByLabel('Durasi minimum (hari)', { exact: true }).fill('1');
@@ -374,7 +369,7 @@ export async function checkOwnerEditor(base) {
     assert.deepEqual(chromeBorders, ['0px', '0px', '1px']);
     const feedbackBorder = await page
       .getByRole('status')
-      .filter({ hasText: 'Tersimpan.' })
+      .filter({ hasText: 'Perubahan tersimpan.' })
       .evaluate((element) => getComputedStyle(element).borderInlineStartWidth);
     assert.equal(feedbackBorder, '4px', 'feedback retains its visual accent');
     if (process.env.OWNER_EDITOR_SCREENSHOT)

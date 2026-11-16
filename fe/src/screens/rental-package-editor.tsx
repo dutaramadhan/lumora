@@ -33,7 +33,7 @@ type Operation = 'load' | 'save' | 'approve' | 'archive';
 function packageError(error: unknown, operation: Operation) {
   if (error instanceof AdminApiError) {
     if (error.code === 'PACKAGE_VERSION_CONFLICT')
-      return 'Versi paket sudah berubah. Salin isian jika perlu, lalu muat ulang paket sebelum meneruskan.';
+      return 'Paket sudah diperbarui. Salin isianmu jika perlu, lalu muat ulang paket.';
     if (error.code === 'PACKAGE_INCOMPLETE')
       return 'Lengkapi dan simpan draft paket sebelum menyetujui.';
     if (error.status === 413)
@@ -413,7 +413,7 @@ export function RentalPackageEditor({
                 void run(
                   'approve',
                   (signal) => client.approve(selected, csrf, signal),
-                  (value) => accept(value, 'Revisi paket disetujui.'),
+                  (value) => accept(value, 'Paket disetujui.'),
                 );
               } else if (dialog?.kind === 'archive' && selected && !dirty) {
                 void run(

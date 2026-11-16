@@ -269,6 +269,13 @@ export async function checkPublicCatalog(base) {
       .getByRole('heading', { name: product.name, exact: true })
       .waitFor();
     await page.getByText('Foto belum dapat dimuat.', { exact: true }).waitFor();
+    const failedThumbnail = page.getByRole('button', {
+      name: 'Foto 1: Foto fixture pertama',
+      exact: true,
+    });
+    await failedThumbnail.scrollIntoViewIfNeeded();
+    await failedThumbnail.getByText('—', { exact: true }).waitFor();
+    assert.equal(await failedThumbnail.locator('img').count(), 0);
     failImage = false;
     await page
       .getByRole('button', { name: 'Coba muat foto utama', exact: true })

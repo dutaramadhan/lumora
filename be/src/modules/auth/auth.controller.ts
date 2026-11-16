@@ -59,7 +59,16 @@ export function createAdminRouter(service: AuthService, config: AuthConfig) {
     response.set('Cache-Control', 'private, no-store');
     next();
   });
-  router.use(express.json({ limit: '16kb' }));
+  const parseJson = express.json({ limit: '16kb' });
+  router.use((request, response, next) => {
+    // Handover parses its per-unit evidence after authentication and CSRF.
+    if (
+      request.method === 'POST' &&
+      /^\/reservations\/[^/]+\/handover\/?$/i.test(request.path)
+    )
+      return next();
+    return parseJson(request, response, next);
+  });
   router.post('/auth/login', async (request, response) => {
     checkOrigin(request, config);
     if (!request.is('application/json'))

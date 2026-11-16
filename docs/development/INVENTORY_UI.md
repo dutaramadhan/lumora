@@ -1,5 +1,9 @@
 # Physical inventory workspace (#51)
 
+Use **Tambah unit** in Inventaris to add a physical unit. Its code is assigned
+automatically. Open **Ubah kondisi** on the new unit to record its condition
+and activate it when ready. Only eligible units count toward date availability.
+
 `/admin/inventory` is an authenticated client workspace for the two existing
 standing units. Generic HTML/RSC contains no private unit history or image bytes.
 The UI uses direct Tailwind utilities and existing controls/native confirmation

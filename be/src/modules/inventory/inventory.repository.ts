@@ -29,7 +29,7 @@ export function createInventoryRepository(pool: Pool) {
   return {
     async checkSchema() {
       const result = await pool.query(
-        "SELECT to_regclass('lumora.inventory_events') IS NOT NULL AND to_regclass('lumora.inventory_command_keys') IS NOT NULL AND to_regclass('lumora.inventory_photos') IS NOT NULL AS ready",
+        "SELECT to_regclass('lumora.inventory_events') IS NOT NULL AND to_regclass('lumora.inventory_command_keys') IS NOT NULL AND to_regclass('lumora.inventory_photos') IS NOT NULL AND to_regclass('lumora.inventory_unit_number_seq') IS NOT NULL AS ready",
       );
       if (!result.rows[0]?.ready)
         throw new Error('Inventory command schema migration is required');
@@ -61,13 +61,28 @@ export function createInventoryRepository(pool: Pool) {
 }
 export function inventoryQueries(client: PoolClient, product: string) {
   return {
-    async units() {
-      return (
+    async units(offset: number, size: number) {
+      const items = (
         await client.query<InventoryUnit>(
-          'SELECT id,code,condition,is_active,version,updated_at FROM lumora.inventory_units WHERE product_id=$1 ORDER BY code',
-          [product],
+          'SELECT id,code,condition,is_active,version,updated_at FROM lumora.inventory_units WHERE product_id=$1 ORDER BY length(code),code LIMIT $2 OFFSET $3',
+          [product, size, offset],
         )
       ).rows.map(instants);
+      const { rows } = await client.query<{ count: string }>(
+        'SELECT count(*) FROM lumora.inventory_units WHERE product_id=$1',
+        [product],
+      );
+      return { items, total: Number(rows[0]!.count) };
+    },
+    async createUnit() {
+      const { rows } = await client.query<InventoryUnit>(
+        `WITH code_number AS (SELECT nextval('lumora.inventory_unit_number_seq')::text AS n)
+         INSERT INTO lumora.inventory_units(id,product_id,code)
+         SELECT $1,$2,'ROTARY-' || lpad(n,greatest(3,length(n)),'0') FROM code_number
+         RETURNING id,code,condition,is_active,version,updated_at`,
+        [randomUUID(), product],
+      );
+      return instants(rows[0]!);
     },
     async photos(unit: string, offset: number, limit: number) {
       const items = (

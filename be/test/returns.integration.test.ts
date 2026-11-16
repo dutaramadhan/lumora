@@ -140,6 +140,7 @@ test('empty return migration can roll back and reapply before server startup', a
     await migrate(isolated.url, 'down');
     await migrate(isolated.url, 'down');
     await migrate(isolated.url, 'down');
+    await migrate(isolated.url, 'down');
     await assert.rejects(
       createReturnsRepository(db.pool),
       /migration is required/,

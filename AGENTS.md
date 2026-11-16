@@ -23,7 +23,7 @@ These guidelines apply to all coding agents working in this repository.
 
 1. Never double-assign the same unit to overlapping live allocations; implement PostgreSQL transaction locking and recheck.
 2. All unit allocations (including Admin/manual) use the same allocation service and validation logic.
-3. Quantity 2 hold is all-or-nothing.
+3. Every hold allocates all requested units or none. There is no business quantity cap per order beyond available stock.
 4. Rental dates are half-open local dates `[start,end)` in `Asia/Jakarta`; timestamp instants stored in UTC.
 5. Returning a unit is not enough: it must pass inspection and be serviceable before allocation to a later handoff.
 6. Hold expiry is 30 minutes; provider payment verification is server-side.
@@ -56,7 +56,7 @@ These guidelines apply to all coding agents working in this repository.
 
 ## Tests required by risk
 
-- Booking: invalid dates, overlap, maintenance, damaged/inactive, delayed return, quantity 2 atomicity, simultaneous last-unit requests.
+- Booking: invalid dates, overlap, maintenance, damaged/inactive, delayed return, multi-unit atomicity, simultaneous last-unit requests.
 - Payment: duplicate checkout, failed Snap creation, malformed/forged/late/out-of-order webhooks, captured/settled provider states, expiry reconciliation, DP/final/refund/manual records.
 - Operations: per-unit partial return, inspection gating, damaged blocks, deposit movement invariants.
 - Security: public lookup privacy/rate limit, role boundaries, CSRF and validation.

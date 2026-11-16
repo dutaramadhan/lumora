@@ -58,7 +58,11 @@ export interface UnitPhoto {
 export interface InventoryChange {
   id: string;
   actor_id: string;
-  action: 'CONDITION_CHANGED' | 'MAINTENANCE_CREATED' | 'MAINTENANCE_CANCELLED';
+  action:
+    | 'UNIT_CREATED'
+    | 'CONDITION_CHANGED'
+    | 'MAINTENANCE_CREATED'
+    | 'MAINTENANCE_CANCELLED';
   reason: string;
   created_at: string;
   before: InventoryUnit | Maintenance | null;
@@ -195,6 +199,7 @@ function change(v: unknown): InventoryChange {
   const o = record(v),
     action = choice(o.action, [
       'CONDITION_CHANGED',
+      'UNIT_CREATED',
       'MAINTENANCE_CREATED',
       'MAINTENANCE_CANCELLED',
     ] as const);
@@ -205,13 +210,13 @@ function change(v: unknown): InventoryChange {
     reason: text(o.reason),
     created_at: instant(o.created_at),
     before:
-      action === 'MAINTENANCE_CREATED'
+      action === 'MAINTENANCE_CREATED' || action === 'UNIT_CREATED'
         ? null
         : action === 'CONDITION_CHANGED'
           ? decodeInventoryUnit(o.before_state)
           : maintenance(o.before_state),
     after:
-      action === 'CONDITION_CHANGED'
+      action === 'CONDITION_CHANGED' || action === 'UNIT_CREATED'
         ? decodeInventoryUnit(o.after_state)
         : maintenance(o.after_state),
   };
@@ -268,15 +273,27 @@ export function decodeUnitSummary(v: unknown, id: string): UnitSummary {
 export function createInventoryAdminClient(fetcher: typeof fetch = fetch) {
   const request = createAdminTransport(fetcher);
   return {
-    async units(signal?: AbortSignal) {
+    async units(signal?: AbortSignal, page = 1) {
       return decodeInventoryPage(
         await request(
-          '/api/admin/inventory?page_size=100',
+          `/api/admin/inventory?page_size=100${page === 1 ? '' : `&page=${page}`}`,
           signal ? { signal } : {},
         ),
         decodeInventoryUnit,
-        1,
+        page,
       );
+    },
+    async createUnit(key: string, csrf: string) {
+      const result = await request('/api/admin/inventory', {
+        method: 'POST',
+        body: {},
+        key,
+        csrf,
+      });
+      const unit = decodeInventoryUnit(record(result.data).unit);
+      if (unit.version !== 1 || unit.is_active || unit.condition !== null)
+        throw new TypeError('Invalid new unit receipt');
+      return unit;
     },
     async summary(id: string, signal?: AbortSignal) {
       return decodeUnitSummary(
@@ -318,7 +335,7 @@ export function createInventoryAdminClient(fetcher: typeof fetch = fetch) {
       );
       for (const c of result.items)
         if (
-          c.action === 'CONDITION_CHANGED' &&
+          (c.action === 'CONDITION_CHANGED' || c.action === 'UNIT_CREATED') &&
           'code' in c.after &&
           c.after.id !== id
         )

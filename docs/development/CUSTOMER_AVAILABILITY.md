@@ -9,7 +9,7 @@ file, additional UI library or backend is introduced.
 
 The default **Satu hari** mode asks for **Tanggal acara**. **Beberapa hari** asks
 for **Tanggal mulai** and **Tanggal terakhir dipakai**, explicitly including that
-last usage day. Quantity is 1 or 2 units. A duration helper counts calendar usage
+last usage day. Quantity is a positive integer. A duration helper counts calendar usage
 days; it does not compute prices or approve handoff/return hours.
 
 `usagePeriod` normalizes display selection into the existing half-open API dates:
@@ -25,7 +25,7 @@ invalid. No min/max duration, lead time, tariff or earliest booking day is inven
 in the browser; Express still validates current approved business configuration.
 
 Only an explicit submit sends same-origin, no-store GET `/api/availability`.
-The typed client validates the echoed dates/quantity, integer count 0–2,
+The typed client validates the echoed dates/quantity, nonnegative integer count,
 fulfillability consistency and literal provisional flag. It projects only the
 documented result fields, rejecting malformed or mismatched responses. No quote,
 reservation, payment, cookie/session or inventory hold is created by the form.

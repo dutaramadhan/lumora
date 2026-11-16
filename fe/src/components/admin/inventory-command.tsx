@@ -12,6 +12,7 @@ import {
   definitiveInventoryFailure,
   inventoryFailure,
   type InventoryAction,
+  type InventoryUnit,
 } from '../../lib/api/inventory-admin';
 import { Dialog } from '../ui/dialog';
 import { Button, Feedback } from '../ui/controls';
@@ -29,8 +30,8 @@ export function InventoryCommand({
   onDone,
   onStale,
 }: {
-  action: InventoryAction;
-  id: string;
+  action: InventoryAction | 'create';
+  id: string | null;
   block?: string | null;
   identity: AdminIdentity;
   disabled: boolean;
@@ -38,10 +39,12 @@ export function InventoryCommand({
   prepare: (form: HTMLFormElement) => Record<string, unknown>;
   children: ReactNode;
   onClose: () => void;
-  onDone: () => void;
+  onDone: (unit: InventoryUnit) => void;
   onStale: () => void;
 }) {
-  const [review, setReview] = useState<Record<string, unknown> | null>(null),
+  const [review, setReview] = useState<Record<string, unknown> | null>(
+      action === 'create' ? {} : null,
+    ),
     [busy, setBusy] = useState(false),
     [locked, setLocked] = useState(false),
     [discard, setDiscard] = useState(false),
@@ -117,10 +120,20 @@ export function InventoryCommand({
     setReview(null);
     setError('');
     try {
-      await client.command(action, id, block, a.body, a.key, identity.csrf);
+      const unit =
+        action === 'create'
+          ? await client.createUnit(a.key, identity.csrf)
+          : await client.command(
+              action,
+              id!,
+              block,
+              a.body,
+              a.key,
+              identity.csrf,
+            );
       if (alive.current) {
         attempt.current = null;
-        onDone();
+        onDone(unit);
       }
     } catch (e) {
       if (!alive.current) return;
@@ -172,7 +185,7 @@ export function InventoryCommand({
             </Button>
           ) : (
             <Button type="submit" disabled={disabled || busy}>
-              Tinjau perintah
+              {action === 'create' ? 'Tambah unit' : 'Tinjau perintah'}
             </Button>
           )}
           <Button
@@ -186,9 +199,17 @@ export function InventoryCommand({
       </form>
       <Dialog
         open={Boolean(review)}
-        title="Konfirmasi perintah inventori"
-        description="Server memeriksa ulang sesi, versi dan konflik. Perintah ini bukan bukti unit tersedia atau perbaikan selesai."
-        onDismiss={() => setReview(null)}
+        title={
+          action === 'create'
+            ? 'Tambah unit standing rotary?'
+            : 'Konfirmasi perintah inventori'
+        }
+        description={
+          action === 'create'
+            ? 'Kode dibuat otomatis. Periksa kondisi unit sebelum mengaktifkannya.'
+            : 'Server memeriksa ulang sesi, versi dan konflik. Perintah ini bukan bukti unit tersedia atau perbaikan selesai.'
+        }
+        onDismiss={() => (action === 'create' ? onClose() : setReview(null))}
         fallbackFocus={heading}
       >
         <p className="font-semibold">{title}</p>
@@ -232,10 +253,13 @@ export function InventoryCommand({
         )}
         <div className="mt-5 flex flex-wrap gap-3">
           <Button disabled={disabled || busy} onClick={() => void send()}>
-            Kirim perintah
+            {action === 'create' ? 'Tambah unit' : 'Kirim perintah'}
           </Button>
-          <Button variant="secondary" onClick={() => setReview(null)}>
-            Kembali ke formulir
+          <Button
+            variant="secondary"
+            onClick={() => (action === 'create' ? onClose() : setReview(null))}
+          >
+            {action === 'create' ? 'Batal' : 'Kembali ke formulir'}
           </Button>
         </div>
       </Dialog>

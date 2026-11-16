@@ -21,7 +21,7 @@ export function fulfillmentCommand(action: FulfillmentAction, value: unknown) {
   );
   const base = { version: version(r.version), reason: text(r.reason, 500) };
   if (action !== 'handover') return { ...base, units: [] };
-  if (!Array.isArray(r.units) || r.units.length < 1 || r.units.length > 2)
+  if (!Array.isArray(r.units) || r.units.length < 1)
     throw new AuthError(400, 'INVALID_REQUEST');
   const units = r.units
     .map((value) => {

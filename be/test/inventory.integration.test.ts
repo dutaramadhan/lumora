@@ -231,6 +231,28 @@ async function fixture(synthetic = true) {
   }
 }
 
+test('adding an inventory unit requires CSRF and replays the original receipt', async () => {
+  const f = await fixture();
+  try {
+    const denied = await f.command('', {}, randomUUID(), f.admin, {
+      'X-CSRF-Token': '',
+    });
+    assert.equal(denied.status, 403);
+    const key = randomUUID();
+    const first = await f.command('', {}, key);
+    assert.equal(first.status, 201);
+    assert.equal(first.json.data.unit.code, 'ROTARY-003');
+    assert.equal(first.json.data.unit.is_active, false);
+    const repeated = await f.command('', {}, key);
+    assert.equal(repeated.status, 200);
+    assert.deepEqual(repeated.json.data, first.json.data);
+    const second = await f.command('', {});
+    assert.equal(second.status, 201);
+    assert.equal(second.json.data.unit.code, 'ROTARY-004');
+  } finally {
+    await f.close();
+  }
+});
 test('inventory migration replays/down-up preserves identities; failed ALTER/history rolls back before repaired retry', async () => {
   const isolated = await createTestDatabase(),
     db = createDatabase(isolated.url),

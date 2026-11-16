@@ -58,7 +58,7 @@ test('invalid usage dates, reversed range, calendar overflow and quantities repo
     [{ last: '2026-11-04' }, 'last'],
     [{ last: '9999-12-31' }, 'last'],
     [{ quantity: '0' }, 'quantity'],
-    [{ quantity: '3' }, 'quantity'],
+    [{ quantity: '0' }, 'quantity'],
     [{ quantity: '01' }, 'quantity'],
   ] as const)
     assert.throws(
@@ -88,7 +88,7 @@ test('availability decoding rejects unsafe/inconsistent/stale responses and stri
     { start: '2026-11-06' },
     { end: '2026-11-08' },
     { requested_quantity: 1 },
-    { available_quantity: 3 },
+    { available_quantity: 1.5 },
     { available_quantity: '1' },
     { available_quantity: -1 },
     { available_quantity: 0.5 },

@@ -299,17 +299,17 @@ export function ReservationManual({
             invalidate();
           }}
         />
-        <SelectField
+        <TextField
           label="Jumlah unit"
           value={quantity}
           onChange={(e) => {
             setQuantity(e.target.value);
             invalidate();
           }}
-        >
-          <option value="1">1 unit</option>
-          <option value="2">2 unit</option>
-        </SelectField>
+          type="number"
+          min={1}
+          step={1}
+        />
       </div>
       <h3>Penerimaan dan biaya</h3>
       <div className="grid gap-x-5 md:grid-cols-2">

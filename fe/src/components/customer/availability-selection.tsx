@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
-import { Button, SelectField, TextField } from '../ui/controls';
+import { Button, TextField } from '../ui/controls';
 import { ActionLink } from './action-link';
 import { ApiError } from '../../lib/api/client';
 import {
@@ -136,7 +136,7 @@ export function AvailabilitySelection() {
     message =
       result.available_quantity === 0
         ? 'Belum ada unit tersedia untuk periode ini. Coba tanggal lain.'
-        : `${result.available_quantity} unit tersedia untuk periode ini. ${result.can_fulfill ? 'Jumlah pilihan Anda dapat dipenuhi saat pengecekan.' : `Pilihan ${result.requested_quantity} unit belum terpenuhi. Coba 1 unit atau tanggal lain.`}`;
+        : `${result.available_quantity} unit tersedia untuk periode ini. ${result.can_fulfill ? 'Jumlah pilihan Anda dapat dipenuhi saat pengecekan.' : `Pilihan ${result.requested_quantity} unit belum terpenuhi. Kurangi jumlah atau pilih tanggal lain.`}`;
   }
   return (
     <section
@@ -219,16 +219,16 @@ export function AvailabilitySelection() {
                 {...(error?.field === 'last' ? { error: error.message } : {})}
               />
             )}
-            <SelectField
+            <TextField
               id={`${id}-quantity`}
               label="Jumlah unit"
               value={selection.quantity}
               onChange={(e) => change({ quantity: e.target.value })}
               {...(error?.field === 'quantity' ? { error: error.message } : {})}
-            >
-              <option value="1">1 unit</option>
-              <option value="2">2 unit</option>
-            </SelectField>
+              type="number"
+              min={1}
+              step={1}
+            />
           </div>
           <p className="text-sm text-text-muted mt-0" id={`${id}-help`}>
             {duration !== null ? `Durasi pemakaian: ${duration} hari. ` : ''}

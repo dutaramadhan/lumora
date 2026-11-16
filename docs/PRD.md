@@ -22,7 +22,7 @@ Lumora rents standing rotary displays for lamaran, seserahan, weddings and famil
 
 ### Included
 
-- Public landing page, one product catalog, authentic photos/specifications, availability search, quantity 1–2, guest checkout and booking lookup via code + WhatsApp.
+- Public landing page, one product catalog, authentic photos/specifications, availability search, quantity limited by available stock, guest checkout and booking lookup via code + WhatsApp.
 - Atomic 30-minute unit holds, Snap payment for DP or full amount, verified webhook, payment expiry/reconciliation and booking status.
 - Role-based Admin and Owner dashboard; manual/WhatsApp reservations using identical inventory checks; calendar and inventory/maintenance.
 - Delivery/pickup, per-unit handoff and return, inspections and damage tracking; manual security-deposit collection and settlement.
@@ -60,7 +60,7 @@ Customer accounts, vouchers/promotions, decoration packages, branches, WhatsApp 
 - **BR-02:** Overlap iff `requested_start < existing_end AND requested_end > existing_start`. Active holds block; cancelled/expired reservations do not block.
 - **BR-03:** Inactive/damaged units and overlapping maintenance are unavailable. A unit's global condition alone is insufficient for date availability.
 - **BR-04:** A unit not returned **and inspected** remains unavailable for subsequent handoff, even after its scheduled rental end. Schedule changes and early returns re-evaluate eligibility in a transaction.
-- **BR-05:** Backend chooses concrete units during hold; quantity 2 is all-or-nothing.
+- **BR-05:** Backend chooses concrete units during hold; allocation is all-or-nothing for every quantity (#154, owner decision).
 - **BR-06:** Serialize competing hold, admin booking and maintenance creation using DB transaction locking and re-check overlap before commit. For last-unit contention, exactly one checkout succeeds.
 - **BR-07:** Success payment received after reservation expiry or unsafe reallocation must become `PAID_NEEDS_REVIEW`, not `CONFIRMED`.
 - **BR-08:** End-day reuse and preparation/transport buffer require owner confirmation. Default half-open behavior applies **only after operational hours are approved**.
@@ -146,7 +146,7 @@ Implementation: Next.js + TypeScript in `fe/`; Express.js + **TypeScript** in `b
 
 | ID | Test | Expected result |
 |---|---|---|
-| AC-01 | No bookings; valid dates | Availability 2; quantity 2 can succeed atomically |
+| AC-01 | No bookings; valid dates | Availability equals eligible stock; a request for all available units can succeed atomically |
 | AC-02 | One/both units unavailable | Availability 1/0; excess quantity rejected with 409 |
 | AC-03 | Adjacent dates, maintenance, damaged | `[start,end)` semantics; blocked units excluded |
 | AC-04 | Two concurrent checkouts for last unit | Only one hold succeeds |

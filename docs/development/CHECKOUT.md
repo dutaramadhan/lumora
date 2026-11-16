@@ -21,7 +21,7 @@ characters, e.g. a fresh UUID or CSPRNG value). No login, booking cookie or sess
 is minted by this initial guest command; later scoped access remains #33.
 
 Required fields follow API §5: fixed MVP `product_slug`, half-open
-`rental_start/rental_end`, integer quantity 1–2, nested customer/event/fulfillment,
+`rental_start/rental_end`, positive integer quantity, nested customer/event/fulfillment,
 DP/FULL choice and `accepted_terms_version`. Unknown fields, client prices,
 payment/status/unit authority and not-yet-supported package identifiers are 400.
 The current published configuration UUID is also the terms version (#25);

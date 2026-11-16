@@ -86,6 +86,32 @@ export async function createInventoryService(
     });
   }
   return {
+    async create(session: AdminSession, value: unknown, idempotency: unknown) {
+      object(value, []);
+      const keyHash = key(idempotency);
+      const scope = `${session.user_id}:unit_create`;
+      const requestHash = digest('inventory-unit-create:v1');
+      return withSession(session, async (_tx, q) => {
+        const replay = await q.replay(scope, keyHash, requestHash);
+        if (replay) return { data: replay, replayed: true } as const;
+        const unit = await q.createUnit();
+        const result = { unit };
+        await q.record({
+          actor: session.user_id,
+          unit: unit.id,
+          action: 'UNIT_CREATED',
+          reason: 'Unit baru dicatat',
+          before: {},
+          after: unit,
+          maintenance: null,
+          scope,
+          key: keyHash,
+          request: requestHash,
+          result,
+        });
+        return { data: result, replayed: false } as const;
+      });
+    },
     async summary(session: AdminSession, id: string) {
       id = uuid(id).toLowerCase();
       return withSession(session, async (_tx, q) => ({
@@ -163,10 +189,10 @@ export async function createInventoryService(
     async list(session: AdminSession, value: unknown) {
       const { page, size } = pagination(value);
       return withSession(session, async (_tx, q) => {
-        const units = await q.units();
+        const { items, total } = await q.units((page - 1) * size, size);
         return {
-          data: { items: units.slice((page - 1) * size, page * size) },
-          pagination: { page, page_size: size, total: units.length },
+          data: { items },
+          pagination: { page, page_size: size, total },
         };
       });
     },

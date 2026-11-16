@@ -131,7 +131,7 @@ Rental date intervals are `DATE` fields, interpreted in `Asia/Jakarta` as `[star
 
 Suggested transactional flow:
 
-1. Validate request and approved business parameters (duration, area, fulfillment, quantity 1–2).
+1. Validate request and approved business parameters (duration, area, fulfillment, positive integer quantity).
 2. Begin PostgreSQL transaction. Acquire a **row-level lock on the Product** (`SELECT ... FOR UPDATE`) or equivalent serialized per-product lock. Make *every* write path (public checkout, Admin booking, maintenance and safe rescheduling) follow the same lock order.
 3. Recheck conflicting active allocations, maintenance blocks, unit active/condition flags and return/inspection holds. Expired holds no longer block, but reconcile provider status before irreversible cleanup as required by PAY-05.
 4. Choose `quantity` eligible `InventoryUnit` records deterministically. If count insufficient, rollback with `409 INVENTORY_NOT_AVAILABLE`—no partial allocation.

@@ -1,3 +1,4 @@
+import { isRentalQuantity } from '../../shared/rental-quantity.js';
 import { AuthError } from '../auth/auth.types.js';
 import { object, uuid } from '../catalog/business-config.validation.js';
 import { calendarDate, rentalPeriod } from '../../shared/rental-period.js';
@@ -69,7 +70,7 @@ export function checkoutInput(value: unknown, allowPackage = false) {
   if (input.product_slug !== 'standing-rotary-premium')
     throw new AuthError(400, 'INVALID_REQUEST');
   const period = rentalPeriod(input.rental_start, input.rental_end);
-  if (input.quantity !== 1 && input.quantity !== 2)
+  if (!isRentalQuantity(input.quantity))
     throw new AuthError(400, 'INVALID_REQUEST');
   if (input.payment_choice !== 'DP' && input.payment_choice !== 'FULL')
     throw new AuthError(400, 'INVALID_REQUEST');

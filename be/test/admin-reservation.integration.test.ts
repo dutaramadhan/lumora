@@ -152,7 +152,7 @@ test('manual commands reject invalid dates/body/terms, anonymous scope, JSON/Ori
   try {
     const good = f.manual();
     for (const booking of [
-      { ...good.booking, quantity: 3 },
+      { ...good.booking, quantity: 0 },
       { ...good.booking, rental_end: good.booking.rental_start },
       { ...good.booking, rental_start: '2091-02-30' },
       { ...good.booking, price: '1' },

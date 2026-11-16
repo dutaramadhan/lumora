@@ -74,7 +74,7 @@ export async function checkAvailability(base) {
     );
     assert.ok(await start.getAttribute('aria-describedby'));
     await start.fill('2026-11-05');
-    await form.getByLabel('Jumlah unit').selectOption('2');
+    await form.getByLabel('Jumlah unit').fill('2');
     await form.getByLabel('Jumlah unit').focus();
     await page.keyboard.press('Tab');
     assert.equal(
@@ -116,7 +116,7 @@ export async function checkAvailability(base) {
     await status.getByText(/1 unit tersedia/).waitFor();
     assert.match(await status.innerText(), /Pilihan 2 unit belum terpenuhi/);
     assert.equal(requests.at(-1).searchParams.get('end'), '2026-11-09');
-    await form.getByLabel('Jumlah unit').selectOption('1');
+    await form.getByLabel('Jumlah unit').fill('1');
     await button().click();
     await status.getByText(/Jumlah pilihan Anda dapat dipenuhi/).waitFor();
     mode = '409';

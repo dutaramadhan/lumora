@@ -22,7 +22,7 @@ replay still requires current Owner authority.
 | `/reservations/:id/approve-without-payment` | `{version, approved: true, reason, policy_reference}`           | Owner only; 200 after original safe HELD set confirms, no money credited                                        |
 
 Creation's nested `booking` follows the checkout contract: name, WhatsApp, event
-date, fulfillment, DP/FULL choice, current accepted terms UUID, quantity 1–2 and
+date, fulfillment, DP/FULL choice, current accepted terms UUID, positive integer quantity and
 half-open Jakarta dates. Notes/email remain optional. Delivery requires region,
 address and offset-aware preferred time. Client price/status/unit IDs, override
 flags and other extra fields are rejected. Stale terms return

@@ -7,6 +7,16 @@ import type { InventoryService } from './inventory.service.js';
 export function createInventoryRouter(service: InventoryService) {
   const router = express.Router();
   router.use(requireRoles('ADMIN', 'OWNER'));
+  router.post('/', async (req, res) => {
+    if (!req.is('application/json'))
+      throw new AuthError(400, 'INVALID_REQUEST');
+    const result = await service.create(
+      req.admin!,
+      req.body,
+      req.get('Idempotency-Key'),
+    );
+    authSuccess(res.status(result.replayed ? 200 : 201), result.data);
+  });
   router.get('/', async (req, res) => {
     const result = await service.list(req.admin!, req.query);
     res.json({

@@ -36,7 +36,7 @@ export interface ReservationRow {
   version: number;
   rental_start: string;
   rental_end: string;
-  quantity: 1 | 2;
+  quantity: number;
   customer_name: string;
   fulfillment: 'PICKUP' | 'DELIVERY';
   rental_total: string;
@@ -54,7 +54,7 @@ export interface ReservationDetail {
     version: number;
     rental_start: string;
     rental_end: string;
-    quantity: 1 | 2;
+    quantity: number;
     hold_expires_at: string | null;
   };
   customer: { full_name: string; whatsapp: string; email: string | null };
@@ -203,7 +203,7 @@ function period(r: Record<string, unknown>) {
   return {
     rental_start: start,
     rental_end: end,
-    quantity: integer(r.quantity, 2) as 1 | 2,
+    quantity: integer(r.quantity),
   };
 }
 function unit(v: unknown): AssignedUnit {
@@ -273,7 +273,7 @@ export function decodeReservationList(value: unknown): Page<ReservationRow> {
         outstanding: money(r.outstanding),
         unresolved_received_funds: money(r.unresolved_received_funds),
         aggregate_payment_state: paymentState(r.aggregate_payment_state),
-        units: uniqueUnits(list(r.units, 2).map(unit), p.quantity),
+        units: uniqueUnits(list(r.units, p.quantity).map(unit), p.quantity),
       };
     },
     25,
@@ -347,7 +347,7 @@ export function decodeReservationDetail(
   const original = period(price);
   if (price.currency !== 'IDR' || original.quantity !== p.quantity)
     throw new TypeError('Invalid agreement');
-  const units = list(d.allocations, 2).map((v) => {
+  const units = list(d.allocations, 2147483647).map((v) => {
     const u = record(v);
     return {
       ...unit(u),
@@ -505,7 +505,9 @@ function receipt(value: unknown, kind: ReservationCommand, expected?: string) {
     (expected && reservationId(r.id) !== expected)
   )
     throw new TypeError('Invalid command receipt');
-  const units = list(r.units, 2).map((v) => reservationId(record(v).unit_id));
+  const units = list(r.units, 2147483647).map((v) =>
+    reservationId(record(v).unit_id),
+  );
   if (units.length !== p.quantity || new Set(units).size !== p.quantity)
     throw new TypeError('Invalid receipt units');
   const status = enumeration(r.status, reservationStates);

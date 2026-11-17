@@ -130,6 +130,12 @@ function ReservationList({ identity, disabled }: Props) {
         >
           Reservasi baru
         </Button>
+        <Link
+          className="inline-flex min-h-11 items-center text-sm font-semibold"
+          href="/admin/calendar"
+        >
+          Lihat kalender unit
+        </Link>
       </div>
       {created && (
         <Feedback kind="notice">
@@ -162,7 +168,7 @@ function ReservationList({ identity, disabled }: Props) {
             disabled={disabled || manual}
             className="m-0 min-w-0 border-0 p-0"
           >
-            <div className="grid items-center gap-x-3 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_auto]">
+            <div className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-x-3 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_auto] [&>div:first-child]:col-span-2 md:[&>div:first-child]:col-span-1">
               <TextField
                 name="search"
                 label="Kode booking atau nama"
@@ -222,6 +228,28 @@ function ReservationList({ identity, disabled }: Props) {
                   ))}
                 </SelectField>
               </div>
+              <div className="mt-4 flex flex-wrap gap-3">
+                <Button
+                  variant="secondary"
+                  onClick={() => {
+                    setRevision((n) => n + 1);
+                  }}
+                >
+                  Muat ulang data
+                </Button>
+                <Button
+                  variant="secondary"
+                  type="reset"
+                  onClick={() => {
+                    setQuery('');
+                    setCursor(null);
+                    setBack([]);
+                    setFilterError('');
+                  }}
+                >
+                  Reset filter
+                </Button>
+              </div>
             </details>
             {unitsError && (
               <Feedback kind="notice">
@@ -229,34 +257,6 @@ function ReservationList({ identity, disabled }: Props) {
                 lagi; filter lain tetap dapat digunakan.
               </Feedback>
             )}
-            <div className="mt-4 flex flex-wrap gap-3">
-              <Button
-                variant="secondary"
-                onClick={() => {
-                  setRevision((n) => n + 1);
-                }}
-              >
-                Muat ulang data
-              </Button>
-              <Button
-                variant="secondary"
-                type="reset"
-                onClick={() => {
-                  setQuery('');
-                  setCursor(null);
-                  setBack([]);
-                  setFilterError('');
-                }}
-              >
-                Reset filter
-              </Button>
-              <Link
-                className="self-center font-semibold"
-                href="/admin/calendar"
-              >
-                Lihat kalender unit
-              </Link>
-            </div>
           </fieldset>
         </form>
         {filterError && <Feedback kind="error">{filterError}</Feedback>}
@@ -273,7 +273,18 @@ function ReservationList({ identity, disabled }: Props) {
         {loading && (
           <Feedback kind="loading">Memuat daftar reservasi…</Feedback>
         )}
-        {error && <Feedback kind="error">{error}</Feedback>}
+        {error && (
+          <Feedback kind="error">
+            {error}{' '}
+            <Button
+              variant="secondary"
+              disabled={disabled || manual}
+              onClick={() => setRevision((value) => value + 1)}
+            >
+              Coba lagi
+            </Button>
+          </Feedback>
+        )}
         {rows?.items.length === 0 && !loading && (
           <Feedback kind="empty">
             Tidak ada reservasi yang sesuai filter.

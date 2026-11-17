@@ -109,6 +109,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
     );
   if (path === '/admin/login') return <SignIn />;
   const allowed = canVisitAdmin(path, state.identity.role);
+  const section = adminSection(path);
   return (
     <>
       {state.validating && (
@@ -202,12 +203,12 @@ export function AdminShell({ children }: { children: ReactNode }) {
             tabIndex={-1}
             key={path}
           >
-            {path !== '/admin' && (
+            {section?.href !== path && (
               <p
                 data-breadcrumb
                 className="text-text-muted text-[0.9375rem] my-[0_1.5rem]"
               >
-                Administrasi / {adminSection(path)?.label ?? 'Halaman'}
+                Administrasi / {section?.label ?? 'Halaman'}
               </p>
             )}
             {allowed ? (

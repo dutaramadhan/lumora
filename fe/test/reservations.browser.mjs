@@ -277,6 +277,10 @@ export async function checkReservations(base) {
     await page.goto(base + '/admin/reservations');
     await page.getByText('Tidak ada reservasi yang sesuai filter.').waitFor();
     mode = 'error';
+    const advanced = page.getByText('Filter tanggal, WhatsApp dan unit', {
+      exact: true,
+    });
+    await advanced.click();
     await page
       .getByRole('button', { name: 'Muat ulang data', exact: true })
       .click();
@@ -320,7 +324,8 @@ export async function checkReservations(base) {
     await filters
       .getByLabel('Kode booking atau nama', { exact: true })
       .fill('LMR-RESERVATION-TEST');
-    await filters.getByText('Filter tanggal, WhatsApp dan unit').click();
+    if ((await advanced.locator('..').getAttribute('open')) === null)
+      await advanced.click();
     await filters.getByLabel('Filter mulai dipakai').fill('2091-11-05');
     await filters.getByLabel('Filter terakhir dipakai').fill('2091-11-08');
     await filters.getByRole('button', { name: 'Terapkan filter' }).click();

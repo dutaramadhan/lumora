@@ -358,7 +358,9 @@
     border-top: 1px solid var(--color-border);
   }
 
-  .admin-records tbody tr td {
+  .admin-records tbody tr td,
+  .admin-records tbody tr + tr td,
+  .admin-records thead + tbody tr:first-child td {
     display: grid;
     grid-template-columns: minmax(4.6rem, 30%) minmax(0, 1fr);
     align-items: baseline;

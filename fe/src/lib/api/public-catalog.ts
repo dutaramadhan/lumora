@@ -1,12 +1,14 @@
 import { ApiError } from './client';
 export const PRODUCT_SLUG = 'standing-rotary-premium';
 export const PRODUCT_URL = `/products/${PRODUCT_SLUG}`;
+export const BOOKING_URL = '/pemesanan';
 export interface PackageSelection {
   id: string;
   revision_id: string;
 }
 export interface PackageSnapshot extends PackageSelection {
   name: string;
+  description?: string;
   items: { name: string; quantity: number }[];
 }
 export interface PublicPackage extends PackageSnapshot {
@@ -25,8 +27,8 @@ export interface PublicProduct {
   photos: PublicPhoto[];
   rental: {
     version: string;
-    min_days: number;
-    max_days: number;
+    min_days: number | null;
+    max_days: number | null;
     dp_percent: number;
     rates: { days: number; amount: string }[];
     terms: string;
@@ -84,12 +86,19 @@ export function rupiah(value: string) {
 export function decodePackageSnapshot(value: unknown): PackageSnapshot {
   const p = obj(value);
   const items = list(p.items);
-  if (!items.length || items.length > 30)
+  const description =
+    p.description === undefined ? undefined : text(p.description, 2000);
+  if (
+    (!description && !items.length) ||
+    items.length > 30 ||
+    (description && items.length)
+  )
     throw new TypeError('Invalid package contents');
   return {
     id: uuid(p.id),
     revision_id: uuid(p.revision_id),
     name: text(p.name, 120),
+    ...(description ? { description } : {}),
     items: items.map((item) => {
       const entry = obj(item);
       return {
@@ -119,7 +128,10 @@ export function createPublicPackageClient(fetcher: typeof fetch = fetch) {
         new Set(rates.map(({ days }) => days)).size !== rates.length
       )
         throw new TypeError('Invalid package durations');
-      return { ...decodePackageSnapshot(value), rates };
+      const snapshot = decodePackageSnapshot(value);
+      if (snapshot.description && (rates.length !== 1 || rates[0]?.days !== 1))
+        throw new TypeError('Invalid daily rate');
+      return { ...snapshot, rates };
     });
     if (new Set(packages.map(({ id }) => id)).size !== packages.length)
       throw new TypeError('Duplicate package');
@@ -173,9 +185,10 @@ export function decodePublicProduct(value: unknown): PublicProduct {
     uuid(t.version) !== version
   )
     throw new TypeError('Mixed policy versions');
-  const minimum = int(r.min_days),
-    maximum = int(r.max_days);
-  if (minimum > maximum) throw new TypeError('Invalid duration');
+  const minimum = r.min_days === null ? null : int(r.min_days),
+    maximum = r.max_days === null ? null : int(r.max_days);
+  if (minimum !== null && maximum !== null && minimum > maximum)
+    throw new TypeError('Invalid duration');
   return {
     ...core,
     rental: {

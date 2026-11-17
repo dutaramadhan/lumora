@@ -3,6 +3,7 @@ import { AdminApiError, createAdminTransport, record } from './admin';
 export interface PackageContent {
   purpose: 'SYNTHETIC' | 'PRODUCTION';
   name: string | null;
+  description?: string | null;
   items: { name: string; quantity: number }[];
   rates: { days: number; amount: string }[];
 }
@@ -72,6 +73,10 @@ function revision(value: unknown): Revision {
     purpose: raw.purpose,
     name: raw.name === null ? null : text(raw.name),
     rates,
+    description:
+      typeof raw.description === 'string' && raw.description.length <= 2000
+        ? raw.description
+        : null,
     items: raw.items.map((value: unknown) => {
       const { name, quantity } = record(value);
       return { name: text(name), quantity: integer(quantity, 100) };
@@ -87,7 +92,11 @@ function draftMissing(value: unknown): string[] {
 
 function published(value: unknown) {
   const result = revision(value);
-  if (!result.name || !result.items.length || !result.rates.length)
+  if (
+    !result.name ||
+    !(result.description ?? result.items.length) ||
+    !result.rates.length
+  )
     throw new TypeError('Incomplete approved package');
   return result;
 }

@@ -672,3 +672,11 @@ Owner-requested Tailwind migration (5 November 2026, preparatory slice of #87): 
 For every frontend GitHub Issue, link the relevant section of this document, PRD FR/BR/AC IDs, and the corresponding [`API.md`](API.md) contract. Specify responsive behavior, loading/empty/error/conflict states, accessibility acceptance, and backend dependencies. For proposed product lifecycle states or extra pages, first create a decision/tracking issue; do not silently treat them as PRD-approved MVP features.
 
 **This document is a design specification, not a working application.** Implementations must be verified against the actual repository and approved owner parameters.
+
+### Package catalog and booking (#166)
+
+The product page displays package cards with descriptions and approved prices.
+The **Pilih paket** link opens `/pemesanan` with that package selected. Booking
+contains the date and stock check before checkout. The Owner product editor
+opens on packages, with separate controls for product content and photos.
+New package forms contain a name, description, and a single daily rate per unit.

@@ -201,11 +201,11 @@ export async function checkAvailability(base) {
       });
     }
     await page.goto(`${base}/products/standing-rotary-premium`);
-    await page.getByRole('form', { name: 'Cek tanggal acara Anda' }).waitFor();
-    assert.equal(
-      await page.getByLabel('Satu hari', { exact: true }).isChecked(),
-      true,
-    );
+    await page.getByText('Belum ada paket sewa yang dipublikasikan.').waitFor();
+    assert.equal(await form.count(), 0);
+    await page.goto(`${base}/pemesanan`);
+    await page.getByText('Belum ada paket sewa yang dipublikasikan.').waitFor();
+    assert.equal(await form.count(), 0);
     assert.deepEqual(errors, []);
   } finally {
     await browser.close();

@@ -133,3 +133,15 @@ bersaing, arsip dan keutuhan revisi, quote satu dan empat hari, rupiah presisi,
 serta respons quote v1. Jalankan `npm run test:db --workspace be`. Tes frontend
 `fe/test/availability.test.ts` memverifikasi normalisasi tanggal inklusif yang
 sudah dipakai oleh checker.
+
+## Tarif harian (#166)
+
+Revisi baru menyimpan deskripsi paket, `items: []`, dan satu entri tarif untuk
+hari pertama. Tarif harian dikalikan jumlah hari dan unit pada quote Express.
+Deposit per unit dan biaya pengiriman per pesanan tetap terpisah. Pengaturan
+baru tidak meminta batas durasi. Revisi lama tetap menggunakan tarif yang
+disetujui. Owner dapat menyimpan deskripsi dan tarif harian sebagai draft baru
+lalu menyetujuinya tanpa mengubah snapshot reservasi lama.
+
+Katalog paket berada di `/products/standing-rotary-premium`. Pemesanan dimulai
+di `/pemesanan?package=<id>` dan meneruskan revisi paket yang dipilih ke checkout.

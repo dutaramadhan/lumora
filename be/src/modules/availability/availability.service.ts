@@ -25,13 +25,11 @@ export async function createAvailabilityService(
         !isRentalQuantity(Number(input.quantity))
       )
         throw new AuthError(400, 'INVALID_REQUEST');
-      const { start, end, days } = rentalPeriod(input.start, input.end);
+      const { start, end } = rentalPeriod(input.start, input.end);
       const requested = Number(input.quantity);
       const product = await repository.product();
       return allocator.withProduct(product, async (tx) => {
-        const limits = await repository.limits(tx.client, product);
-        if (days < limits.min || days > limits.max)
-          throw new AuthError(400, 'INVALID_RENTAL_PERIOD');
+        await repository.requirePublished(tx.client, product);
         const units = await tx.available({ start, end });
         return {
           start,

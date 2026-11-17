@@ -174,8 +174,12 @@ export async function checkOwnerEditor(base) {
   };
   try {
     await page.goto(`${base}/admin/products`);
+    await page.getByRole('button', { name: 'Foto', exact: true }).click();
+    await page.getByText('Belum ada foto produk.').waitFor();
+    await page
+      .getByRole('button', { name: 'Informasi produk', exact: true })
+      .click();
     await page.getByLabel('Nama produk', { exact: true }).waitFor();
-    assert.equal(await page.getByText('Belum ada foto produk.').count(), 1);
     await page
       .getByLabel('Nama produk', { exact: true })
       .fill('Produk nyata untuk fixture');
@@ -197,9 +201,9 @@ export async function checkOwnerEditor(base) {
     };
     page.on('dialog', anchorDialogHandler);
     const writesBeforeAnchor = writes;
+    await page.getByRole('button', { name: 'Paket sewa', exact: true }).click();
     await page
-      .getByRole('navigation', { name: 'Bagian editor produk', exact: true })
-      .getByRole('link', { name: 'Informasi produk', exact: true })
+      .getByRole('button', { name: 'Informasi produk', exact: true })
       .click();
     assert.equal(
       anchorDialogs,
@@ -210,12 +214,6 @@ export async function checkOwnerEditor(base) {
     assert.equal(
       await page.getByLabel('Nama produk', { exact: true }).inputValue(),
       'Produk nyata untuk fixture',
-    );
-    assert.equal(
-      await page
-        .locator('#product-content')
-        .evaluate((e) => e === document.activeElement),
-      true,
     );
     page.off('dialog', anchorDialogHandler);
     page.on('dialog', dialogHandler);
@@ -263,6 +261,7 @@ export async function checkOwnerEditor(base) {
     await page
       .getByText('Produk tampil ke pelanggan.', { exact: true })
       .waitFor();
+    await page.getByRole('button', { name: 'Foto', exact: true }).click();
     const upload = page.getByLabel('File foto', { exact: true });
     const uploadStyle = await upload.evaluate((element) => {
       const css = getComputedStyle(element);
@@ -319,9 +318,10 @@ export async function checkOwnerEditor(base) {
     await confirm();
     await page.getByText('Foto diarsipkan', { exact: false }).waitFor();
     await page.goto(`${base}/admin/settings`);
-    await page.getByLabel('Durasi minimum (hari)', { exact: true }).waitFor();
-    await page.getByLabel('Durasi minimum (hari)', { exact: true }).fill('1');
-    await page.getByLabel('Durasi maksimum (hari)', { exact: true }).fill('1');
+    assert.equal(
+      await page.getByLabel(/Durasi minimum|Durasi maksimum/).count(),
+      0,
+    );
     await page.getByLabel('Deposit per unit', { exact: true }).fill('401');
     await page
       .getByLabel('Pengambilan sendiri tersedia', { exact: true })

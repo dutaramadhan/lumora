@@ -4,14 +4,15 @@ import { money, object } from './business-config.validation.js';
 export interface PackageContent {
   purpose: 'SYNTHETIC' | 'PRODUCTION';
   name: string | null;
+  description?: string | null;
   items: { name: string; quantity: number }[];
   rates: { days: number; amount: string }[];
 }
 
-function text(value: unknown) {
+function text(value: unknown, max = 120) {
   if (
     typeof value !== 'string' ||
-    value.length > 120 ||
+    value.length > max ||
     value.includes('\0') ||
     Buffer.from(value).toString('utf8') !== value ||
     !value.trim()
@@ -21,7 +22,13 @@ function text(value: unknown) {
 }
 
 export function packageContent(value: unknown): PackageContent {
-  const input = object(value, ['purpose', 'name', 'items', 'rates']);
+  const input = object(value, [
+    'purpose',
+    'name',
+    'items',
+    'rates',
+    'description',
+  ]);
   if (
     (input.purpose !== 'SYNTHETIC' && input.purpose !== 'PRODUCTION') ||
     !Array.isArray(input.items) ||
@@ -56,7 +63,19 @@ export function packageContent(value: unknown): PackageContent {
   });
   if (new Set(rates.map(({ days }) => days)).size !== rates.length)
     throw new AuthError(400, 'INVALID_REQUEST');
+  const description =
+    input.description === undefined
+      ? null
+      : input.description === ''
+        ? ''
+        : text(input.description, 2000);
+  if (
+    description !== null &&
+    (items.length > 0 || rates.some(({ days }) => days !== 1))
+  )
+    throw new AuthError(400, 'INVALID_REQUEST');
   return {
+    description,
     purpose: input.purpose,
     name: input.name === null ? null : text(input.name),
     items,
@@ -67,7 +86,13 @@ export function packageContent(value: unknown): PackageContent {
 export function missingPackage(content: PackageContent) {
   return [
     ...(!content.name ? ['NAME_REQUIRED'] : []),
-    ...(!content.items.length ? ['ITEMS_REQUIRED'] : []),
+    ...(content.description == null
+      ? !content.items.length
+        ? ['ITEMS_REQUIRED']
+        : []
+      : !content.description
+        ? ['DESCRIPTION_REQUIRED']
+        : []),
     ...(!content.rates.length ? ['RATES_REQUIRED'] : []),
   ];
 }

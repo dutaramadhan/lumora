@@ -267,7 +267,8 @@ test('package checkout rejects stale selections and different packages contend f
         package: {
           purpose,
           name,
-          items: [{ name: 'Synthetic standing', quantity: 1 }],
+          description: 'Standing rotary dan box hantaran.',
+          items: [],
           rates: [{ days: 1, amount: '9007199254740993' }],
         },
       });
@@ -289,15 +290,6 @@ test('package checkout rejects stale selections and different packages contend f
       assert.equal(denied.status, 409);
       assert.equal(denied.json.error.code, 'PACKAGE_VERSION_CONFLICT');
     }
-    assert.equal(
-      (
-        await f.checkout({
-          ...f.input(1, '2090-11-05', '2090-11-07'),
-          package: a,
-        })
-      ).status,
-      503,
-    );
     assert.deepEqual(await counts(f), {
       customers: '0',
       reservations: '0',
@@ -316,7 +308,7 @@ test('package checkout rejects stale selections and different packages contend f
       keys: '0',
     });
     const requests = [a, b].map((selection) => ({
-      body: { ...f.input(), package: selection },
+      body: { ...f.input(1, '2090-11-05', '2090-11-10'), package: selection },
       key: randomUUID(),
     }));
     const results = await Promise.all(
@@ -326,7 +318,11 @@ test('package checkout rejects stale selections and different packages contend f
     const winner = results.findIndex(({ status }) => status === 201);
     const { body, key } = requests[winner]!;
     const { json } = results[winner]!;
-    assert.equal(json.data.price.rental_total, '9007199254740993');
+    assert.equal(json.data.price.rental_total, '45035996273704965');
+    assert.equal(
+      json.data.package.description,
+      'Standing rotary dan box hantaran.',
+    );
     assert.equal(json.data.package.id, body.package.id);
     const different = await f.checkout(requests[1 - winner]!.body, key);
     assert.equal(different.json.error.code, 'IDEMPOTENCY_KEY_REUSED');

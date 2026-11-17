@@ -20,7 +20,7 @@ interface PublicRevision extends PackageRevision {
 }
 
 // Keep bigint amounts as strings even when aggregating into JSON.
-const revisionColumns = `r.id,r.purpose,r.name,r.items,
+const revisionColumns = `r.id,r.purpose,r.name,r.items,r.description,
   (SELECT COALESCE(jsonb_agg(jsonb_build_object('days',days,'amount',amount::text) ORDER BY days),'[]'::jsonb)
    FROM unnest(r.rate_days,r.rate_amounts) AS rate(days,amount)) AS rates`;
 
@@ -30,7 +30,9 @@ export function createRentalPackageRepository(pool: Pool) {
       const { rows } = await pool.query<{ ready: boolean }>(`
         SELECT to_regclass('lumora.rental_packages') IS NOT NULL
           AND to_regclass('lumora.rental_package_revisions') IS NOT NULL
-          AND to_regclass('lumora.rental_package_approvals') IS NOT NULL AS ready`);
+          AND to_regclass('lumora.rental_package_approvals') IS NOT NULL
+          AND EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='lumora'
+            AND table_name='rental_package_revisions' AND column_name='description') AS ready`);
       if (!rows[0]?.ready)
         throw new Error('Rental package schema migration is required');
     },
@@ -91,8 +93,8 @@ export function createRentalPackageRepository(pool: Pool) {
       const revision = randomUUID();
       await client.query(
         `INSERT INTO lumora.rental_package_revisions
-           (id,package_id,purpose,name,items,rate_days,rate_amounts,created_by)
-         VALUES($1,$2,$3,$4,$5,$6,$7,$8)`,
+           (id,package_id,purpose,name,items,rate_days,rate_amounts,created_by,description)
+         VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9)`,
         [
           revision,
           id,
@@ -102,6 +104,7 @@ export function createRentalPackageRepository(pool: Pool) {
           content.rates.map(({ days }) => days),
           content.rates.map(({ amount }) => amount),
           actor,
+          content.description ?? null,
         ],
       );
       await client.query(

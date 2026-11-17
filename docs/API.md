@@ -100,7 +100,7 @@ Owner UI for these existing catalog/media/settings contracts is implemented in #
 
 ### Implemented business configuration and quote (#25)
 
-[BUSINESS_CONFIG.md](development/BUSINESS_CONFIG.md) defines the complete configuration schema, scalar limits, missing-setting codes and arithmetic. Owner `GET/PATCH /api/admin/settings`, `POST /api/admin/settings/approve`, `/withdraw` and `/preview` use authenticated RBAC, CSRF, version checks and atomic audit. Drafts append sealed revisions; approval requires complete duration, deposit, fulfillment and terms. The Settings editor sends an empty legacy `rates` array. Rates for new product and manual booking flows come from approved packages (#162). Synthetic versions never supply public commercial data.
+[BUSINESS_CONFIG.md](development/BUSINESS_CONFIG.md) defines the complete configuration schema, scalar limits, missing-setting codes and arithmetic. Owner `GET/PATCH /api/admin/settings`, `POST /api/admin/settings/approve`, `/withdraw` and `/preview` use authenticated RBAC, CSRF, version checks and atomic audit. Drafts append sealed revisions; approval requires deposit, fulfillment and terms. Legacy duration bounds may be null and are no longer required. The Settings editor sends an empty legacy `rates` array. Rates for new product and manual booking flows come from approved packages (#162). Synthetic versions never supply public commercial data.
 
 Public `POST /api/products/:slug/quote` accepts `{rental_start,rental_end,quantity,fulfillment:{method,region?},payment_choice}` and returns `{snapshot,readiness}` with approved configuration/terms UUIDs and canonical integer-rupiah strings. Exact-duration unit rates, per-order delivery and separate per-unit deposit must be Owner-configured. DP defaults to ceil 50%; public adjustments/client prices are forbidden. No approved production policy gives `503 BUSINESS_CONFIGURATION_REQUIRED`; invalid period/region gives 400. Quotes are advisory/no-store and do not hold inventory or enable checkout. Owner preview can record an explicitly reasoned signed adjustment with immutable private authorization/audit. Actual reservation snapshots and terms/version recheck under Product lock remain #28/#32; client quotes are never charge authority.
 
@@ -112,7 +112,7 @@ The binary upload, public/private access and Owner approval/withdraw/archive con
 
 `GET /api/products/:slug/packages` exposes approved production package offers.
 `POST /api/products/:slug/packages/:id/quote` accepts a pinned package revision
-and returns an advisory v2 snapshot. Owner-only `/api/admin/packages` manages
+and returns an advisory v2 snapshot. Daily packages add `description`, use empty `items`, and store one `rates` entry for day 1. The server multiplies that approved price by days and quantity. Legacy revisions keep exact-duration pricing. Owner-only `/api/admin/packages` manages
 drafts, approval, archive and preview. See the
 [package endpoint contract](development/RENTAL_PACKAGES.md). Product quote v1
 and the current checkout contract remain compatible.
@@ -155,7 +155,7 @@ Response shape (also includes standard `meta.request_id`):
 
 Validation and guarantees:
 
-- `start < end`; owner-configured min/max duration and operational buffer policy apply.
+- `start < end`; Operational buffer and stock policy apply. Availability has no configured minimum or maximum duration.
 - All three query fields are required scalar strings. Strict calendar dates use `YYYY-MM-DD` (1000–9999, matching quote/allocation validation); quantity is a positive integer representable by PostgreSQL INTEGER. Duplicate, nested and unknown query parameters, including package/policy/product overrides, are rejected. Invalid date/bounds/duration returns `400 INVALID_RENTAL_PERIOD`; invalid quantity/query shape returns `400 INVALID_REQUEST`.
 - Request quantity is a positive integer and is fulfilled only when sufficient eligible stock is available for the requested dates.
 - Availability counts concrete units after checking live holds, allocated reservations, maintenance, inactive/damaged condition and physical handoff/inspection restrictions.
@@ -171,7 +171,7 @@ Package checkout (#140) adds optional `package: {id, revision_id}`. The
 server rechecks the approved selection under the Product lock. A missing,
 withdrawn or stale selection returns 409 `PACKAGE_VERSION_CONFLICT`. Package
 receipts and protected booking views include the stored
-`package: {id, revision_id, name, items}`. Omitting the selection preserves
+`package: {id, revision_id, name, items, description?}`. Omitting the selection preserves
 the existing v1 contract. See [checkout and booking history](development/RENTAL_PACKAGES.md#checkout-dan-riwayat-pesanan-140).
 
 **#32 foundation:** [CHECKOUT.md](development/CHECKOUT.md) implements server validation, immutable agreement, exact 30-minute atomic hold and durable idempotency. Normal bootstrap currently returns `503 CHECKOUT_NOT_READY` for valid requests until #39 provider integration and approved scheduling are ready. Hold-only execution is explicit isolated non-production test wiring, never an environment/request toggle. No Snap success or payment state is fabricated.
@@ -468,7 +468,7 @@ Reservation/calendar screens are implemented in #50; dashboard UI remains #57.
 defines POST `/api/admin/reservations`, `/:id/reschedule`, `/:id/cancel` and
 Owner-only `/:id/approve-without-payment`. They require actor-scoped idempotency,
 fresh session/CSRF, reason and version on existing agreements; cancellation and
-approval/date changes record a policy reference. Creation verifies the selected `booking.package: {id,revision_id}` inside the Product lock and saves the exact-duration package quote and contents in the immutable snapshot. Stale or archived packages return `409 PACKAGE_VERSION_CONFLICT` for new commands. Prior receipts replay even after archive. Explicit legacy requests still use the published base rate when one exists; otherwise they fail closed. The hold records no payment. Shared Product locking,
+approval/date changes record a policy reference. Creation verifies the selected `booking.package: {id,revision_id}` inside the Product lock and saves the package quote and approved content in the immutable snapshot. Stale or archived packages return `409 PACKAGE_VERSION_CONFLICT` for new commands. Prior receipts replay even after archive. Explicit legacy requests still use the published base rate when one exists; otherwise they fail closed. The hold records no payment. Shared Product locking,
 physical-history checks, immutable prices and original hold expiry apply.
 Production rescheduling stays gated pending #12; only explicit synthetic
 same-duration/no-price-change fixtures run. Cancellation never creates a refund;

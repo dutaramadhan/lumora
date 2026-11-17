@@ -164,8 +164,6 @@ export function policy(value: unknown): BusinessPolicy {
 }
 export function missingPolicy(value: BusinessPolicy) {
   const missing: string[] = [];
-  if (value.min_days === null) missing.push('MIN_DURATION_REQUIRED');
-  if (value.max_days === null) missing.push('MAX_DURATION_REQUIRED');
   if (value.deposit_per_unit === null) missing.push('DEPOSIT_REQUIRED');
   if (!value.pickup_enabled && !value.regions.length)
     missing.push('FULFILLMENT_REQUIRED');

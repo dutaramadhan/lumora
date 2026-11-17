@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { Button, TextField } from '../ui/controls';
 import { ActionLink } from './action-link';
 import { ApiError } from '../../lib/api/client';
+import type { PublicPackage } from '../../lib/api/public-catalog';
 import {
   createAvailabilityClient,
   type AvailabilityResult,
@@ -39,10 +40,13 @@ function failure(error: unknown) {
   return 'Ketersediaan belum dapat diperiksa. Periksa koneksi Anda, lalu coba lagi.';
 }
 export function AvailabilitySelection({
-  editorial = false,
+  placement,
+  selectedPackage = null,
 }: {
-  editorial?: boolean;
+  placement: 'home' | 'product';
+  selectedPackage?: PublicPackage | null;
 }) {
+  const productPage = placement === 'product';
   const id = useId(),
     form = useRef<HTMLFormElement>(null);
   const [selection, setSelection] = useState<UsageSelection>({
@@ -147,21 +151,23 @@ export function AvailabilitySelection({
       id="pemesanan"
       tabIndex={-1}
       className={
-        editorial
+        !productPage
           ? 'editorial-booking editorial-container'
-          : 'py-10 md:py-14 border-t border-solid border-border scroll-mt-6'
+          : 'min-w-0 scroll-mt-4 lg:col-start-2 lg:row-start-1 lg:row-span-2'
       }
     >
       <div
         className={
-          editorial
+          !productPage
             ? 'editorial-booking-panel'
             : 'rounded-card border border-solid border-border bg-surface p-5 md:p-7'
         }
       >
-        <p className="text-xs uppercase tracking-[0.16em] font-semibold text-primary">
-          Rencanakan sewa
-        </p>
+        {!productPage && (
+          <p className="text-xs uppercase tracking-[0.16em] font-semibold text-primary">
+            Rencanakan sewa
+          </p>
+        )}
         <h2
           id={`${id}-heading`}
           className="text-3xl md:text-4xl font-medium mt-0 mb-6"
@@ -175,6 +181,11 @@ export function AvailabilitySelection({
           noValidate
           onSubmit={(event) => void submit(event)}
         >
+          {productPage && selectedPackage && (
+            <p className="mt-0 text-sm">
+              Paket dipilih <strong>{selectedPackage.name}</strong>
+            </p>
+          )}
           <fieldset className="m-0 p-0 border-0 min-w-0">
             <legend className="text-sm font-semibold mb-2">
               Lama pemakaian
@@ -204,7 +215,7 @@ export function AvailabilitySelection({
             </div>
           </fieldset>
           <div
-            className={`${editorial ? 'editorial-booking-fields' : ''} grid gap-x-4 items-start ${selection.mode === 'range' ? 'md:grid-cols-3' : 'md:grid-cols-2'}`}
+            className={`${!productPage ? 'editorial-booking-fields' : ''} grid gap-x-4 items-start ${productPage ? '' : selection.mode === 'range' ? 'md:grid-cols-3' : 'md:grid-cols-2'}`}
           >
             <TextField
               id={`${id}-start`}
@@ -246,8 +257,9 @@ export function AvailabilitySelection({
           </div>
           <p className="text-sm text-text-muted mt-0" id={`${id}-help`}>
             {duration !== null ? `Durasi pemakaian: ${duration} hari. ` : ''}
-            Tanggal terakhir termasuk hari pemakaian. Jam serah terima dan
-            pengembalian mengikuti ketentuan yang disetujui.
+            {productPage
+              ? 'Cek stok sebelum melanjutkan ke detail pesanan.'
+              : 'Tanggal terakhir termasuk hari pemakaian. Jam serah terima dan pengembalian mengikuti ketentuan yang disetujui.'}
           </p>
           <Button
             type="submit"
@@ -271,18 +283,33 @@ export function AvailabilitySelection({
           </p>
           {state.kind === 'ready' && state.result.can_fulfill && (
             <div className="mt-5">
-              <ActionLink
-                href={`/checkout?${new URLSearchParams({ mode: selection.mode, start: selection.start, last: selection.last, quantity: selection.quantity })}`}
-              >
-                Lengkapi detail pesanan
-              </ActionLink>
+              {productPage && !selectedPackage ? (
+                <a href="#harga">Pilih paket untuk melanjutkan</a>
+              ) : selectedPackage &&
+                !selectedPackage.rates.some(({ days }) => days === duration) ? (
+                <p className="m-0 text-sm">
+                  Paket ini belum memiliki tarif untuk {duration} hari.{' '}
+                  <a href="#harga">Pilih paket lain</a> atau ubah tanggal.
+                </p>
+              ) : (
+                <ActionLink
+                  href={`/checkout?${new URLSearchParams({
+                    mode: selection.mode,
+                    start: selection.start,
+                    last: selection.last,
+                    quantity: selection.quantity,
+                    ...(selectedPackage
+                      ? {
+                          package: selectedPackage.id,
+                          package_revision: selectedPackage.revision_id,
+                        }
+                      : {}),
+                  })}`}
+                >
+                  Lengkapi detail pesanan
+                </ActionLink>
+              )}
             </div>
-          )}
-          {!editorial && (
-            <p className="text-xs text-text-muted">
-              Pemesanan dan pembayaran online belum dibuka. Hasil pengecekan
-              bukan konfirmasi booking.
-            </p>
           )}
         </form>
       </div>

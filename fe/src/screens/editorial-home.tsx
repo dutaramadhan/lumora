@@ -99,7 +99,6 @@ function ProductMedia({
 
 function ProductShowcase({ product }: { product: PublicProduct | null }) {
   const photo = product?.photos[1] ?? product?.photos[0];
-  const rate = product?.rental?.rates[0];
   const deposit = product?.deposit;
   return (
     <section
@@ -125,36 +124,16 @@ function ProductShowcase({ product }: { product: PublicProduct | null }) {
             {product?.description ??
               'Untuk menata hantaran pada lamaran, seserahan, dan hari pernikahan Anda.'}
           </p>
-          {!!product?.specifications.length && (
+          {deposit && (
             <dl className="editorial-facts">
-              {product.specifications.slice(0, 3).map(({ label, value }, i) => (
-                <div key={i}>
-                  <dt>{label}</dt>
-                  <dd>{value}</dd>
-                </div>
-              ))}
-            </dl>
-          )}
-          {(rate || deposit) && (
-            <dl className="editorial-facts">
-              {rate && (
-                <div>
-                  <dt>Tarif sewa</dt>
-                  <dd>
-                    {rupiah(rate.amount)} / unit · {rate.days} hari
-                  </dd>
-                </div>
-              )}
-              {deposit && (
-                <div>
-                  <dt>Deposit terpisah</dt>
-                  <dd>{rupiah(deposit.per_unit)} / unit</dd>
-                </div>
-              )}
+              <div>
+                <dt>Deposit terpisah</dt>
+                <dd>{rupiah(deposit.per_unit)} / unit</dd>
+              </div>
             </dl>
           )}
           <ActionLink href={PRODUCT_URL} variant="secondary">
-            Lihat detail produk
+            Lihat pilihan paket
           </ActionLink>
         </div>
       </div>
@@ -237,7 +216,7 @@ export function EditorialHome() {
         </figure>
       </section>
 
-      <AvailabilitySelection editorial />
+      <AvailabilitySelection placement="home" />
 
       <section className="editorial-container editorial-section editorial-trust">
         <div>

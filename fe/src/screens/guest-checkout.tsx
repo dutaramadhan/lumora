@@ -40,7 +40,7 @@ const client = createCheckoutClient(),
   catalog = createPublicCatalogClient(),
   loadPackages = createPublicPackageClient();
 
-function packageKey(offer: PublicPackage) {
+function packageKey(offer: Pick<PublicPackage, 'id' | 'revision_id'>) {
   return `${offer.id}/${offer.revision_id}`;
 }
 function PriceSummary({ price }: { price: CheckoutPrice }) {
@@ -222,9 +222,12 @@ export function GuestCheckout() {
   }, [catalogReload]);
   useEffect(() => {
     const request = quoteRequest.current;
-    // Only non-private calendar preferences may come from the availability URL.
+    // The URL can carry dates and a package preference. The catalog verifies the package revision.
     // No quote, hold, price or permission is carried into checkout.
     const params = new URLSearchParams(window.location.search);
+    const id = params.get('package');
+    const revision_id = params.get('package_revision');
+    if (id && revision_id) setSelectedPackage(packageKey({ id, revision_id }));
     const initial: UsageSelection = {
       mode: params.get('mode') === 'range' ? 'range' : 'single',
       start: params.get('start') ?? '',

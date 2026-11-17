@@ -1,15 +1,21 @@
 'use client';
 import { AvailabilitySelection } from '../components/customer/availability-selection';
-import type { ComponentPropsWithoutRef } from 'react';
-import { ActionLink } from '../components/customer/action-link';
+import { useEffect, useState, type ComponentPropsWithoutRef } from 'react';
+import Link from 'next/link';
 import { CustomerShell } from '../components/customer/site-shell';
 import { Gallery } from '../components/customer/gallery';
-import { Feedback } from '../components/ui/controls';
+import { Button, Feedback } from '../components/ui/controls';
 import {
   LoadState,
   useProduct,
 } from '../components/customer/published-product';
-import { rupiah, type PublicProduct } from '../lib/api/public-catalog';
+import {
+  createPublicPackageClient,
+  rupiah,
+  type PublicPackage,
+} from '../lib/api/public-catalog';
+
+const loadPackages = createPublicPackageClient();
 // Repeated customer sections share their responsive rhythm and heading hierarchy.
 function ContentSection(
   props: Omit<ComponentPropsWithoutRef<'section'>, 'className'>,
@@ -22,199 +28,171 @@ function ContentSection(
   );
 }
 
-function Prices({ product }: { product: PublicProduct | null }) {
-  return (
-    <div className="grid gap-5 md:grid-cols-2">
-      <article className="bg-surface border border-solid border-border rounded-card p-[clamp(1.25rem,_3vw,_2rem)] min-w-0 [&_p]:mb-0">
-        <p className="uppercase tracking-[0.16em] text-[0.75rem] font-semibold text-primary">
-          Biaya sewa
-        </p>
-        <h3>Tarif menurut durasi</h3>
-        {product?.rental ? (
-          <>
-            <ul>
-              {product.rental.rates.map((rate) => (
-                <li key={rate.days}>
-                  <span className="font-heading text-[1.6rem]">
-                    {rupiah(rate.amount)}
-                  </span>{' '}
-                  / unit untuk {rate.days} hari
-                </li>
-              ))}
-            </ul>
-            <p className="whitespace-pre-wrap leading-[1.8]">
-              {product.rental.terms}
-            </p>
-          </>
-        ) : (
-          <p>Harga sewa belum tersedia.</p>
-        )}
-      </article>
-      <article className="bg-surface border border-solid border-border rounded-card p-[clamp(1.25rem,_3vw,_2rem)] min-w-0 [&_p]:mb-0">
-        <p className="uppercase tracking-[0.16em] text-[0.75rem] font-semibold text-primary">
-          Terpisah dari sewa
-        </p>
-        <h3>Deposit jaminan</h3>
-        {product?.deposit ? (
-          <>
-            <p className="font-heading text-[1.6rem]">
-              {rupiah(product.deposit.per_unit)} / unit
-            </p>
-            <p className="whitespace-pre-wrap leading-[1.8]">
-              {product.deposit.terms}
-            </p>
-          </>
-        ) : (
-          <p>Besaran dan ketentuan deposit belum tersedia.</p>
-        )}
-      </article>
-    </div>
-  );
-}
-function Faq({ product }: { product: PublicProduct | null }) {
-  return (
-    <ContentSection id="faq" tabIndex={-1}>
-      <p className="uppercase tracking-[0.16em] text-[0.75rem] font-semibold text-primary">
-        Informasi sebelum menyewa
-      </p>
-      <h2>Pertanyaan yang sering diajukan</h2>
-      {[
-        [
-          'Bagaimana ketentuan penyewaan?',
-          product?.terms?.rental ?? 'Ketentuan sewa belum tersedia.',
-        ],
-        [
-          'Bagaimana ketentuan pembatalan?',
-          product?.terms?.cancellation ??
-            'Kebijakan pembatalan belum tersedia.',
-        ],
-        [
-          'Bagaimana ketentuan deposit?',
-          product?.terms?.deposit ?? 'Ketentuan deposit belum tersedia.',
-        ],
-      ].map(([question, answer]) => (
-        <details
-          key={question}
-          className="border-b [border-bottom-style:solid] border-b-border py-4"
-        >
-          <summary className="font-semibold cursor-pointer min-h-[44px] leading-[1.6]">
-            {question}
-          </summary>
-          <p className="whitespace-pre-wrap leading-[1.8]">{answer}</p>
-        </details>
-      ))}
-    </ContentSection>
-  );
-}
 export function PublicCatalog() {
   const { kind, product, retry } = useProduct();
+  const [packages, setPackages] = useState<
+    PublicPackage[] | 'loading' | 'error'
+  >('loading');
+  const [selectedId, setSelectedId] = useState('');
+  const [revision, setRevision] = useState(0);
+  useEffect(() => {
+    const abort = new AbortController();
+    void loadPackages(abort.signal)
+      .then((offers) => {
+        if (!abort.signal.aborted) setPackages(offers);
+      })
+      .catch(() => {
+        if (!abort.signal.aborted) setPackages('error');
+      });
+    return () => abort.abort();
+  }, [revision]);
+  const selectedPackage = Array.isArray(packages)
+    ? packages.find((offer) => offer.id === selectedId)
+    : undefined;
+  const deposit = product?.deposit;
   return (
-    <CustomerShell>
-      <section className="grid gap-10 md:gap-16 items-center py-10 md:py-16 md:grid-cols-[minmax(0,_1.05fr)_minmax(0,_0.95fr)]">
+    <CustomerShell productPage>
+      <div className="grid gap-x-10 gap-y-6 pt-8 pb-14 md:pt-12 lg:grid-cols-[minmax(0,1fr)_minmax(20rem,24rem)] lg:items-start">
         <div>
-          <Gallery
-            key={product?.photos.map((p) => p.url).join(',') ?? kind}
-            photos={product?.photos ?? []}
-          />
-        </div>
-        <div>
-          <p className="uppercase tracking-[0.16em] text-[0.75rem] font-semibold text-primary">
-            Lumora · Standing rotary hantaran
-          </p>
-          <h1 className="text-[clamp(2.5rem,_5vw,_4.5rem)] leading-[1.08] font-medium max-w-[16ch] mt-5 mb-6">
-            {product?.name ?? 'Produk Lumora'}
+          <h1 className="m-0 text-[clamp(2.3rem,_5vw,_4rem)] leading-[1.08]">
+            {product?.name ?? 'Standing Rotary Hantaran'}
           </h1>
-          {product?.description ? (
-            <p className="text-[1.1rem] leading-[1.8] max-w-152 whitespace-pre-wrap">
+          {product?.description && (
+            <p className="max-w-152 whitespace-pre-wrap text-text-muted mb-0">
               {product.description}
             </p>
-          ) : (
-            <p className="text-[1.1rem] leading-[1.8] max-w-152 whitespace-pre-wrap">
-              Kenali produk dan ketentuan penyewaan sebelum merencanakan momen
-              Anda. Rincian yang belum tersedia akan ditampilkan setelah
-              dikonfirmasi.
-            </p>
           )}
-          <div>
-            <h2>Informasi sewa</h2>
-            {product?.rental?.rates[0] ? (
-              <p>
-                <span className="font-heading text-[1.6rem]">
-                  {rupiah(product.rental.rates[0].amount)}
-                </span>{' '}
-                / unit untuk {product.rental.rates[0].days} hari.{' '}
-                <a href="#harga">Lihat seluruh tarif</a>
-              </p>
-            ) : (
-              <p>Harga sewa belum tersedia.</p>
-            )}
-            {product?.deposit ? (
-              <p>
-                Deposit terpisah: {rupiah(product.deposit.per_unit)} / unit.
-              </p>
-            ) : (
-              <p>Besaran deposit belum tersedia.</p>
-            )}
-          </div>
-          <div className="flex flex-wrap gap-[0.85rem] my-6">
-            <ActionLink href="#pemesanan">Pesan Sekarang</ActionLink>
-          </div>
           <LoadState kind={kind} retry={retry} />
-        </div>
-      </section>
-      <AvailabilitySelection />
-      <ContentSection id="spesifikasi" tabIndex={-1}>
-        <p className="uppercase tracking-[0.16em] text-[0.75rem] font-semibold text-primary">
-          Kenali detailnya
-        </p>
-        <h2>Spesifikasi produk</h2>
-        {product?.specifications.length ? (
-          <dl className="m-0 grid gap-4">
-            {product.specifications.map((spec, i) => (
-              <div key={i}>
-                <dt className="font-semibold">{spec.label}</dt>
-                <dd className="mt-[0.35rem] mx-0 mb-0 whitespace-pre-wrap">
-                  {spec.value}
-                </dd>
+          <section
+            id="harga"
+            tabIndex={-1}
+            className="mt-7 scroll-mt-4 border-t border-solid border-border pt-6"
+          >
+            <h2 className="m-0 text-2xl">Pilihan paket</h2>
+            {packages === 'loading' && (
+              <Feedback kind="loading">Memuat paket sewa…</Feedback>
+            )}
+            {packages === 'error' && (
+              <div className="mt-4">
+                <Feedback kind="error">
+                  Pilihan paket belum dapat dimuat.
+                </Feedback>
+                <Button
+                  variant="secondary"
+                  onClick={() => {
+                    setPackages('loading');
+                    setRevision((value) => value + 1);
+                  }}
+                >
+                  Muat ulang paket
+                </Button>
               </div>
-            ))}
-          </dl>
-        ) : (
-          <p>
-            Spesifikasi fisik belum tersedia. Informasi akan ditampilkan setelah
-            dikonfirmasi.
-          </p>
-        )}
-      </ContentSection>
-      <ContentSection id="harga" tabIndex={-1}>
-        <h2>Harga dan deposit</h2>
-        <Prices product={product} />
-      </ContentSection>
-      <ContentSection>
-        <h2>Wilayah pengiriman</h2>
-        {product?.regions.length ? (
-          <ul>
-            {product.regions.map((region) => (
-              <li key={region.code}>
-                {region.label} — {rupiah(region.fee)} per pesanan
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p>Informasi wilayah dan biaya pengiriman belum tersedia.</p>
-        )}
-      </ContentSection>
-      <Faq product={product} />
-      <ContentSection id="kontak" tabIndex={-1}>
-        <p className="uppercase tracking-[0.16em] text-[0.75rem] font-semibold text-primary">
-          Hubungi Lumora
-        </p>
-        <h2>Kontak resmi</h2>
-        <p>
-          Kontak resmi belum tersedia. Nomor WhatsApp dan informasi layanan akan
-          ditampilkan setelah dikonfirmasi.
-        </p>
-      </ContentSection>
+            )}
+            {Array.isArray(packages) &&
+              (packages.length ? (
+                <fieldset className="m-0 mt-4 min-w-0 border-0 p-0">
+                  <legend className="sr-only">Pilih paket sewa</legend>
+                  <div className="grid gap-3">
+                    {packages.map((offer) => (
+                      <label
+                        key={offer.id}
+                        className="block cursor-pointer rounded-control border border-solid border-border bg-surface p-4 has-checked:border-primary has-checked:bg-surface-soft"
+                      >
+                        <span className="flex min-h-11 items-center gap-3 font-semibold">
+                          <input
+                            type="radio"
+                            name="product-package"
+                            value={offer.id}
+                            checked={selectedId === offer.id}
+                            onChange={() => setSelectedId(offer.id)}
+                            className="accent-primary"
+                            aria-label={offer.name}
+                          />
+                          {offer.name}
+                        </span>
+                        <span className="block text-sm text-text-muted">
+                          {offer.items
+                            .map(
+                              ({ name, quantity }) => `${quantity} × ${name}`,
+                            )
+                            .join(' · ')}
+                        </span>
+                        <span className="mt-3 grid gap-1 text-sm">
+                          {[...offer.rates]
+                            .sort((a, b) => a.days - b.days)
+                            .map(({ days, amount }) => (
+                              <span
+                                key={days}
+                                className="flex flex-wrap justify-between gap-x-3"
+                              >
+                                <span>{days} hari</span>
+                                <span>
+                                  <strong>{rupiah(amount)}</strong> / unit
+                                </span>
+                              </span>
+                            ))}
+                        </span>
+                      </label>
+                    ))}
+                  </div>
+                </fieldset>
+              ) : (
+                <Feedback kind="empty">
+                  Belum ada paket sewa yang dipublikasikan.
+                </Feedback>
+              ))}
+          </section>
+        </div>
+
+        <AvailabilitySelection
+          placement="product"
+          selectedPackage={selectedPackage ?? null}
+        />
+
+        <div className="grid gap-8 min-w-0 lg:col-start-1">
+          {!!product?.photos.length && (
+            <section aria-label="Foto produk">
+              <Gallery
+                key={product.photos.map((photo) => photo.url).join(',')}
+                photos={product.photos}
+              />
+            </section>
+          )}
+          {product && (deposit || product.regions.length > 0) && (
+            <section className="border-t border-solid border-border pt-6">
+              <h2 className="mt-0 mb-4 text-2xl">Deposit dan pengiriman</h2>
+              {deposit && (
+                <p>
+                  Deposit jaminan <strong>{rupiah(deposit.per_unit)}</strong> /
+                  unit
+                </p>
+              )}
+              {!!product.regions.length && (
+                <div className="mt-5">
+                  <h3 className="m-0 text-xl">Biaya pengiriman</h3>
+                  <dl className="m-0">
+                    {product.regions.map((region) => (
+                      <div
+                        key={region.code}
+                        className="flex flex-wrap justify-between gap-x-4 gap-y-1 border-b border-solid border-border py-3"
+                      >
+                        <dt>{region.label}</dt>
+                        <dd className="m-0">{rupiah(region.fee)} / pesanan</dd>
+                      </div>
+                    ))}
+                  </dl>
+                </div>
+              )}
+            </section>
+          )}
+          <Link
+            href="/terms"
+            className="inline-flex min-h-11 w-fit items-center underline-offset-4"
+          >
+            Lihat syarat dan ketentuan sewa
+          </Link>
+        </div>
+      </div>
     </CustomerShell>
   );
 }

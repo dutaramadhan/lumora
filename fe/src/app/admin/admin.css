@@ -515,3 +515,92 @@ details[open] > .admin-filter-toggle::after {
   padding-inline: 0;
   flex-shrink: 0;
 }
+
+.admin-filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: start;
+  gap: 0.5rem;
+}
+
+.admin-filter-disclosure {
+  min-width: 0;
+}
+
+.admin-filter-bar > .admin-filter-disclosure[open] {
+  flex-basis: 100%;
+}
+
+.admin-filter-disclosure > .admin-filter-toggle {
+  min-height: 2.375rem;
+  padding: 0.35rem 0.75rem;
+  border: 1px solid var(--color-control-border);
+  border-radius: 999px;
+  background: var(--color-surface);
+  color: var(--color-primary);
+  cursor: pointer;
+  font-size: 0.875rem;
+  font-weight: 650;
+}
+
+.admin-filter-disclosure > .admin-filter-toggle:hover,
+.admin-filter-disclosure[open] > .admin-filter-toggle {
+  background: var(--color-surface-soft);
+}
+
+.admin-filter-panel {
+  margin-top: 0.5rem;
+  padding: 0.75rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+}
+
+.admin-filter-panel div:has(> label) {
+  margin-block: 0.25rem;
+}
+
+.admin-filter-panel label {
+  font-size: 0.8125rem;
+}
+
+.admin-filter-panel :is(input, select) {
+  border-radius: var(--radius-control);
+}
+
+.admin-customer-search {
+  position: relative;
+  flex-wrap: nowrap;
+}
+
+.admin-customer-search input[type='search'] {
+  padding-inline-start: 2.65rem;
+}
+
+.admin-customer-search button[type='submit'] {
+  position: absolute;
+  inset-inline-start: 0;
+  background: transparent;
+  border-color: transparent;
+}
+
+.admin-calendar-grid {
+  display: grid;
+}
+
+.admin-calendar-unit {
+  position: sticky;
+  inset-inline-start: 0;
+  z-index: 1;
+  min-width: 0;
+  padding: 0.45rem;
+  border-inline-end: 1px solid var(--color-border);
+}
+
+.admin-calendar-lane {
+  background-image: linear-gradient(
+    to right,
+    transparent calc(100% - 1px),
+    var(--color-border) 0
+  );
+}

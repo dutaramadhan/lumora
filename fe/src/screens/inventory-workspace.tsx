@@ -397,11 +397,13 @@ function UnitView({
   identity,
   disabled,
   onBack,
+  assessOnOpen,
 }: {
   id: string;
   identity: AdminIdentity;
   disabled: boolean;
   onBack: () => void;
+  assessOnOpen: boolean;
 }) {
   const [summary, setSummary] = useState<UnitSummary | null>(null),
     [loading, setLoading] = useState(true),
@@ -421,6 +423,7 @@ function UnitView({
     [action, setAction] = useState<
       'condition' | 'maintenance' | 'photo' | Maintenance | null
     >(null);
+  const assessPending = useRef(assessOnOpen);
   const heading = useRef<HTMLHeadingElement>(null),
     historyHeading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
@@ -435,7 +438,13 @@ function UnitView({
     void client
       .summary(id, a.signal)
       .then((d) => {
-        if (!a.signal.aborted) setSummary(d);
+        if (a.signal.aborted) return;
+        setSummary(d);
+        if (assessPending.current) {
+          assessPending.current = false;
+          setLoading(false);
+          setAction('condition');
+        }
       })
       .catch((e) => {
         if (!a.signal.aborted) setError(inventoryFailure(e));
@@ -518,77 +527,35 @@ function UnitView({
       )}
       {unit && (
         <>
-          <section className="my-6 rounded-card border border-solid border-border bg-surface p-5 md:p-7">
-            <div className="flex flex-wrap items-start justify-between gap-4">
-              <div>
-                <p className="mt-0 text-sm uppercase tracking-wide text-text-muted">
-                  Standing rotary · Unit fisik
-                </p>
-                <UnitBadges unit={unit} />
-              </div>
+          <section
+            aria-label="Kelola unit"
+            className="my-3 grid gap-3 rounded-card border border-border bg-surface p-3"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <UnitBadges unit={unit} />
               <Link href="/admin/calendar" prefetch={false}>
                 Lihat kalender unit
               </Link>
             </div>
-            <p className="text-sm text-text-muted">
-              Diperbarui {timeText(unit.updated_at)}
-            </p>
-            <Feedback kind="notice">
-              Aktif / kondisi baik tidak menjamin tersedia untuk tanggal
-              tertentu. Pengembalian tetap memerlukan inspeksi dan kelayakan
-              serah terima.
-            </Feedback>
-            {summary.next_maintenance && (
-              <Feedback kind="notice">
-                Maintenance aktif / mendatang:{' '}
-                {periodText(
-                  summary.next_maintenance.start_date,
-                  summary.next_maintenance.end_date,
-                )}
-                . Alasan: {summary.next_maintenance.reason}. Lihat riwayat
-                maintenance untuk rincian dan pembatalan.
-              </Feedback>
-            )}
-            <div className="grid gap-5 lg:grid-cols-2">
-              <div>
-                <h2>Pemakaian / riwayat fisik saat ini</h2>
-                {summary.current.length ? (
-                  summary.current.map((a) => <Booking key={a.id} item={a} />)
-                ) : (
-                  <p>
-                    Tidak ada alokasi saat ini atau riwayat serah terima belum
-                    selesai yang tercatat.
-                  </p>
-                )}
-              </div>
-              <div>
-                <h2>Booking berikutnya</h2>
-                {summary.next ? (
-                  <Booking item={summary.next} />
-                ) : (
-                  <p>
-                    Belum ada booking berikutnya yang tercatat. Ini bukan
-                    jaminan tanggal tersedia.
-                  </p>
-                )}
-              </div>
-            </div>
-            <div className="mt-5 flex flex-wrap gap-3">
+            <div className="flex flex-wrap gap-2">
               <Button
+                className="admin-compact-action"
                 disabled={disabled || Boolean(action)}
                 onClick={() => setAction('condition')}
               >
-                Ubah kondisi / aktivasi
+                Ubah kondisi dan status
               </Button>
               <Button
                 variant="secondary"
+                className="admin-compact-action"
                 disabled={disabled || Boolean(action)}
                 onClick={() => setAction('maintenance')}
               >
-                Jadwalkan maintenance
+                Jadwalkan perawatan
               </Button>
               <Button
                 variant="secondary"
+                className="admin-compact-action"
                 disabled={disabled || Boolean(action)}
                 onClick={() => setAction('photo')}
               >
@@ -596,13 +563,47 @@ function UnitView({
               </Button>
             </div>
           </section>
+          {!action && (
+            <section
+              aria-label="Jadwal unit"
+              className="my-3 rounded-card border border-border bg-surface p-3"
+            >
+              {summary.next_maintenance && (
+                <p className="mt-0 text-sm">
+                  Perawatan:{' '}
+                  {periodText(
+                    summary.next_maintenance.start_date,
+                    summary.next_maintenance.end_date,
+                  )}
+                </p>
+              )}
+              <div className="grid gap-5 lg:grid-cols-2">
+                <div>
+                  <h2>Pemakaian saat ini</h2>
+                  {summary.current.length ? (
+                    summary.current.map((a) => <Booking key={a.id} item={a} />)
+                  ) : (
+                    <p>Tidak ada pemakaian atau inspeksi tertunda.</p>
+                  )}
+                </div>
+                <div>
+                  <h2>Booking berikutnya</h2>
+                  {summary.next ? (
+                    <Booking item={summary.next} />
+                  ) : (
+                    <p>Belum ada booking berikutnya.</p>
+                  )}
+                </div>
+              </div>
+            </section>
+          )}
           {action === 'condition' && (
             <InventoryCommand
               action="condition"
               id={id}
               identity={identity}
               disabled={disabled}
-              title={`Kondisi / aktivasi ${unit.code}`}
+              title={`Kondisi dan status ${unit.code}`}
               prepare={(form) => {
                 const f = new FormData(form);
                 return {
@@ -660,7 +661,7 @@ function UnitView({
                   p = usagePeriod({
                     mode: 'range',
                     start: String(f.get('start')),
-                    last: String(f.get('last')),
+                    last: String(f.get('last') || f.get('start')),
                     quantity: '1',
                   });
                 return {
@@ -674,11 +675,7 @@ function UnitView({
               onDone={done}
               onStale={stale}
             >
-              <p>
-                Pilih hari pertama dan terakhir unit menjalani maintenance.
-                Tanggal yang sama berarti satu hari. Tidak menambah buffer atau
-                mengubah jadwal booking.
-              </p>
+              <p>Untuk perawatan satu hari, cukup isi tanggal mulai.</p>
               <TextField
                 label="Mulai maintenance"
                 type="date"
@@ -691,7 +688,6 @@ function UnitView({
                 label="Hari terakhir maintenance"
                 type="date"
                 name="last"
-                required
                 min="1000-01-01"
                 max="9999-12-30"
               />
@@ -881,6 +877,7 @@ function InventoryView({
     [selected, setSelected] = useState<string | null>(null);
   const [page, setPage] = useState(1);
   const [addingUnit, setAddingUnit] = useState(false);
+  const [newUnit, setNewUnit] = useState(false);
   const [statusFilter, setStatusFilter] = useState('');
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
@@ -909,7 +906,9 @@ function InventoryView({
         id={selected}
         identity={identity}
         disabled={disabled}
+        assessOnOpen={newUnit}
         onBack={() => {
+          setNewUnit(false);
           setSelected(null);
           setRevision((v) => v + 1);
           requestAnimationFrame(() => heading.current?.focus());
@@ -955,6 +954,7 @@ function InventoryView({
           }}
           onDone={(unit) => {
             setAddingUnit(false);
+            setNewUnit(true);
             setSelected(unit.id);
           }}
           onStale={() => setRevision((v) => v + 1)}
@@ -966,7 +966,7 @@ function InventoryView({
         Gunakan kalender untuk mengecek ketersediaan pada tanggal tertentu.
       </p>
       {units && units.items.length > 0 && (
-        <div className="max-w-60">
+        <div className="admin-filter-controls max-w-60 [&>div]:my-2">
           <SelectField
             label="Status di halaman ini"
             value={statusFilter}

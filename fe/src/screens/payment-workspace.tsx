@@ -218,14 +218,14 @@ function Ledger({ identity, disabled, onLock }: Props) {
   return (
     <div className="space-y-6">
       {result && <Feedback kind="notice">{result}</Feedback>}
-      <details className="admin-filters admin-filter-controls">
+      <details className="admin-filter-disclosure admin-filter-controls">
         <summary className="admin-filter-toggle">
           <AdminIcon name="search" />
           Cari saldo booking
         </summary>
         <form
           onSubmit={find}
-          className="mt-4 grid max-w-xl items-end gap-3 sm:grid-cols-[minmax(0,1fr)_auto] [&>div]:my-0"
+          className="admin-filter-panel grid max-w-xl items-end gap-3 sm:grid-cols-[minmax(0,1fr)_auto] [&>div]:my-0"
           aria-label="Cari saldo booking"
         >
           <TextField
@@ -235,7 +235,12 @@ function Ledger({ identity, disabled, onLock }: Props) {
             maxLength={64}
             disabled={blocked || lookupBusy}
           />
-          <Button type="submit" pending={lookupBusy} disabled={blocked}>
+          <Button
+            type="submit"
+            className="admin-compact-action"
+            pending={lookupBusy}
+            disabled={blocked}
+          >
             Cari booking
           </Button>
         </form>
@@ -261,46 +266,60 @@ function Ledger({ identity, disabled, onLock }: Props) {
       </details>
       <section className={card}>
         <h2 className="mt-0">Daftar pembayaran</h2>
-        <form
-          onSubmit={filter}
-          aria-label="Filter pembayaran"
-          className="admin-filter-controls mt-4 grid items-end gap-4 sm:grid-cols-2 xl:grid-cols-[repeat(3,minmax(0,1fr))_auto] [&>div]:my-0"
-        >
-          <SelectField
-            label="Sumber pembayaran"
-            name="source"
+        <div className="admin-filter-bar my-3">
+          <AdminRefreshButton
+            label="Muat ulang ledger"
             disabled={blocked}
-          >
-            <option value="">Semua sumber</option>
-            <option value="MIDTRANS">Midtrans</option>
-            <option value="MANUAL">Manual</option>
-          </SelectField>
-          <SelectField
-            label="Status pembayaran"
-            name="status"
-            disabled={blocked}
-          >
-            <option value="">Semua status</option>
-            {paymentStates.map((s) => (
-              <option key={s} value={s}>
-                {labels[s]}
-              </option>
-            ))}
-          </SelectField>
-          <TextField
-            label="Kode booking tepat"
-            name="booking_code"
-            maxLength={64}
-            disabled={blocked}
+            pending={loading}
+            onClick={() => setRevision((v) => v + 1)}
           />
-          <Button
-            type="submit"
-            disabled={blocked || loading}
-            className="admin-compact-action justify-self-start xl:justify-self-end"
-          >
-            Terapkan filter
-          </Button>
-        </form>
+          <details className="admin-filter-disclosure admin-filter-controls">
+            <summary className="admin-filter-toggle">
+              <AdminIcon name="filter" />
+              Filter
+            </summary>
+            <form
+              onSubmit={filter}
+              aria-label="Filter pembayaran"
+              className="admin-filter-panel grid items-end gap-4 sm:grid-cols-2 xl:grid-cols-[repeat(3,minmax(0,1fr))_auto] [&>div]:my-0"
+            >
+              <SelectField
+                label="Sumber pembayaran"
+                name="source"
+                disabled={blocked}
+              >
+                <option value="">Semua sumber</option>
+                <option value="MIDTRANS">Midtrans</option>
+                <option value="MANUAL">Manual</option>
+              </SelectField>
+              <SelectField
+                label="Status pembayaran"
+                name="status"
+                disabled={blocked}
+              >
+                <option value="">Semua status</option>
+                {paymentStates.map((s) => (
+                  <option key={s} value={s}>
+                    {labels[s]}
+                  </option>
+                ))}
+              </SelectField>
+              <TextField
+                label="Kode booking tepat"
+                name="booking_code"
+                maxLength={64}
+                disabled={blocked}
+              />
+              <Button
+                type="submit"
+                disabled={blocked || loading}
+                className="admin-compact-action justify-self-start xl:justify-self-end"
+              >
+                Terapkan filter
+              </Button>
+            </form>
+          </details>
+        </div>
         {loading && <p role="status">Memuat ledger pembayaran…</p>}
         {error && <Feedback kind="error">{error}</Feedback>}
         {error && (
@@ -309,7 +328,7 @@ function Ledger({ identity, disabled, onLock }: Props) {
           </Button>
         )}
         {rows?.items.length === 0 && (
-          <p className="py-6 text-text-muted">
+          <p className="py-2 text-sm text-text-muted">
             Tidak ada pembayaran yang cocok dengan filter ini.
           </p>
         )}
@@ -373,11 +392,6 @@ function Ledger({ identity, disabled, onLock }: Props) {
                   Halaman berikutnya
                 </Button>
               )}
-              <AdminRefreshButton
-                label="Muat ulang ledger"
-                disabled={blocked || loading}
-                onClick={() => setRevision((v) => v + 1)}
-              />
             </div>
           </>
         )}

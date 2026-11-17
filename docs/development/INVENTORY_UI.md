@@ -1,8 +1,8 @@
 # Physical inventory workspace (#51)
 
 Use **Tambah unit** in Inventaris to add a physical unit. Its code is assigned
-automatically. Open **Ubah kondisi** on the new unit to record its condition
-and activate it when ready. Only eligible units count toward date availability.
+automatically and the condition form opens immediately. Record its condition
+and activate it when ready, or close the form to keep the unit inactive. Only eligible units count toward date availability.
 
 `/admin/inventory` is an authenticated client workspace for the two existing
 standing units. Generic HTML/RSC contains no private unit history or image bytes.
@@ -27,7 +27,7 @@ introduced.
 - Condition/activation, maintenance creation and cancellation consume #31's
   existing commands. Required reason, viewed unit/block version, CSRF and a new
   UUID idempotency key accompany an explicitly reviewed first command.
-- Maintenance inputs use first and last occupied day: same date means one day;
+- Maintenance inputs use first and last occupied day: leaving the last day blank or choosing the same date means one day;
   5–8 November becomes `[5,9)`. No buffer, working hours or pricing is invented.
   Cancellation withdraws a block, never repairs or clears a damaged unit.
 - Known first validation/conflict errors preserve editable input. A stale version

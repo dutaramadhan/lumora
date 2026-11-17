@@ -32,3 +32,9 @@ retains the brown and cream palette. Reservation search stays visible beside
 Filter and refresh. Filter opens the existing status, date, WhatsApp and unit
 fields. Icon-only refresh buttons retain accessible names and any confirmation
 required to discard unsaved work.
+
+Delivery, expenses and payments use compact filter disclosures. The calendar
+uses one shared day header and a pinned unit column. A newly added unit opens
+its condition form immediately and remains inactive until explicitly activated.
+Maintenance accepts just a start date for a one-day block. Inventory approval,
+audit reasons and retry protection still apply.

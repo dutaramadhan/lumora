@@ -170,116 +170,122 @@ function FulfillmentList({ disabled }: { disabled: boolean }) {
   }
   return (
     <>
-      <div className="flex flex-wrap gap-2" aria-label="Periode pengiriman">
-        {presets.map(({ label, from, to, status }) => {
-          const p = usagePeriod({
-            mode: 'range',
-            start: dateAt(from),
-            last: dateAt(to),
-            quantity: '1',
-          });
-          const active =
-            filters.get('start') === p.start &&
-            filters.get('end') === p.end &&
-            (filters.get('status') ?? '') === (status ?? '') &&
-            !filters.has('method');
-          return (
-            <Button
-              key={label}
-              disabled={disabled}
-              variant={active ? 'primary' : 'secondary'}
-              aria-pressed={active}
-              onClick={() => {
-                setQuery(
-                  new URLSearchParams({
-                    start: p.start,
-                    end: p.end,
-                    page: '1',
-                    ...(status ? { status } : {}),
-                  }).toString(),
-                );
-                setError('');
-              }}
-            >
-              {label}
-            </Button>
-          );
-        })}
-      </div>
-      <details className="admin-filters admin-filter-controls">
-        <summary className="admin-filter-toggle">
-          <AdminIcon name="filter" />
-          Filter tanggal, metode dan status
-        </summary>
-        <form
-          aria-label="Filter pengiriman"
-          key={[
-            filters.get('start'),
-            filters.get('end'),
-            filters.get('method'),
-            filters.get('status'),
-          ].join('/')}
-          onSubmit={(e) => {
-            e.preventDefault();
-            filter(e.currentTarget);
-          }}
-        >
-          <fieldset
-            disabled={disabled}
-            className="m-0 grid min-w-0 items-start gap-x-4 border-0 p-0 sm:grid-cols-2 xl:grid-cols-4"
+      <div className="admin-filter-bar">
+        <div className="flex flex-wrap gap-2" aria-label="Periode pengiriman">
+          {presets.map(({ label, from, to, status }) => {
+            const p = usagePeriod({
+              mode: 'range',
+              start: dateAt(from),
+              last: dateAt(to),
+              quantity: '1',
+            });
+            const active =
+              filters.get('start') === p.start &&
+              filters.get('end') === p.end &&
+              (filters.get('status') ?? '') === (status ?? '') &&
+              !filters.has('method');
+            return (
+              <Button
+                key={label}
+                className="admin-compact-action"
+                disabled={disabled}
+                variant={active ? 'primary' : 'secondary'}
+                aria-pressed={active}
+                onClick={() => {
+                  setQuery(
+                    new URLSearchParams({
+                      start: p.start,
+                      end: p.end,
+                      page: '1',
+                      ...(status ? { status } : {}),
+                    }).toString(),
+                  );
+                  setError('');
+                }}
+              >
+                {label}
+              </Button>
+            );
+          })}
+        </div>
+        <details className="admin-filter-disclosure admin-filter-controls">
+          <summary className="admin-filter-toggle">
+            <AdminIcon name="filter" />
+            Filter
+          </summary>
+          <form
+            className="admin-filter-panel"
+            aria-label="Filter pengiriman"
+            key={[
+              filters.get('start'),
+              filters.get('end'),
+              filters.get('method'),
+              filters.get('status'),
+            ].join('/')}
+            onSubmit={(e) => {
+              e.preventDefault();
+              filter(e.currentTarget);
+            }}
           >
-            <TextField
-              label="Dari tanggal jadwal"
-              name="start"
-              type="date"
-              defaultValue={filters.get('start') ?? todayJakarta()}
-              required
-            />
-            <TextField
-              label="Sampai tanggal jadwal"
-              name="last"
-              type="date"
-              defaultValue={lastUsage(filters.get('end')!)}
-              hint="Tanggal terakhir termasuk dalam pencarian."
-              required
-            />
-            <SelectField
-              label="Metode penerimaan"
-              name="method"
-              defaultValue={filters.get('method') ?? ''}
+            <fieldset
+              disabled={disabled}
+              className="m-0 grid min-w-0 items-start gap-x-4 border-0 p-0 sm:grid-cols-2 xl:grid-cols-4"
             >
-              <option value="">Semua metode</option>
-              <option value="DELIVERY">Diantar</option>
-              <option value="PICKUP">Diambil pelanggan</option>
-            </SelectField>
-            <SelectField
-              label="Status reservasi"
-              name="status"
-              defaultValue={filters.get('status') ?? ''}
-            >
-              <option value="">Semua status</option>
-              {(
-                [
-                  'CONFIRMED',
-                  'PREPARING',
-                  'READY',
-                  'ON_RENT',
-                  'RETURNED',
-                  'COMPLETED',
-                  'CANCELLED',
-                ] as const
-              ).map((s) => (
-                <option key={s} value={s}>
-                  {reservationLabels[s]}
-                </option>
-              ))}
-            </SelectField>
-            <Button type="submit" className="justify-self-start">
-              Terapkan filter
-            </Button>
-          </fieldset>
-        </form>
-      </details>
+              <TextField
+                label="Mulai jadwal"
+                name="start"
+                type="date"
+                defaultValue={filters.get('start') ?? todayJakarta()}
+                required
+              />
+              <TextField
+                label="Tanggal terakhir"
+                name="last"
+                type="date"
+                defaultValue={lastUsage(filters.get('end')!)}
+                required
+              />
+              <SelectField
+                label="Metode penerimaan"
+                name="method"
+                defaultValue={filters.get('method') ?? ''}
+              >
+                <option value="">Semua metode</option>
+                <option value="DELIVERY">Diantar</option>
+                <option value="PICKUP">Diambil pelanggan</option>
+              </SelectField>
+              <SelectField
+                label="Status reservasi"
+                name="status"
+                defaultValue={filters.get('status') ?? ''}
+              >
+                <option value="">Semua status</option>
+                {(
+                  [
+                    'CONFIRMED',
+                    'PREPARING',
+                    'READY',
+                    'ON_RENT',
+                    'RETURNED',
+                    'COMPLETED',
+                    'CANCELLED',
+                  ] as const
+                ).map((s) => (
+                  <option key={s} value={s}>
+                    {reservationLabels[s]}
+                  </option>
+                ))}
+              </SelectField>
+              <Button
+                type="submit"
+                className="admin-compact-action justify-self-start"
+              >
+                Terapkan
+              </Button>
+            </fieldset>
+          </form>
+        </details>
+      </div>
       {busy && <Feedback kind="loading">Memuat jadwal…</Feedback>}
       {error && (
         <Feedback kind="error">

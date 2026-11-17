@@ -83,7 +83,7 @@ function Directory({ id, disabled }: { id?: string; disabled: boolean }) {
       ) : (
         <form
           aria-label="Cari pelanggan"
-          className="admin-filters"
+          className="my-3 max-w-lg"
           autoComplete="off"
           onSubmit={(e) => {
             e.preventDefault();
@@ -100,11 +100,11 @@ function Directory({ id, disabled }: { id?: string; disabled: boolean }) {
         >
           <fieldset
             disabled={disabled}
-            className="admin-search-toolbar m-0 min-w-0 border-0 p-0"
+            className="admin-search-toolbar admin-customer-search m-0 min-w-0 border-0 p-0"
           >
             <TextField
               label="Nama atau nomor WhatsApp"
-              placeholder="Nama atau WA"
+              placeholder="Nama atau nomor WhatsApp"
               name="search"
               type="search"
               onChange={(event) => {
@@ -133,9 +133,11 @@ function Directory({ id, disabled }: { id?: string; disabled: boolean }) {
             <Button
               type="reset"
               variant="secondary"
-              className="admin-compact-action"
+              className="admin-compact-action admin-icon-action"
+              aria-label="Reset pencarian"
+              title="Reset pencarian"
             >
-              Reset pencarian
+              <AdminIcon name="close" />
             </Button>
           </fieldset>
         </form>

@@ -257,12 +257,13 @@ function Expenses({
       )}
       <section aria-label="Riwayat pengeluaran" className="my-6">
         <h2>Riwayat pengeluaran</h2>
-        <details className="admin-filters admin-filter-controls">
+        <details className="admin-filter-disclosure admin-filter-controls">
           <summary className="admin-filter-toggle">
             <AdminIcon name="filter" />
-            Filter kategori dan tanggal
+            Filter
           </summary>
           <form
+            className="admin-filter-panel"
             aria-label="Filter pengeluaran"
             onSubmit={(e) => {
               e.preventDefault();
@@ -303,7 +304,7 @@ function Expenses({
               className="m-0 min-w-0 border-0 p-0"
             >
               <div className="grid gap-x-4 md:grid-cols-3">
-                <SelectField label="Filter kategori" name="category">
+                <SelectField label="Kategori" name="category">
                   <option value="">Semua kategori</option>
                   {categoryOptions}
                 </SelectField>
@@ -319,8 +320,14 @@ function Expenses({
                 />
               </div>
               <div className="flex flex-wrap gap-3">
-                <Button type="submit">Terapkan filter</Button>
-                <Button type="reset" variant="secondary">
+                <Button type="submit" className="admin-compact-action">
+                  Terapkan filter
+                </Button>
+                <Button
+                  type="reset"
+                  variant="secondary"
+                  className="admin-compact-action"
+                >
                   Reset filter
                 </Button>
               </div>

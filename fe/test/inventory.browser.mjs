@@ -220,17 +220,17 @@ export async function checkInventory(base) {
   };
   const form = () => page.getByRole('form');
   const review = async () => {
-    await click('Tinjau perintah');
+    await click('Lanjut ke konfirmasi');
     await page
       .getByRole('dialog', { name: 'Konfirmasi perintah inventori' })
       .waitFor();
   };
   const confirm = async () => {
     await review();
-    await click('Kirim perintah');
+    await click('Simpan perubahan');
   };
   const openCondition = async () => {
-    await click('Ubah kondisi / aktivasi');
+    await click('Ubah kondisi dan status');
     await form().getByLabel('Kondisi aktual').selectOption('MINOR_DAMAGE');
     await form().getByLabel('Unit diaktifkan').uncheck();
     await form()
@@ -254,6 +254,7 @@ export async function checkInventory(base) {
       .getByRole('heading', { name: 'ROTARY-003', exact: true })
       .waitFor();
     await page.getByText('Nonaktif', { exact: true }).first().waitFor();
+    await form().getByLabel('Kondisi aktual').waitFor();
     await page.reload();
     await page.getByText('Belum ada unit yang tercatat.').waitFor();
     mode = 'error';
@@ -306,9 +307,8 @@ export async function checkInventory(base) {
     assert.deepEqual(posts.at(-1), lost);
     assert.equal(await form().count(), 0);
     commandMode = 'policy';
-    await click('Jadwalkan maintenance');
+    await click('Jadwalkan perawatan');
     await form().getByLabel('Mulai maintenance').fill('2091-11-05');
-    await form().getByLabel('Hari terakhir maintenance').fill('2091-11-08');
     await form()
       .getByLabel('Alasan maintenance')
       .fill('Perawatan terjadwal sintetis');
@@ -317,10 +317,12 @@ export async function checkInventory(base) {
       .getByRole('alert')
       .filter({ hasText: 'belum disetujui' })
       .waitFor();
+    assert.equal(posts.at(-1).body.end_date, '2091-11-06');
     assert.equal(
       await form().getByLabel('Mulai maintenance').isEnabled(),
       true,
     );
+    await form().getByLabel('Hari terakhir maintenance').fill('2091-11-08');
     commandMode = 'normal';
     await confirm();
     await page.getByText('Perintah tercatat.', { exact: false }).waitFor();

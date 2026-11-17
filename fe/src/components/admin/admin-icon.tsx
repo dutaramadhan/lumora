@@ -23,6 +23,7 @@ const paths = {
   search: 'M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0z m-2 5 5 5',
   filter: 'M4 7h4m4 0h8 M8 4v6 M4 17h9m4 0h3 M16 14v6',
   refresh: 'M20 7v5h-5 M4 17v-5h5 M20 12a8 8 0 0 0-14-5 M4 12a8 8 0 0 0 14 5',
+  close: 'm6 6 12 12M18 6 6 18',
   plus: 'M12 5v14 M5 12h14',
 } as const;
 

@@ -427,7 +427,7 @@ function ReservationActions({
       }
     >
       <p className="break-all text-sm text-text-muted">
-        {detail.reservation.booking_code} · versi {detail.reservation.version}
+        {detail.reservation.booking_code}
       </p>
       {kind === 'reschedule' && (
         <>

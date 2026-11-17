@@ -531,7 +531,7 @@ function UnitView({
               </Link>
             </div>
             <p className="text-sm text-text-muted">
-              Diperbarui {timeText(unit.updated_at)} · Versi {unit.version}
+              Diperbarui {timeText(unit.updated_at)}
             </p>
             <Feedback kind="notice">
               Aktif / kondisi baik tidak menjamin tersedia untuk tanggal

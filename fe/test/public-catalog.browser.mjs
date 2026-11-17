@@ -201,6 +201,10 @@ export async function checkPublicCatalog(base) {
     await page
       .getByRole('heading', { name: product.name, exact: true })
       .waitFor();
+    assert.equal(
+      await page.getByText('Nilai nyata fixture', { exact: true }).count(),
+      0,
+    );
     await page
       .getByRole('button', {
         name: 'Foto 1: Foto fixture pertama',
@@ -234,7 +238,13 @@ export async function checkPublicCatalog(base) {
     await page.keyboard.press('Escape');
     assert.equal(await page.getByRole('dialog').count(), 0);
     await page.goto(`${base}/products/standing-rotary-premium`);
-    await page.getByText('Nilai nyata fixture', { exact: true }).waitFor();
+    await page
+      .getByRole('heading', { name: product.name, exact: true })
+      .waitFor();
+    assert.equal(
+      await page.getByText('Nilai nyata fixture', { exact: true }).count(),
+      0,
+    );
     await page.getByText(/^Rp\s*650\.000$/).waitFor();
     assert.doesNotMatch(
       await page.locator('main').innerText(),

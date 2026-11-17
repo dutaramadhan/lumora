@@ -3,7 +3,7 @@ import { PublicCatalog } from '../../../screens/public-catalog';
 export const metadata: Metadata = {
   title: 'Produk Standing Rotary Hantaran',
   description:
-    'Foto, spesifikasi, harga, deposit dan ketentuan produk Lumora yang tersedia untuk publik.',
+    'Pilihan paket standing rotary Lumora, tarif sewa, deposit dan ketersediaan tanggal.',
   openGraph: {
     title: 'Produk Lumora',
     description: 'Detail standing rotary hantaran dan informasi penyewaan.',

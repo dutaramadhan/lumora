@@ -20,7 +20,18 @@ export async function checkOwnerEditor(base) {
     fail = '',
     writes = 0,
     media = [],
-    product = { version: 1, draft: null, published: null };
+    product = {
+      version: 1,
+      draft: {
+        id,
+        content: {
+          name: null,
+          description: null,
+          specifications: [{ label: 'Atribut lama', value: 'Nilai fixture' }],
+        },
+      },
+      published: null,
+    };
   let settings = {
     version: 1,
     draft: null,
@@ -171,30 +182,7 @@ export async function checkOwnerEditor(base) {
     await page
       .getByLabel('Deskripsi', { exact: true })
       .fill('Deskripsi privat fixture');
-    await page
-      .getByRole('button', { name: 'Tambah spesifikasi', exact: true })
-      .click();
-    await page
-      .getByLabel('Nama spesifikasi 1 (wajib)', { exact: true })
-      .fill('Atribut dikonfirmasi');
-    await page
-      .getByLabel('Isi spesifikasi 1 (wajib)', { exact: true })
-      .fill('Nilai fixture');
-    await page.setViewportSize({ width: 1440, height: 900 });
-    const specField = await page
-      .getByLabel('Isi spesifikasi 1 (wajib)')
-      .boundingBox();
-    const removeSpec = await page
-      .getByRole('button', { name: 'Hapus spesifikasi 1' })
-      .boundingBox();
-    assert.ok(specField && removeSpec);
-    assert.ok(Math.abs(specField.y - removeSpec.y) < 2);
-    assert.ok(
-      Math.abs(
-        specField.y + specField.height - removeSpec.y - removeSpec.height,
-      ) < 2,
-    );
-    await page.setViewportSize({ width: 390, height: 844 });
+    assert.equal(await page.getByText(/spesifikasi|Atribut lama/i).count(), 0);
     assert.equal(
       await page
         .getByRole('button', { name: 'Tampilkan ke pelanggan', exact: true })
@@ -244,6 +232,10 @@ export async function checkOwnerEditor(base) {
     await page
       .getByRole('button', { name: 'Tampilkan ke pelanggan', exact: true })
       .click();
+    assert.equal(
+      await page.getByRole('dialog').getByText('Atribut lama').count(),
+      0,
+    );
     await confirm();
     await page
       .getByText('Produk tampil ke pelanggan.', {

@@ -265,7 +265,7 @@ Recommended placement: raised card slightly overlapping the hero on larger scree
 
 **Desktop:** two-column layout: image gallery (large image + thumbnails) and key buying facts (name, price, deposit, date range, quantity, CTA). **Mobile:** natural single-column flow, legible pricing, no overlapping sticky controls.
 
-Secondary sections: owner-confirmed dimensions/material/levels, items included, rental duration and policy, delivery/self-pickup, gallery, FAQ.
+Show published package contents and exact-duration tariffs alongside rental planning. Keep deposit, delivery, terms, and gallery information available where applicable.
 
 Never fill the site with example product dimensions such as “180 cm”, “5 tingkat”, or “LED” unless owner confirms those actual specifications. If not confirmed, hide the field or display a legitimate “informasi belum tersedia” state rather than fabricating it.
 
@@ -393,7 +393,7 @@ Use the same branded neutrals but prefer information density and clear status ma
 
 ### 6.3 Product management [PRD basics + design proposals]
 
-The PRD requires owner-managed product description, actual specifications, photos, price, deposit, and service area. The detailed workflows below come from the expanded design source and **must be reconciled with the initial single-product MVP**.
+The PRD requires owner-managed product copy and photos, package contents and pricing, deposit, and service area. Per #158, the product editor presents name, description, photos, and package management. Package contents provide the included items. The detailed workflows below come from the expanded design source and **must be reconciled with the initial single-product MVP**.
 
 **Minimum MVP:** edit/publish the one actual product and its approved content, preserving reservation pricing snapshots.
 
@@ -401,7 +401,7 @@ The PRD requires owner-managed product description, actual specifications, photo
 
 1. Basic information: name, slug, short/full description, display order.
 2. Images: multiple files, primary selection, ordering, alt text, replacement, delete when safe.
-3. Specifications: ordered label–value entries, **only confirmed real values**.
+3. Package contents: confirmed items included in each package.
 4. Rental pricing and refundable deposit.
 5. Duration/booking rules and included items.
 6. SEO metadata and social preview.

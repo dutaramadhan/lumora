@@ -22,7 +22,7 @@ Lumora rents standing rotary displays for lamaran, seserahan, weddings and famil
 
 ### Included
 
-- Public landing page, one product catalog, authentic photos/specifications, availability search, quantity limited by available stock, guest checkout and booking lookup via code + WhatsApp.
+- Public landing page, one product catalog, authentic product photos and package contents, availability search, quantity limited by available stock, guest checkout and booking lookup via code + WhatsApp.
 - Atomic 30-minute unit holds, Snap payment for DP or full amount, verified webhook, payment expiry/reconciliation and booking status.
 - Role-based Admin and Owner dashboard; manual/WhatsApp reservations using identical inventory checks; calendar and inventory/maintenance.
 - Delivery/pickup, per-unit handoff and return, inspections and damage tracking; manual security-deposit collection and settlement.
@@ -86,12 +86,12 @@ Customer accounts, vouchers/promotions, decoration packages, branches, WhatsApp 
 | Route | Required experience |
 |---|---|
 | `/` | Hero with real image, value proposition, availability CTA, benefits, gallery, how-to-rent, FAQ, WhatsApp contact |
-| `/products/standing-rotary-premium` | Product photos, verified physical specifications, terms, rental/deposit pricing, dates, quantity, book CTA |
+| `/products/standing-rotary-premium` | Product photos, package contents and pricing, terms, deposit, dates, quantity, book CTA |
 | `/checkout` | Guest and event details, fulfillment, live final-price summary, terms consent, DP/full selection, pay CTA |
 | `/booking/[code]` | Protected code + WhatsApp lookup; status timeline, rental dates, quantity/unit summary, money paid/outstanding, settlement instructions, Admin contact |
 
 - **FR-01:** Availability returns 0–2 units; rejects invalid period and request above stock. Search is advisory, not a hold.
-- **FR-02:** Owner maintains photos, dimensions, levels, material, rotation, lighting, included decoration, prices, service area and deposit. Never derive physical claims from reference photos.
+- **FR-02:** Owner maintains public product copy and photos, package contents and prices, service area and deposit. Owner decision (#158): separate product specifications are removed from the editor and public pages. Customers consult each package for included items. Never derive physical claims from reference photos.
 - **FR-03:** Require full name, WhatsApp, event date, fulfillment and terms acceptance. Delivery requires address and preferred time; show costs before payment. Email and event notes are optional (owner clarification, 4 November 2026, issue #18).
 - **FR-04:** Public lookup uses booking code **and** normalized WhatsApp, generic mismatches, and rate limiting; only scoped booking data returned.
 - **FR-05:** Indonesian, mobile-first, ivory/cream/warm-white with restrained gold, dark-brown text, serif headings and sans-serif body; navigation Beranda, Produk, Cara Sewa, Galeri, FAQ, Kontak; CTA “Pesan Sekarang”.

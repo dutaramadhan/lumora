@@ -160,7 +160,6 @@ function ProductForm({
   const [draft, setDraft] = useState<Content>(baseline);
   const dirty = JSON.stringify(draft) !== JSON.stringify(baseline);
   useDirty(dirty);
-  const specs = draft.specifications ?? [];
   const savedChanges = !!data.draft && data.draft.id !== data.published?.id;
   const canPublish = savedChanges && !!data.draft?.content.name?.trim();
   return (
@@ -209,75 +208,6 @@ function ProductForm({
                 setDraft({ ...draft, description: description || null })
               }
             />
-            <div className="mt-6 border-t border-solid border-border border-x-0 border-b-0 pt-5">
-              <h3 className="m-0 text-lg">Spesifikasi (opsional)</h3>
-              <div className="divide-y divide-border">
-                {specs.map((spec, index) => (
-                  <div
-                    className="grid min-w-0 gap-x-4 gap-y-3 py-4 [&>div]:my-0 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] lg:grid-rows-[auto_auto] lg:[&>div]:row-span-2 lg:[&>div]:grid-rows-subgrid lg:[&>div]:gap-y-3"
-                    key={index}
-                  >
-                    <TextField
-                      label={`Nama spesifikasi ${index + 1}`}
-                      placeholder="Contoh: Tinggi"
-                      required
-                      maxLength={80}
-                      value={spec.label}
-                      onChange={(e) =>
-                        setDraft({
-                          ...draft,
-                          specifications: specs.map((s, i) =>
-                            i === index ? { ...s, label: e.target.value } : s,
-                          ),
-                        })
-                      }
-                    />
-                    <TextField
-                      label={`Isi spesifikasi ${index + 1}`}
-                      placeholder="Contoh: 120 cm"
-                      required
-                      maxLength={300}
-                      value={spec.value}
-                      onChange={(e) =>
-                        setDraft({
-                          ...draft,
-                          specifications: specs.map((s, i) =>
-                            i === index ? { ...s, value: e.target.value } : s,
-                          ),
-                        })
-                      }
-                    />
-                    <Button
-                      variant="secondary"
-                      aria-label={`Hapus spesifikasi ${index + 1}`}
-                      className="justify-self-end sm:col-span-2 lg:col-span-1 lg:col-start-3 lg:row-start-2 lg:self-stretch"
-                      onClick={() =>
-                        setDraft({
-                          ...draft,
-                          specifications: specs.filter((_, i) => i !== index),
-                        })
-                      }
-                    >
-                      Hapus
-                    </Button>
-                  </div>
-                ))}
-              </div>
-              <div className="mt-4">
-                <Button
-                  disabled={specs.length >= 20}
-                  variant="secondary"
-                  onClick={() =>
-                    setDraft({
-                      ...draft,
-                      specifications: [...specs, { label: '', value: '' }],
-                    })
-                  }
-                >
-                  Tambah spesifikasi
-                </Button>
-              </div>
-            </div>
             {savedChanges && !dirty && !canPublish && (
               <p className="text-sm text-text-muted">
                 Isi nama produk agar bisa ditampilkan.
@@ -304,14 +234,6 @@ function ProductForm({
                   <div className="whitespace-pre-wrap">
                     {data.draft?.content.name}
                     <p>{data.draft?.content.description}</p>
-                    <dl>
-                      {data.draft?.content.specifications?.map((spec) => (
-                        <div key={spec.label}>
-                          <dt>{spec.label}</dt>
-                          <dd>{spec.value}</dd>
-                        </div>
-                      ))}
-                    </dl>
                   </div>
                 </Confirmation>
               )}

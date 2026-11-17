@@ -124,16 +124,6 @@ function ProductShowcase({ product }: { product: PublicProduct | null }) {
             {product?.description ??
               'Untuk menata hantaran pada lamaran, seserahan, dan hari pernikahan Anda.'}
           </p>
-          {!!product?.specifications.length && (
-            <dl className="editorial-facts">
-              {product.specifications.slice(0, 3).map(({ label, value }, i) => (
-                <div key={i}>
-                  <dt>{label}</dt>
-                  <dd>{value}</dd>
-                </div>
-              ))}
-            </dl>
-          )}
           {deposit && (
             <dl className="editorial-facts">
               <div>

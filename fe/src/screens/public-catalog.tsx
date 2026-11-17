@@ -185,25 +185,6 @@ export function PublicCatalog() {
               )}
             </section>
           )}
-          {!!product?.specifications.length && (
-            <section
-              id="spesifikasi"
-              className="border-t border-solid border-border pt-6"
-            >
-              <h2 className="mt-0 mb-4 text-2xl">Spesifikasi produk</h2>
-              <dl className="m-0">
-                {product.specifications.map(({ label, value }, i) => (
-                  <div
-                    key={i}
-                    className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] gap-4 border-b border-solid border-border py-3"
-                  >
-                    <dt className="font-semibold">{label}</dt>
-                    <dd className="m-0 whitespace-pre-wrap">{value}</dd>
-                  </div>
-                ))}
-              </dl>
-            </section>
-          )}
           <Link
             href="/terms"
             className="inline-flex min-h-11 w-fit items-center underline-offset-4"

@@ -36,6 +36,8 @@ export async function checkAvailability(base) {
     const request = route.request(),
       url = new URL(request.url());
     assert.equal(request.method(), 'GET');
+    if (url.pathname === '/api/products/standing-rotary-premium/packages')
+      return route.fulfill({ json: { data: { packages: [] } } });
     if (url.pathname === '/api/products/standing-rotary-premium')
       return route.fulfill({
         status: 404,

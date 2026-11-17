@@ -40,9 +40,15 @@ export const adminGroups = [
     sections: [
       {
         href: '/admin/products',
-        label: 'Produk',
+        label: 'Paket Sewa',
         owner: true,
         icon: 'product',
+      },
+      {
+        href: '/admin/content',
+        label: 'Konten Website',
+        owner: true,
+        icon: 'layers',
       },
       {
         href: '/admin/inventory',

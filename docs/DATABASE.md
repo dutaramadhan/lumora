@@ -331,3 +331,11 @@ Login-quota counters use atomic upserts and one statement timestamp per fixed 15
 ### Daily package revisions (#166)
 
 A non-null `rental_package_revisions.description` identifies a daily-rate revision. It has no item rows and uses a single day-1 tariff once complete. The checkout snapshot keeps the approved description and is checked against the approved revision on insert. Existing revisions and snapshots are immutable.
+
+### Visual placements (#168)
+
+Product remains the inventory pool, commercial configuration and reservation
+identity. The immutable binary stays in `media_objects`. `media_placements`
+relates it to a package, website hero or gallery with independent order, alt,
+visibility and optional package cover. `website_content` stores homepage copy.
+A placement can be removed without altering the media or another placement.

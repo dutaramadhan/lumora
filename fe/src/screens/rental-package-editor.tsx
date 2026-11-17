@@ -19,6 +19,7 @@ import {
   type PackageContent,
   type RentalPackage,
 } from '../lib/api/rental-packages';
+import { VisualMediaEditor } from './visual-media-editor';
 import { packageForm, RentalPackageFields } from './rental-package-fields';
 
 const client = createRentalPackageClient();
@@ -101,6 +102,9 @@ export function RentalPackageEditor({
 }) {
   const [packages, setPackages] = useState<RentalPackage[] | null>(null);
   const [selection, setSelection] = useState('');
+  const [mediaOpen, setMediaOpen] = useState(false);
+  const [mediaDirty, setMediaDirty] = useState(false);
+  const [mediaBusy, setMediaBusy] = useState(false);
   const [form, setForm] = useState(() => packageForm());
   const [pending, setPending] = useState<Operation | null>('load');
   const [error, setError] = useState('');
@@ -137,6 +141,10 @@ export function RentalPackageEditor({
   }, []);
 
   const select = (id: string, list = packages) => {
+    if (id !== selection || dialog?.kind === 'reload') {
+      setMediaOpen(false);
+      setMediaDirty(false);
+    }
     setSelection(id);
     setForm(packageForm(list?.find((item) => item.id === id)?.draft));
   };
@@ -189,13 +197,17 @@ export function RentalPackageEditor({
       ...(values ?? []).filter(({ id }) => id !== value.id),
       value,
     ]);
+    if (value.id !== selection || value.archived) {
+      setMediaOpen(false);
+      setMediaDirty(false);
+    }
     setSelection(value.id);
     setForm(packageForm(value.draft));
     setNotice(message);
   };
   const choose = (id: string) => {
-    if (id === selection) return;
-    if (dirty) setDialog({ kind: 'select', id });
+    if (id === selection || mediaBusy) return;
+    if (dirty || mediaDirty) setDialog({ kind: 'select', id });
     else select(id);
   };
   const canApprove =
@@ -237,7 +249,7 @@ export function RentalPackageEditor({
       <div className="flex flex-wrap gap-3">
         {packages && (
           <Button
-            disabled={busy || reloadRequired}
+            disabled={busy || mediaBusy || reloadRequired}
             className="admin-compact-action"
             onClick={() => choose('new')}
           >
@@ -246,9 +258,9 @@ export function RentalPackageEditor({
         )}
         <AdminRefreshButton
           label="Muat ulang paket"
-          disabled={busy}
+          disabled={busy || mediaBusy}
           onClick={() => {
-            if (dirty) setDialog({ kind: 'reload' });
+            if (dirty || mediaDirty) setDialog({ kind: 'reload' });
             else reload();
           }}
         />
@@ -260,7 +272,7 @@ export function RentalPackageEditor({
         <SelectField
           label="Pilih paket"
           value={selection}
-          disabled={busy}
+          disabled={busy || mediaBusy}
           onChange={(event) => choose(event.target.value)}
         >
           <option value="">Pilih paket yang akan ditinjau</option>
@@ -317,6 +329,31 @@ export function RentalPackageEditor({
               <PackageSummary content={selected.published} />
             </details>
           )}
+          {selected && !selected.archived && (
+            <div className="mt-4">
+              <Button
+                variant="secondary"
+                className="admin-compact-action"
+                aria-expanded={mediaOpen}
+                disabled={mediaBusy}
+                onClick={() => setMediaOpen(!mediaOpen)}
+              >
+                {mediaOpen ? 'Sembunyikan foto paket' : 'Kelola foto paket'}
+              </Button>
+              <div hidden={!mediaOpen}>
+                {(mediaOpen || mediaDirty) && (
+                  <VisualMediaEditor
+                    key={selected.id}
+                    packageId={selected.id}
+                    csrf={csrf}
+                    disabled={busy}
+                    onDirty={setMediaDirty}
+                    onBusy={setMediaBusy}
+                  />
+                )}
+              </div>
+            </div>
+          )}
           {selected?.archived ? (
             draft && <PackageSummary content={draft} />
           ) : (
@@ -368,7 +405,13 @@ export function RentalPackageEditor({
                     </Button>
                     <Button
                       variant="secondary"
-                      disabled={busy || dirty || reloadRequired}
+                      disabled={
+                        busy ||
+                        dirty ||
+                        mediaDirty ||
+                        mediaBusy ||
+                        reloadRequired
+                      }
                       onClick={() => setDialog({ kind: 'archive' })}
                     >
                       Arsipkan paket
@@ -420,7 +463,12 @@ export function RentalPackageEditor({
                   (signal) => client.approve(selected, csrf, signal),
                   (value) => accept(value, 'Paket disetujui.'),
                 );
-              } else if (dialog?.kind === 'archive' && selected && !dirty) {
+              } else if (
+                dialog?.kind === 'archive' &&
+                selected &&
+                !dirty &&
+                !mediaDirty
+              ) {
                 void run(
                   'archive',
                   (signal) => client.archive(selected, csrf, signal),

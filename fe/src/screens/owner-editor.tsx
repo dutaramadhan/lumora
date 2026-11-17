@@ -1,7 +1,6 @@
 'use client';
 
 import { AdminRefreshButton } from '../components/admin/admin-icon';
-import Image from 'next/image';
 import Link from 'next/link';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useAdminSession } from '../components/admin/session';
@@ -22,7 +21,6 @@ import {
   type Configuration,
   type Product,
   type Settings,
-  type Photo,
 } from '../lib/api/catalog-admin';
 import { AdminApiError } from '../lib/api/admin';
 const client = createCatalogAdminClient();
@@ -627,9 +625,9 @@ function SettingsForm({
 }
 export function OwnerEditor({ section }: { section: 'product' | 'settings' }) {
   const { state, refresh } = useAdminSession();
-  const [productTab, setProductTab] = useState<
-    'packages' | 'content' | 'photos'
-  >('packages');
+  const [productTab, setProductTab] = useState<'packages' | 'content'>(
+    'packages',
+  );
   const identity = state.kind === 'ready' ? state.identity : null;
   const [data, setData] = useState<Product | Settings | null>(null),
     [revision, setRevision] = useState(0),
@@ -693,7 +691,7 @@ export function OwnerEditor({ section }: { section: 'product' | 'settings' }) {
   return (
     <section className="max-w-256 wrap-anywhere" aria-label="Editor Owner">
       <h1 ref={heading} tabIndex={-1}>
-        {section === 'product' ? 'Produk' : 'Pengaturan bisnis'}
+        {section === 'product' ? 'Paket Sewa' : 'Pengaturan bisnis'}
       </h1>
       {loading && <Feedback kind="loading">Memuat data Owner…</Feedback>}
       {busy && <Feedback kind="loading">Memproses perintah Owner…</Feedback>}
@@ -719,7 +717,6 @@ export function OwnerEditor({ section }: { section: 'product' | 'settings' }) {
             [
               ['packages', 'Paket sewa'],
               ['content', 'Informasi produk'],
-              ['photos', 'Foto'],
             ] as const
           ).map(([id, label]) => (
             <Button
@@ -757,9 +754,6 @@ export function OwnerEditor({ section }: { section: 'product' | 'settings' }) {
         ))}
       {section === 'product' && identity?.role === 'OWNER' && (
         <>
-          <div hidden={productTab !== 'photos'}>
-            <PhotoEditor csrf={identity.csrf} refresh={refresh} />
-          </div>
           <div hidden={productTab !== 'packages'}>
             <RentalPackageEditor
               csrf={identity.csrf}
@@ -767,298 +761,6 @@ export function OwnerEditor({ section }: { section: 'product' | 'settings' }) {
             />
           </div>
         </>
-      )}
-    </section>
-  );
-}
-
-function PhotoCard({
-  photo,
-  photos,
-  csrf,
-  run,
-  busy,
-  refresh,
-  preview,
-  onPreview,
-}: {
-  photo: Photo;
-  photos: Photo[];
-  csrf: string;
-  run: Run;
-  busy: boolean;
-  refresh: () => Promise<void>;
-  preview: boolean;
-  onPreview: () => void;
-}) {
-  const [alt, setAlt] = useState(photo.alt ?? ''),
-    [replaces, setReplaces] = useState(''),
-    [image, setImage] = useState(''),
-    [error, setError] = useState('');
-  useDirty(
-    !photo.published &&
-      !photo.archived &&
-      (alt !== (photo.alt ?? '') || replaces !== ''),
-  );
-  useEffect(() => {
-    setImage('');
-    if (!preview) return;
-    setError('');
-    const abort = new AbortController();
-    let url = '';
-    void client
-      .preview(photo, abort.signal)
-      .then((blob) => {
-        if (!abort.signal.aborted) {
-          url = URL.createObjectURL(blob);
-          setImage(url);
-        }
-      })
-      .catch((e) => {
-        if (!abort.signal.aborted) {
-          setError('Pratinjau privat belum tersedia.');
-          if (e instanceof AdminApiError && e.status === 401) void refresh();
-        }
-      });
-    return () => {
-      abort.abort();
-      if (url) URL.revokeObjectURL(url);
-    };
-  }, [photo.id, refresh, preview]);
-  return (
-    <fieldset
-      className="min-w-0 border border-solid border-border bg-surface p-5 my-5 rounded-card"
-      disabled={busy}
-    >
-      <legend className="font-semibold px-[0.4rem]">
-        Foto{' '}
-        {photo.published ? 'publik' : photo.archived ? 'diarsipkan' : 'draft'}
-      </legend>
-      <Button variant="secondary" onClick={onPreview}>
-        {preview ? 'Tutup pratinjau' : 'Lihat pratinjau'}
-      </Button>
-      {preview && image && (
-        <Image
-          unoptimized
-          width={photo.width}
-          height={photo.height}
-          className="block w-[min(100%,_20rem)] h-auto max-h-80 object-contain"
-          src={image}
-          alt={photo.alt ?? 'Pratinjau privat foto yang belum disetujui'}
-        />
-      )}
-      {error && <p role="status">{error}</p>}
-      {!photo.archived && (
-        <>
-          <TextField
-            label="Deskripsi foto"
-            maxLength={300}
-            value={alt}
-            disabled={photo.published}
-            onChange={(e) => setAlt(e.target.value)}
-          />
-          {photo.published ? (
-            <p>Tarik foto sebelum mengubah deskripsinya.</p>
-          ) : (
-            <SelectField
-              label="Ganti foto publik (opsional)"
-              value={replaces}
-              onChange={(e) => setReplaces(e.target.value)}
-            >
-              <option value="">Tambahkan tanpa mengganti</option>
-              {photos
-                .filter((p) => p.published && p.id !== photo.id)
-                .map((p, i) => (
-                  <option value={p.id} key={p.id}>
-                    {p.alt ?? `Foto ${i + 1}`}
-                  </option>
-                ))}
-            </SelectField>
-          )}
-          <div className="flex flex-wrap gap-3 my-4">
-            {photo.published ? (
-              <Confirmation
-                label="Tarik foto"
-                onConfirm={() =>
-                  void run(() => client.mediaCommand(photo, 'withdraw', csrf))
-                }
-              >
-                <p>Foto ini dihapus dari tampilan publik.</p>
-              </Confirmation>
-            ) : (
-              <Confirmation
-                label="Publikasikan foto"
-                disabled={!alt.trim()}
-                onConfirm={() =>
-                  void run(() =>
-                    client.mediaCommand(
-                      photo,
-                      'publish',
-                      csrf,
-                      alt,
-                      replaces || undefined,
-                    ),
-                  )
-                }
-              >
-                <p>
-                  Pastikan Anda berhak memublikasikan foto ini. Deskripsi: {alt}
-                  . {replaces ? 'Foto yang dipilih akan diganti.' : ''}
-                </p>
-              </Confirmation>
-            )}
-            <Confirmation
-              label="Arsipkan foto"
-              onConfirm={() =>
-                void run(() => client.mediaCommand(photo, 'archive', csrf))
-              }
-            >
-              <p>Foto yang diarsipkan tidak dapat dipublikasikan lagi.</p>
-            </Confirmation>
-          </div>
-        </>
-      )}
-    </fieldset>
-  );
-}
-function PhotoEditor({
-  csrf,
-  refresh,
-}: {
-  csrf: string;
-  refresh: () => Promise<void>;
-}) {
-  const [photos, setPhotos] = useState<Photo[] | null>(null),
-    [revision, setRevision] = useState(0),
-    [file, setFile] = useState<File | null>(null),
-    [busy, setBusy] = useState(false),
-    [error, setError] = useState('');
-  const locked = useRef(false);
-  const heading = useRef<HTMLHeadingElement>(null);
-  const [previewId, setPreviewId] = useState<string | null>(null);
-  useDirty(file !== null);
-  useEffect(() => {
-    const abort = new AbortController();
-    void client
-      .photos(abort.signal)
-      .then((value) => {
-        if (!abort.signal.aborted) setPhotos(value);
-      })
-      .catch((e) => {
-        if (!abort.signal.aborted) setError(editorError(e));
-      });
-    return () => abort.abort();
-  }, [revision]);
-  const run: Run = async (work) => {
-    if (locked.current) return false;
-    locked.current = true;
-    setBusy(true);
-    setError('');
-    try {
-      await work();
-      heading.current?.focus();
-      setFile(null);
-      setPhotos(null);
-      setRevision((v) => v + 1);
-      return true;
-    } catch (e) {
-      setError(editorError(e));
-      if (e instanceof AdminApiError && (e.status === 401 || e.status === 403))
-        await refresh();
-      return false;
-    } finally {
-      locked.current = false;
-      setBusy(false);
-    }
-  };
-  return (
-    <section id="product-photos" tabIndex={-1} aria-label="Foto produk">
-      <h2 ref={heading} tabIndex={-1}>
-        Foto produk
-      </h2>
-      {busy && <Feedback kind="loading">Memproses foto…</Feedback>}
-      {error && <Feedback kind="error">{error}</Feedback>}
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (file) void run(() => client.upload(file, csrf));
-        }}
-      >
-        <fieldset
-          className="min-w-0 border border-solid border-border bg-surface p-5 my-5 rounded-card"
-          disabled={busy}
-        >
-          <legend className="font-semibold px-[0.4rem]">
-            Unggah foto produk
-          </legend>
-          <label htmlFor="product-photo">File foto</label>
-          <p
-            id="product-photo-hint"
-            className="mt-1 mb-3 text-sm text-text-muted"
-          >
-            JPG, PNG, atau WebP. Maksimal 5 MB.
-          </p>
-          <input
-            key={revision}
-            id="product-photo"
-            aria-describedby="product-photo-hint"
-            type="file"
-            className="max-w-full min-h-[44px] [font-family:inherit] text-[length:inherit] focus-visible:[outline:3px_solid_var(--color-primary)] focus-visible:outline-offset-3"
-            accept="image/jpeg,image/png,image/webp"
-            onChange={(e) => {
-              const next = e.target.files?.[0] ?? null;
-              if (
-                next &&
-                (!['image/jpeg', 'image/png', 'image/webp'].includes(
-                  next.type,
-                ) ||
-                  next.size > 5242880 ||
-                  next.size === 0)
-              ) {
-                setError(
-                  'Pilih foto JPG, PNG, atau WebP yang tidak kosong dan maksimal 5 MB.',
-                );
-                setFile(null);
-              } else {
-                setError('');
-                setFile(next);
-              }
-            }}
-          />
-          <div className="flex flex-wrap gap-3 my-4">
-            <Button type="submit" disabled={!file}>
-              Unggah foto
-            </Button>
-            <AdminRefreshButton
-              label="Muat ulang foto"
-              onClick={() => {
-                setPhotos(null);
-                setRevision((v) => v + 1);
-              }}
-            />
-          </div>
-        </fieldset>
-      </form>
-      {photos === null ? (
-        <Feedback kind="loading">Memuat foto privat…</Feedback>
-      ) : photos.length === 0 ? (
-        <Feedback kind="empty">Belum ada foto produk.</Feedback>
-      ) : (
-        photos.map((photo) => (
-          <PhotoCard
-            key={`${photo.id}-${photo.version}`}
-            photo={photo}
-            photos={photos}
-            csrf={csrf}
-            run={run}
-            busy={busy}
-            refresh={refresh}
-            preview={previewId === photo.id}
-            onPreview={() =>
-              setPreviewId(previewId === photo.id ? null : photo.id)
-            }
-          />
-        ))
       )}
     </section>
   );

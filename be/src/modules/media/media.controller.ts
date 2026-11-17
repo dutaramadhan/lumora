@@ -6,6 +6,44 @@ import type { MediaService } from './media.service.js';
 import { AuthError } from '../auth/auth.types.js';
 export function createAdminMediaRouter(service: MediaService) {
   const router = express.Router();
+  for (const path of ['/placements', '/placements/:packageId']) {
+    router.get(path, requireRoles('OWNER'), async (req, res) => {
+      authSuccess(
+        res,
+        await service.placements(
+          req.admin!,
+          req.params.packageId as string | undefined,
+        ),
+      );
+    });
+    router.patch(
+      path,
+      requireRoles('OWNER'),
+      express.json({ limit: '192kb' }),
+      async (req, res) => {
+        if (!req.is('application/json'))
+          throw new AuthError(400, 'INVALID_REQUEST');
+        authSuccess(
+          res,
+          await service.savePlacements(
+            req.admin!,
+            req.body,
+            req.params.packageId as string | undefined,
+          ),
+        );
+      },
+    );
+  }
+  router.get('/:id/preview', requireRoles('OWNER'), async (req, res) => {
+    const image = await service.privatePreview(
+      req.admin!,
+      String(req.params.id),
+    );
+    res
+      .set({ 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' })
+      .type('image/webp')
+      .send(image);
+  });
   router.get('/', async (req, res) => {
     authSuccess(res, await service.list(req.admin!));
   });

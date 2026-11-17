@@ -61,10 +61,12 @@ export function createAdminRouter(service: AuthService, config: AuthConfig) {
   });
   const parseJson = express.json({ limit: '16kb' });
   router.use((request, response, next) => {
-    // Handover parses its per-unit evidence after authentication and CSRF.
+    // Larger operational and visual edits are parsed after authentication and CSRF.
     if (
-      request.method === 'POST' &&
-      /^\/reservations\/[^/]+\/handover\/?$/i.test(request.path)
+      (request.method === 'POST' &&
+        /^\/reservations\/[^/]+\/handover\/?$/i.test(request.path)) ||
+      (request.method === 'PATCH' &&
+        /^\/media\/placements(?:\/[^/]+)?\/?$/i.test(request.path))
     )
       return next();
     return parseJson(request, response, next);

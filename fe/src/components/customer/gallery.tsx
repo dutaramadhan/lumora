@@ -4,8 +4,19 @@ import { useState } from 'react';
 import { Button } from '../ui/controls';
 import { Dialog } from '../ui/dialog';
 import type { PublicPhoto } from '../../lib/api/public-catalog';
-export function Gallery({ photos }: { photos: PublicPhoto[] }) {
-  const [index, setIndex] = useState(0),
+export function Gallery({
+  photos,
+  cover,
+}: {
+  photos: PublicPhoto[];
+  cover?: string;
+}) {
+  const [index, setIndex] = useState(() =>
+      Math.max(
+        0,
+        photos.findIndex(({ url }) => url === cover),
+      ),
+    ),
     [open, setOpen] = useState(false),
     [failed, setFailed] = useState<string[]>([]);
   const selected = photos[index] ?? photos[0];

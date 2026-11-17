@@ -14,6 +14,7 @@ import {
   type InventoryAction,
   type InventoryUnit,
 } from '../../lib/api/inventory-admin';
+import { periodText } from './reservation-display';
 import { Dialog } from '../ui/dialog';
 import { Button, Feedback } from '../ui/controls';
 const client = createInventoryAdminClient();
@@ -160,7 +161,11 @@ export function InventoryCommand({
       <h2 tabIndex={-1} ref={heading} className="mt-0">
         {title}
       </h2>
-      <form aria-label={title} onSubmit={submit}>
+      <form
+        aria-label={title}
+        onSubmit={submit}
+        hidden={action === 'create' && Boolean(review)}
+      >
         <fieldset
           disabled={disabled || busy || locked || Boolean(review)}
           className="m-0 min-w-0 border-0 p-0"
@@ -185,7 +190,7 @@ export function InventoryCommand({
             </Button>
           ) : (
             <Button type="submit" disabled={disabled || busy}>
-              {action === 'create' ? 'Tambah unit' : 'Tinjau perintah'}
+              {action === 'create' ? 'Tambah unit' : 'Lanjut ke konfirmasi'}
             </Button>
           )}
           <Button
@@ -207,26 +212,36 @@ export function InventoryCommand({
         description={
           action === 'create'
             ? 'Kode dibuat otomatis. Periksa kondisi unit sebelum mengaktifkannya.'
-            : 'Server memeriksa ulang sesi, versi dan konflik. Perintah ini bukan bukti unit tersedia atau perbaikan selesai.'
+            : 'Periksa perubahan sebelum menyimpan.'
         }
         onDismiss={() => (action === 'create' ? onClose() : setReview(null))}
         fallbackFocus={heading}
       >
-        <p className="font-semibold">{title}</p>
+        {action !== 'create' && <p className="font-semibold">{title}</p>}
+        {review &&
+          typeof review.start_date === 'string' &&
+          typeof review.end_date === 'string' && (
+            <p>Jadwal: {periodText(review.start_date, review.end_date)}</p>
+          )}
         {review && (
           <dl className="grid gap-2 wrap-anywhere">
             {Object.entries(review)
-              .filter(([key]) => key !== 'evidence_id')
+              .filter(
+                ([key]) =>
+                  ![
+                    'version',
+                    'evidence_id',
+                    'start_date',
+                    'end_date',
+                  ].includes(key),
+              )
               .map(([key, value]) => (
                 <div key={key}>
                   <dt className="font-semibold">
                     {(
                       {
-                        version: 'Versi yang ditinjau',
                         condition: 'Kondisi',
                         is_active: 'Diaktifkan',
-                        start_date: 'Mulai maintenance',
-                        end_date: 'Batas akhir eksklusif',
                         caption: 'Keterangan foto',
                         reason: 'Alasan',
                       } as Record<string, string>
@@ -253,7 +268,7 @@ export function InventoryCommand({
         )}
         <div className="mt-5 flex flex-wrap gap-3">
           <Button disabled={disabled || busy} onClick={() => void send()}>
-            {action === 'create' ? 'Tambah unit' : 'Kirim perintah'}
+            {action === 'create' ? 'Tambah unit' : 'Simpan perubahan'}
           </Button>
           <Button
             variant="secondary"

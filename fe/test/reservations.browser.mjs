@@ -277,6 +277,12 @@ export async function checkReservations(base) {
     await page.goto(base + '/admin/reservations');
     await page.getByText('Tidak ada reservasi yang sesuai filter.').waitFor();
     mode = 'error';
+    const filters = page.getByRole('form', { name: 'Filter reservasi' });
+    const advanced = filters.getByRole('button', {
+      name: 'Filter',
+      exact: true,
+    });
+    await advanced.click();
     await page
       .getByRole('button', { name: 'Muat ulang data', exact: true })
       .click();
@@ -292,22 +298,36 @@ export async function checkReservations(base) {
     await page
       .getByRole('heading', { name: 'Pemesan sintetis', exact: true })
       .waitFor();
-    await page
-      .getByRole('button', { name: 'Halaman berikutnya', exact: true })
-      .click();
+    await page.getByRole('button', { name: 'Berikutnya', exact: true }).click();
     await page.getByRole('heading', { name: 'Pemesan halaman dua' }).waitFor();
     assert.ok(queries.some((q) => q.includes('after=')));
-    await page
-      .getByRole('button', { name: 'Halaman sebelumnya', exact: true })
-      .click();
+    await page.getByRole('button', { name: 'Sebelumnya', exact: true }).click();
     await page
       .getByRole('heading', { name: 'Pemesan sintetis', exact: true })
       .waitFor();
-    const filters = page.getByRole('form', { name: 'Filter reservasi' });
+    await page
+      .getByRole('table', { name: 'Daftar reservasi' })
+      .getByRole('cell', { name: /Pemesan sintetis/ })
+      .waitFor();
+    if (process.env.ADMIN_WORKSPACE_SCREENSHOT) {
+      await advanced.click();
+      const original = page.viewportSize();
+      for (const width of [1440, 375]) {
+        await page.setViewportSize({ width, height: 900 });
+        await page.evaluate(() => document.fonts.ready);
+        await page.screenshot({
+          path: `${process.env.ADMIN_WORKSPACE_SCREENSHOT}-${width}.png`,
+          fullPage: true,
+          style: 'nextjs-portal { display: none; }',
+        });
+      }
+      if (original) await page.setViewportSize(original);
+      await advanced.click();
+    }
     await filters
-      .getByLabel('Kode booking', { exact: true })
+      .getByLabel('Kode booking atau nama', { exact: true })
       .fill('LMR-RESERVATION-TEST');
-    await filters.getByText('Filter tanggal, WhatsApp dan unit').click();
+    assert.equal(await advanced.getAttribute('aria-expanded'), 'true');
     await filters.getByLabel('Filter mulai dipakai').fill('2091-11-05');
     await filters.getByLabel('Filter terakhir dipakai').fill('2091-11-08');
     await filters.getByRole('button', { name: 'Terapkan filter' }).click();
@@ -320,7 +340,7 @@ export async function checkReservations(base) {
       ),
     );
     await page
-      .getByRole('button', { name: 'Reservasi manual', exact: true })
+      .getByRole('button', { name: 'Reservasi baru', exact: true })
       .click();
     const manual = () =>
       page.getByRole('form', { name: 'Buat reservasi manual', exact: true });
@@ -540,7 +560,6 @@ export async function checkReservations(base) {
     await page.goto(base + '/admin/calendar');
     await page.getByLabel('Bulan kalender').waitFor();
     await page.getByLabel('Bulan kalender').fill('2091-11');
-    await page.getByRole('button', { name: 'Tampilkan kalender' }).click();
     await page
       .getByRole('heading', { name: 'November 2091', exact: true })
       .waitFor();
@@ -577,14 +596,13 @@ export async function checkReservations(base) {
       .getByRole('region', { name: 'Daftar jadwal unit' })
       .getByText('Inspeksi sintetis')
       .waitFor();
-    await page.getByLabel('Unit kalender').selectOption(ids.second);
     const filteredCalendar = page.waitForResponse(
       (response) =>
         new URL(response.url()).pathname === '/api/admin/calendar' &&
         new URL(response.url()).searchParams.get('unit_id') === ids.second &&
         response.ok(),
     );
-    await page.getByRole('button', { name: 'Tampilkan kalender' }).click();
+    await page.getByLabel('Unit kalender').selectOption(ids.second);
     await filteredCalendar;
     await page
       .getByRole('region', { name: 'Daftar jadwal unit' })
@@ -651,7 +669,6 @@ export async function checkReservations(base) {
       if (path.includes('calendar')) {
         calendarMore = false;
         await page.getByLabel('Bulan kalender').fill('2091-11');
-        await page.getByRole('button', { name: 'Tampilkan kalender' }).click();
         await page
           .getByRole('heading', { name: 'November 2091', exact: true })
           .waitFor();

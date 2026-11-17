@@ -1,6 +1,9 @@
 'use client';
+
+import { AdminIcon, AdminRefreshButton } from '../components/admin/admin-icon';
+import { AdminPager, AdminRecordTable } from '../components/admin/record-table';
 import Link from 'next/link';
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useId, useState, type FormEvent } from 'react';
 import { useAdminSession } from '../components/admin/session';
 import {
   Button,
@@ -38,6 +41,8 @@ import { usagePeriod } from '../lib/availability-period';
 const client = createReservationAdminClient();
 type Props = { identity: AdminIdentity; disabled: boolean };
 function ReservationList({ identity, disabled }: Props) {
+  const filterPanelId = useId();
+  const [showFilters, setShowFilters] = useState(false);
   const [query, setQuery] = useState(''),
     [cursor, setCursor] = useState<string | null>(null),
     [back, setBack] = useState<(string | null)[]>([]),
@@ -91,14 +96,10 @@ function ReservationList({ identity, disabled }: Props) {
       q = new URLSearchParams(),
       v = (key: string) => String(f.get(key) ?? '').trim();
     try {
-      for (const k of [
-        'booking_code',
-        'name',
-        'whatsapp',
-        'status',
-        'payment_state',
-        'unit_id',
-      ])
+      const search = v('search');
+      if (search)
+        q.set(/^LMR-/i.test(search) ? 'booking_code' : 'name', search);
+      for (const k of ['whatsapp', 'status', 'payment_state', 'unit_id'])
         if (v(k)) q.set(k, v(k));
       if (v('start') || v('last')) {
         const p = usagePeriod({
@@ -123,25 +124,28 @@ function ReservationList({ identity, disabled }: Props) {
   }
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <p className="m-0 max-w-2xl text-text-muted">
-          Temukan reservasi, tinjau unit dan perjanjian awal, lalu jalankan
-          tindakan yang sesuai kondisi terkini.
-        </p>
+      <div className="flex flex-wrap items-center gap-3">
         <Button
+          className="admin-compact-action"
           disabled={disabled || manual}
           onClick={() => {
             setCreated(null);
             setManual(true);
           }}
         >
-          Reservasi manual
+          <AdminIcon name="plus" />
+          Reservasi baru
         </Button>
+        <Link
+          className="inline-flex min-h-11 items-center text-sm font-semibold"
+          href="/admin/calendar"
+        >
+          Lihat kalender unit
+        </Link>
       </div>
       {created && (
         <Feedback kind="notice">
-          Reservasi manual tercatat. Hold, konfirmasi dan uang tetap diperiksa
-          terpisah.{' '}
+          Reservasi manual tercatat.{' '}
           <Link href={'/admin/reservations/' + created}>
             Buka detail terbaru
           </Link>
@@ -164,49 +168,67 @@ function ReservationList({ identity, disabled }: Props) {
           }}
         />
       )}
-      <section
-        className="rounded-card border border-solid border-border bg-surface p-5 md:p-7"
-        aria-labelledby="reservation-filter-heading"
-      >
-        <h2 id="reservation-filter-heading" className="mt-0 text-xl">
-          Cari reservasi
-        </h2>
+      <section className="admin-filters" aria-label="Pencarian reservasi">
         <form aria-label="Filter reservasi" onSubmit={filter}>
           <fieldset
             disabled={disabled || manual}
             className="m-0 min-w-0 border-0 p-0"
           >
-            <div className="grid gap-x-5 md:grid-cols-2">
+            <div className="admin-search-toolbar">
               <TextField
-                name="booking_code"
-                label="Kode booking"
-                maxLength={64}
+                name="search"
+                label="Kode booking atau nama"
+                placeholder="Kode / nama"
+                type="search"
+                maxLength={150}
               />
-              <TextField name="name" label="Nama pemesan" maxLength={150} />
+              <Button
+                type="submit"
+                variant="secondary"
+                className="admin-compact-action admin-icon-action"
+                aria-label="Cari reservasi"
+                title="Cari reservasi"
+              >
+                <AdminIcon name="search" />
+              </Button>
+              <Button
+                variant="secondary"
+                className="admin-compact-action"
+                aria-expanded={showFilters}
+                aria-controls={filterPanelId}
+                onClick={() => setShowFilters(!showFilters)}
+              >
+                <AdminIcon name="filter" />
+                Filter
+              </Button>
+              <AdminRefreshButton
+                label="Muat ulang data"
+                pending={loading}
+                onClick={() => setRevision((n) => n + 1)}
+              />
             </div>
-            <div className="grid gap-x-5 md:grid-cols-2">
-              <SelectField name="status" label="Status reservasi">
-                <option value="">Semua status</option>
-                {reservationStates.map((s) => (
-                  <option key={s} value={s}>
-                    {reservationLabels[s]}
-                  </option>
-                ))}
-              </SelectField>
-              <SelectField name="payment_state" label="Status pembayaran">
-                <option value="">Semua pembayaran</option>
-                {Object.entries(paymentLabels).map(([value, label]) => (
-                  <option key={value} value={value}>
-                    {label}
-                  </option>
-                ))}
-              </SelectField>
-            </div>
-            <details>
-              <summary className="cursor-pointer py-2 font-semibold text-primary">
-                Filter tanggal, WhatsApp dan unit
-              </summary>
+            <div
+              id={filterPanelId}
+              hidden={!showFilters}
+              className="mt-3 border-t border-border pt-2"
+            >
               <div className="grid gap-x-5 md:grid-cols-2">
+                <SelectField name="status" label="Status reservasi">
+                  <option value="">Semua status</option>
+                  {reservationStates.map((state) => (
+                    <option key={state} value={state}>
+                      {reservationLabels[state]}
+                    </option>
+                  ))}
+                </SelectField>
+                <SelectField name="payment_state" label="Status pembayaran">
+                  <option value="">Semua pembayaran</option>
+                  {Object.entries(paymentLabels).map(([value, label]) => (
+                    <option key={value} value={value}>
+                      {label}
+                    </option>
+                  ))}
+                </SelectField>
                 <TextField
                   type="date"
                   name="start"
@@ -237,42 +259,31 @@ function ReservationList({ identity, disabled }: Props) {
                   ))}
                 </SelectField>
               </div>
-            </details>
+              <div className="mt-4 flex flex-wrap gap-3">
+                <Button type="submit" className="admin-compact-action">
+                  Terapkan filter
+                </Button>
+                <Button
+                  variant="secondary"
+                  type="reset"
+                  className="admin-compact-action"
+                  onClick={() => {
+                    setQuery('');
+                    setCursor(null);
+                    setBack([]);
+                    setFilterError('');
+                  }}
+                >
+                  Reset filter
+                </Button>
+              </div>
+            </div>
             {unitsError && (
               <Feedback kind="notice">
                 Pilihan unit belum dapat dimuat. Muat ulang data untuk mencoba
                 lagi; filter lain tetap dapat digunakan.
               </Feedback>
             )}
-            <div className="mt-4 flex flex-wrap gap-3">
-              <Button type="submit">Terapkan filter</Button>
-              <Button
-                variant="secondary"
-                onClick={() => {
-                  setRevision((n) => n + 1);
-                }}
-              >
-                Muat ulang data
-              </Button>
-              <Button
-                variant="secondary"
-                type="reset"
-                onClick={() => {
-                  setQuery('');
-                  setCursor(null);
-                  setBack([]);
-                  setFilterError('');
-                }}
-              >
-                Reset filter
-              </Button>
-              <Link
-                className="self-center font-semibold"
-                href="/admin/calendar"
-              >
-                Lihat kalender unit
-              </Link>
-            </div>
           </fieldset>
         </form>
         {filterError && <Feedback kind="error">{filterError}</Feedback>}
@@ -289,102 +300,88 @@ function ReservationList({ identity, disabled }: Props) {
         {loading && (
           <Feedback kind="loading">Memuat daftar reservasi…</Feedback>
         )}
-        {error && <Feedback kind="error">{error}</Feedback>}
+        {error && (
+          <Feedback kind="error">
+            {error}{' '}
+            <Button
+              variant="secondary"
+              disabled={disabled || manual}
+              onClick={() => setRevision((value) => value + 1)}
+            >
+              Coba lagi
+            </Button>
+          </Feedback>
+        )}
         {rows?.items.length === 0 && !loading && (
           <Feedback kind="empty">
             Tidak ada reservasi yang sesuai filter.
           </Feedback>
         )}
-        <ul className="m-0 grid list-none gap-4 p-0">
-          {rows?.items.map((r) => (
-            <li
-              key={r.id}
-              className="rounded-card border border-solid border-border border-l-4 border-l-accent bg-surface p-5 md:p-6"
-            >
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <div className="min-w-0">
-                  <p className="m-0 text-xs font-semibold uppercase tracking-wider text-text-muted">
-                    Reservasi
-                  </p>
-                  <h3 className="my-2 wrap-anywhere font-heading text-xl">
-                    {r.customer_name}
-                  </h3>
-                  <p className="my-1 break-all font-mono text-xs text-text-muted">
-                    {r.code}
-                  </p>
-                </div>
-                <ReservationStatus status={r.status} />
-              </div>
-              <p className="mb-2 font-semibold">
-                {periodText(r.rental_start, r.rental_end)} · {r.quantity} unit
-              </p>
-              <p className="mt-0 text-sm text-text-muted">
-                {r.units.map((u) => u.code).join(' · ')} ·{' '}
-                {r.fulfillment === 'DELIVERY' ? 'Diantar' : 'Diambil sendiri'}
-              </p>
-              <dl className="my-5 grid gap-4 border-y [border-top-style:solid] [border-bottom-style:solid] border-border py-4 sm:grid-cols-3 [&_dd]:m-0 [&_dd]:break-all">
-                <div>
-                  <dt className="text-sm text-text-muted">Total sewa</dt>
-                  <dd className="mt-1! font-semibold">
-                    {moneyText(r.rental_total)}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-sm text-text-muted">Penerimaan bersih</dt>
-                  <dd className="mt-1! font-semibold">
-                    {moneyText(r.net_paid)}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-sm text-text-muted">Sisa tagihan</dt>
-                  <dd className="mt-1! font-semibold">
-                    {moneyText(r.outstanding)}
-                  </dd>
-                </div>
-              </dl>
-              <div className="flex flex-wrap items-center justify-between gap-3">
+        <AdminRecordTable
+          label="Daftar reservasi"
+          columns={[
+            'Booking',
+            'Pemakaian dan unit',
+            'Status',
+            'Pembayaran',
+            'Aksi',
+          ]}
+          rows={(rows?.items ?? []).map((r) => ({
+            key: r.id,
+            cells: [
+              <>
+                <h3>{r.customer_name}</h3>
+                <p className="text-xs text-text-muted">{r.code}</p>
+              </>,
+              <>
+                <strong>
+                  {periodText(r.rental_start, r.rental_end)} · {r.quantity} unit
+                </strong>
+                <p className="text-xs text-text-muted">
+                  {r.units.map((unit) => unit.code).join(' · ')} ·{' '}
+                  {r.fulfillment === 'DELIVERY' ? 'Diantar' : 'Diambil sendiri'}
+                </p>
+              </>,
+              <ReservationStatus status={r.status} />,
+              <>
                 <StatusBadge tone="neutral">
                   {paymentLabels[r.aggregate_payment_state]}
                 </StatusBadge>
-                <Link
-                  className="inline-flex min-h-11 items-center font-semibold"
-                  href={'/admin/reservations/' + r.id}
-                >
-                  Buka reservasi <span className="sr-only">{r.code}</span> →
-                </Link>
-              </div>
-              {BigInt(r.unresolved_received_funds) > 0n && (
-                <p className="mb-0 text-sm text-warning">
-                  Dana perlu review: {moneyText(r.unresolved_received_funds)}.
-                  Belum menjadi kredit sewa.
+                <p>Total {moneyText(r.rental_total)}</p>
+                <p className="text-xs text-text-muted">
+                  Masuk {moneyText(r.net_paid)} · Sisa{' '}
+                  {moneyText(r.outstanding)}
                 </p>
-              )}
-            </li>
-          ))}
-        </ul>
+                {BigInt(r.unresolved_received_funds) > 0n && (
+                  <p className="text-xs text-warning">
+                    Perlu review {moneyText(r.unresolved_received_funds)}
+                  </p>
+                )}
+              </>,
+              <Link
+                className="inline-flex min-h-10 items-center font-semibold"
+                href={'/admin/reservations/' + r.id}
+              >
+                Buka reservasi <span className="sr-only">{r.code}</span> →
+              </Link>,
+            ],
+          }))}
+        />
         {rows && (
-          <div className="mt-5 flex flex-wrap gap-3">
-            <Button
-              variant="secondary"
-              disabled={disabled || manual || loading || !back.length}
-              onClick={() => {
-                setCursor(back.at(-1) ?? null);
-                setBack((b) => b.slice(0, -1));
-              }}
-            >
-              Halaman sebelumnya
-            </Button>
-            <Button
-              variant="secondary"
-              disabled={disabled || manual || loading || !rows.next_cursor}
-              onClick={() => {
-                setBack((b) => [...b, cursor]);
-                setCursor(rows.next_cursor);
-              }}
-            >
-              Halaman berikutnya
-            </Button>
-          </div>
+          <AdminPager
+            label="Halaman reservasi"
+            page={back.length + 1}
+            more={Boolean(rows.next_cursor)}
+            disabled={disabled || manual || loading}
+            onBack={() => {
+              setCursor(back.at(-1) ?? null);
+              setBack((b) => b.slice(0, -1));
+            }}
+            onNext={() => {
+              setBack((b) => [...b, cursor]);
+              setCursor(rows.next_cursor);
+            }}
+          />
         )}
       </section>
     </div>
@@ -457,7 +454,7 @@ function ReservationActions({
       }
     >
       <p className="break-all text-sm text-text-muted">
-        {detail.reservation.booking_code} · versi {detail.reservation.version}
+        {detail.reservation.booking_code}
       </p>
       {kind === 'reschedule' && (
         <>
@@ -563,13 +560,11 @@ function ReservationDetailView({
     <div className="space-y-6">
       <div className="flex flex-wrap justify-between gap-3">
         <Link href="/admin/reservations">← Daftar reservasi</Link>
-        <Button
-          variant="secondary"
+        <AdminRefreshButton
+          label="Muat ulang detail"
           disabled={disabled || Boolean(command)}
           onClick={() => setRevision((n) => n + 1)}
-        >
-          Muat ulang detail
-        </Button>
+        />
       </div>
       {message && <Feedback kind="notice">{message}</Feedback>}
       {loading && <Feedback kind="loading">Memuat detail reservasi…</Feedback>}

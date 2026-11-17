@@ -1,4 +1,7 @@
 'use client';
+
+import { AdminIcon, AdminRefreshButton } from '../components/admin/admin-icon';
+import { AdminRecordTable } from '../components/admin/record-table';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useAdminSession } from '../components/admin/session';
 import {
@@ -215,15 +218,14 @@ function Ledger({ identity, disabled, onLock }: Props) {
   return (
     <div className="space-y-6">
       {result && <Feedback kind="notice">{result}</Feedback>}
-      <section className={card}>
-        <h2 className="mt-0">Cari saldo booking</h2>
-        <p className="text-sm text-text-muted">
-          Cari kode booking untuk mencatat penerimaan manual, termasuk booking
-          yang belum memiliki percobaan pembayaran.
-        </p>
+      <details className="admin-filter-disclosure admin-filter-controls">
+        <summary className="admin-filter-toggle">
+          <AdminIcon name="search" />
+          Cari saldo booking
+        </summary>
         <form
           onSubmit={find}
-          className="mt-4 grid max-w-xl items-end gap-3 sm:grid-cols-[minmax(0,1fr)_auto] [&>div]:my-0"
+          className="admin-filter-panel grid max-w-xl items-end gap-3 sm:grid-cols-[minmax(0,1fr)_auto] [&>div]:my-0"
           aria-label="Cari saldo booking"
         >
           <TextField
@@ -233,7 +235,12 @@ function Ledger({ identity, disabled, onLock }: Props) {
             maxLength={64}
             disabled={blocked || lookupBusy}
           />
-          <Button type="submit" pending={lookupBusy} disabled={blocked}>
+          <Button
+            type="submit"
+            className="admin-compact-action"
+            pending={lookupBusy}
+            disabled={blocked}
+          >
             Cari booking
           </Button>
         </form>
@@ -256,49 +263,63 @@ function Ledger({ identity, disabled, onLock }: Props) {
             </Button>
           </div>
         )}
-      </section>
+      </details>
       <section className={card}>
         <h2 className="mt-0">Daftar pembayaran</h2>
-        <form
-          onSubmit={filter}
-          aria-label="Filter pembayaran"
-          className="mt-4 grid items-end gap-4 sm:grid-cols-2 xl:grid-cols-[repeat(3,minmax(0,1fr))_auto] [&>div]:my-0"
-        >
-          <SelectField
-            label="Sumber pembayaran"
-            name="source"
+        <div className="admin-filter-bar my-3">
+          <AdminRefreshButton
+            label="Muat ulang ledger"
             disabled={blocked}
-          >
-            <option value="">Semua sumber</option>
-            <option value="MIDTRANS">Midtrans</option>
-            <option value="MANUAL">Manual</option>
-          </SelectField>
-          <SelectField
-            label="Status pembayaran"
-            name="status"
-            disabled={blocked}
-          >
-            <option value="">Semua status</option>
-            {paymentStates.map((s) => (
-              <option key={s} value={s}>
-                {labels[s]}
-              </option>
-            ))}
-          </SelectField>
-          <TextField
-            label="Kode booking tepat"
-            name="booking_code"
-            maxLength={64}
-            disabled={blocked}
+            pending={loading}
+            onClick={() => setRevision((v) => v + 1)}
           />
-          <Button
-            type="submit"
-            disabled={blocked || loading}
-            className="justify-self-start xl:justify-self-end"
-          >
-            Terapkan filter
-          </Button>
-        </form>
+          <details className="admin-filter-disclosure admin-filter-controls">
+            <summary className="admin-filter-toggle">
+              <AdminIcon name="filter" />
+              Filter
+            </summary>
+            <form
+              onSubmit={filter}
+              aria-label="Filter pembayaran"
+              className="admin-filter-panel grid items-end gap-4 sm:grid-cols-2 xl:grid-cols-[repeat(3,minmax(0,1fr))_auto] [&>div]:my-0"
+            >
+              <SelectField
+                label="Sumber pembayaran"
+                name="source"
+                disabled={blocked}
+              >
+                <option value="">Semua sumber</option>
+                <option value="MIDTRANS">Midtrans</option>
+                <option value="MANUAL">Manual</option>
+              </SelectField>
+              <SelectField
+                label="Status pembayaran"
+                name="status"
+                disabled={blocked}
+              >
+                <option value="">Semua status</option>
+                {paymentStates.map((s) => (
+                  <option key={s} value={s}>
+                    {labels[s]}
+                  </option>
+                ))}
+              </SelectField>
+              <TextField
+                label="Kode booking tepat"
+                name="booking_code"
+                maxLength={64}
+                disabled={blocked}
+              />
+              <Button
+                type="submit"
+                disabled={blocked || loading}
+                className="admin-compact-action justify-self-start xl:justify-self-end"
+              >
+                Terapkan filter
+              </Button>
+            </form>
+          </details>
+        </div>
         {loading && <p role="status">Memuat ledger pembayaran…</p>}
         {error && <Feedback kind="error">{error}</Feedback>}
         {error && (
@@ -307,31 +328,30 @@ function Ledger({ identity, disabled, onLock }: Props) {
           </Button>
         )}
         {rows?.items.length === 0 && (
-          <p className="py-6 text-text-muted">
+          <p className="py-2 text-sm text-text-muted">
             Tidak ada pembayaran yang cocok dengan filter ini.
           </p>
         )}
         {rows && (
           <>
-            <ul className="list-none space-y-3 p-0">
-              {rows.items.map((p) => (
-                <li
-                  key={p.id}
-                  className="rounded-control border border-solid border-border p-4"
-                >
-                  <div className="flex flex-wrap justify-between gap-3">
-                    <div>
-                      <strong className="break-all">{p.booking_code}</strong>
-                      <p className="mb-1 text-sm">
-                        {p.source === 'MIDTRANS' ? 'Midtrans' : 'Manual'} ·{' '}
-                        {p.kind} · {labels[p.status]}
-                      </p>
-                    </div>
-                    <strong>{rupiah(p.amount)}</strong>
-                  </div>
-                  <p className="break-all text-xs text-text-muted">
-                    Referensi: {p.provider_order_id ?? p.reference ?? p.id}
-                  </p>
+            <AdminRecordTable
+              label="Daftar pembayaran"
+              columns={[
+                'Booking',
+                'Sumber dan jenis',
+                'Status',
+                'Jumlah',
+                'Aksi',
+              ]}
+              rows={rows.items.map((p) => ({
+                key: p.id,
+                cells: [
+                  <strong>{p.booking_code}</strong>,
+                  <>
+                    {p.source === 'MIDTRANS' ? 'Midtrans' : 'Manual'} · {p.kind}
+                  </>,
+                  labels[p.status],
+                  <strong className="tabular-nums">{rupiah(p.amount)}</strong>,
                   <Button
                     variant="secondary"
                     disabled={blocked || detailBusy}
@@ -343,38 +363,35 @@ function Ledger({ identity, disabled, onLock }: Props) {
                     }}
                   >
                     Detail pembayaran
-                  </Button>
-                </li>
-              ))}
-            </ul>
+                  </Button>,
+                ],
+              }))}
+            />
             <div className="flex flex-wrap gap-3">
-              <Button
-                variant="secondary"
-                disabled={blocked || loading || back.length === 0}
-                onClick={() => {
-                  setCursor(back.at(-1) ?? null);
-                  setBack((v) => v.slice(0, -1));
-                }}
-              >
-                Halaman sebelumnya
-              </Button>
-              <Button
-                variant="secondary"
-                disabled={blocked || loading || !rows.next_cursor}
-                onClick={() => {
-                  setBack((v) => [...v, cursor]);
-                  setCursor(rows.next_cursor);
-                }}
-              >
-                Halaman berikutnya
-              </Button>
-              <Button
-                variant="secondary"
-                disabled={blocked || loading}
-                onClick={() => setRevision((v) => v + 1)}
-              >
-                Muat ulang ledger
-              </Button>
+              {back.length > 0 && (
+                <Button
+                  variant="secondary"
+                  disabled={blocked || loading}
+                  onClick={() => {
+                    setCursor(back.at(-1) ?? null);
+                    setBack((v) => v.slice(0, -1));
+                  }}
+                >
+                  Halaman sebelumnya
+                </Button>
+              )}
+              {rows.next_cursor && (
+                <Button
+                  variant="secondary"
+                  disabled={blocked || loading}
+                  onClick={() => {
+                    setBack((v) => [...v, cursor]);
+                    setCursor(rows.next_cursor);
+                  }}
+                >
+                  Halaman berikutnya
+                </Button>
+              )}
             </div>
           </>
         )}
@@ -770,13 +787,11 @@ function Cases({ identity, disabled, onLock }: Props) {
           >
             Kasus berikutnya
           </Button>
-          <Button
-            variant="secondary"
+          <AdminRefreshButton
+            label="Muat ulang kasus"
             disabled={blocked || loading}
             onClick={() => setRevision((v) => v + 1)}
-          >
-            Muat ulang kasus
-          </Button>
+          />
         </div>
       </section>
       {selected && (
@@ -894,10 +909,6 @@ export function PaymentWorkspace() {
   const owner = state.identity.role === 'OWNER';
   return (
     <div className="space-y-6">
-      <p className="max-w-3xl text-text-muted">
-        Lihat pembayaran sewa, pengembalian dana, dan transaksi yang perlu
-        diperiksa. Deposit dicatat terpisah.
-      </p>
       <div className="flex flex-wrap gap-3" aria-label="Bagian pembayaran">
         <Button
           variant={tab === 'ledger' ? 'primary' : 'secondary'}

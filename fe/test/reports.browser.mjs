@@ -104,6 +104,7 @@ export async function checkReports(base) {
     await period
       .getByRole('heading', { name: 'Surplus kas operasional' })
       .waitFor();
+    await period.getByText('Rincian arus kas', { exact: true }).click();
     assert.match(await period.innerText(), /9\.007\.199\.254\.740\.993/);
     assert.match(await period.innerText(), /-Rp/);
     await page.getByLabel('Dari tanggal (WIB)').fill('2026-11-13');
@@ -120,6 +121,9 @@ export async function checkReports(base) {
     );
     await page.getByRole('button', { name: 'Tampilkan laporan' }).click();
     await filtered;
+    const breakdown = period.getByText('Rincian arus kas', { exact: true });
+    if ((await breakdown.locator('..').getAttribute('open')) === null)
+      await breakdown.click();
     await period.getByText('Penerimaan sewa bersih').waitFor();
     await assertResponsive(page, 'reports');
     empty = true;

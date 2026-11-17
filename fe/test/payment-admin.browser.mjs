@@ -302,6 +302,7 @@ export async function checkPaymentAdmin(base) {
       .click();
     await next;
     assert.ok(queries.some((q) => q.includes('after=opaque-next')));
+    await page.getByText('Filter', { exact: true }).click();
     const filter = page.getByRole('form', { name: 'Filter pembayaran' });
     await filter.getByLabel('Sumber pembayaran').selectOption('MANUAL');
     await filter.getByLabel('Kode booking tepat').fill('LMR-LEDGER');

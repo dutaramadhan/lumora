@@ -1,6 +1,8 @@
 'use client';
+
+import { AdminRefreshButton } from '../components/admin/admin-icon';
 import Link from 'next/link';
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useAdminSession } from '../components/admin/session';
 import {
   Button,
@@ -42,6 +44,7 @@ function CalendarView({ disabled }: { disabled: boolean }) {
   const summaryOpener = useRef<HTMLElement | null>(null);
   const [month, setMonth] = useState(() => todayJakarta().slice(0, 7)),
     [unit, setUnit] = useState(''),
+    [monthInput, setMonthInput] = useState(month),
     [cursor, setCursor] = useState<string | null>(null),
     [back, setBack] = useState<(string | null)[]>([]),
     [revision, setRevision] = useState(0),
@@ -82,108 +85,81 @@ function CalendarView({ disabled }: { disabled: boolean }) {
       });
     return () => abort.abort();
   }, [month, unit, cursor, revision, disabled]);
-  function change(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    const f = new FormData(e.currentTarget),
-      m = String(f.get('month') ?? '');
-    if (!/^[1-9][0-9]{3}-(0[1-9]|1[0-2])$/.test(m) || m > '9998-12') {
-      setError('Pilih bulan kalender yang valid.');
+  function changeMonth(value: string) {
+    setMonthInput(value);
+    if (!/^[1-9][0-9]{3}-(0[1-9]|1[0-2])$/.test(value) || value > '9998-12')
       return;
-    }
-    setMonth(m);
-    setUnit(String(f.get('unit') ?? ''));
+    setMonth(value);
     setCursor(null);
     setBack([]);
-    setRevision((n) => n + 1);
   }
   function shift(delta: number) {
     const d = new Date(month + '-01T00:00:00Z');
     d.setUTCMonth(d.getUTCMonth() + delta);
     const m = d.toISOString().slice(0, 7);
-    if (!/^[1-9][0-9]{3}-\d{2}$/.test(m) || m > '9998-12') return;
-    setMonth(m);
-    setCursor(null);
-    setBack([]);
+    changeMonth(m);
   }
   const days = data
     ? Math.round((Date.parse(data.end) - Date.parse(data.start)) / 86400000)
     : 0;
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <p className="m-0 max-w-2xl text-text-muted">
-          Telusuri pemakaian dan pemeliharaan per unit. Jadwal tidak menjamin
-          kesiapan fisik saat penyerahan.
-        </p>
-        <Link className="self-center font-semibold" href="/admin/reservations">
-          Buka daftar reservasi →
-        </Link>
-      </div>
+    <div className="space-y-3">
       <section
-        className="rounded-card border border-solid border-border bg-surface p-5 md:p-7"
+        className="admin-filters admin-filter-controls"
         aria-label="Pilihan kalender"
       >
-        <form
-          aria-label="Filter kalender"
-          onSubmit={change}
-          key={month + ':' + unit}
-        >
-          <fieldset
+        <div className="grid grid-cols-2 items-end gap-2 [&>div:has(>label)]:my-0 lg:grid-cols-[minmax(9rem,13rem)_minmax(8rem,13rem)_auto]">
+          <TextField
+            label="Bulan kalender"
+            type="month"
+            value={monthInput}
+            min="1000-01"
+            max="9998-12"
             disabled={disabled || loading}
-            className="m-0 min-w-0 border-0 p-0"
+            onChange={(event) => changeMonth(event.target.value)}
+          />
+          <SelectField
+            label="Unit kalender"
+            value={unit}
+            disabled={disabled || loading}
+            onChange={(event) => {
+              setUnit(event.target.value);
+              setCursor(null);
+              setBack([]);
+            }}
           >
-            <div className="grid items-end gap-x-5 md:grid-cols-[1fr_1fr_auto]">
-              <TextField
-                name="month"
-                type="month"
-                label="Bulan kalender"
-                required
-                defaultValue={month}
-                min="1000-01"
-                max="9998-12"
-              />
-              <SelectField
-                name="unit"
-                label="Unit kalender"
-                defaultValue={unit}
-              >
-                <option value="">Semua unit</option>
-                {unitOptions.map((u) => (
-                  <option key={u.id} value={u.id}>
-                    {u.code}
-                  </option>
-                ))}
-              </SelectField>
-              <Button type="submit" className="my-5">
-                Tampilkan kalender
-              </Button>
-            </div>
-          </fieldset>
-        </form>
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t [border-top-style:solid] border-border pt-4">
-          <div className="flex gap-2">
+            <option value="">Semua unit</option>
+            {unitOptions.map((u) => (
+              <option key={u.id} value={u.id}>
+                {u.code}
+              </option>
+            ))}
+          </SelectField>
+          <div className="col-span-2 flex flex-wrap gap-2 lg:col-span-1">
             <Button
               variant="secondary"
               disabled={disabled || loading}
+              aria-label="Bulan sebelumnya"
+              className="admin-compact-action admin-icon-action"
               onClick={() => shift(-1)}
             >
-              Bulan sebelumnya
+              ←
             </Button>
             <Button
               variant="secondary"
               disabled={disabled || loading}
+              aria-label="Bulan berikutnya"
+              className="admin-compact-action admin-icon-action"
               onClick={() => shift(1)}
             >
-              Bulan berikutnya
+              →
             </Button>
+            <AdminRefreshButton
+              label="Muat ulang kalender"
+              disabled={disabled || loading}
+              onClick={() => setRevision((n) => n + 1)}
+            />
           </div>
-          <Button
-            variant="secondary"
-            disabled={disabled || loading}
-            onClick={() => setRevision((n) => n + 1)}
-          >
-            Muat ulang kalender
-          </Button>
         </div>
       </section>
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -191,6 +167,7 @@ function CalendarView({ disabled }: { disabled: boolean }) {
         <div className="flex flex-wrap gap-2" aria-label="Tampilan kalender">
           <Button
             variant={layout === 'lanes' ? 'primary' : 'secondary'}
+            className="admin-compact-action"
             aria-pressed={layout === 'lanes'}
             onClick={() => setLayout('lanes')}
           >
@@ -198,6 +175,7 @@ function CalendarView({ disabled }: { disabled: boolean }) {
           </Button>
           <Button
             variant={layout === 'list' ? 'primary' : 'secondary'}
+            className="admin-compact-action"
             aria-pressed={layout === 'list'}
             onClick={() => setLayout('list')}
           >
@@ -205,11 +183,10 @@ function CalendarView({ disabled }: { disabled: boolean }) {
           </Button>
         </div>
       </div>
-      <Feedback kind="notice">
-        Hold tercatat, booking terkonfirmasi, dan pemeliharaan ditampilkan
-        dengan label berbeda. Pengembalian dan inspeksi tetap harus lolos
-        pemeriksaan stok.
-      </Feedback>
+      <p className="m-0 text-xs text-text-muted">
+        Jadwal berisi reservasi dan pemeliharaan. Kesiapan unit diperiksa saat
+        serah terima.
+      </p>
       {loading && <Feedback kind="loading">Memuat kalender unit…</Feedback>}
       {error && <Feedback kind="error">{error}</Feedback>}
       {data && (
@@ -229,56 +206,57 @@ function CalendarView({ disabled }: { disabled: boolean }) {
           {layout === 'lanes' ? (
             <div
               role="region"
-              aria-label="Jadwal bulanan per unit"
+              aria-label="Jadwal bulanan per unit, geser untuk melihat tanggal berikutnya"
               tabIndex={0}
-              className="max-w-full overflow-x-auto rounded-card border border-solid border-border bg-surface p-4 md:p-6"
+              className="max-w-full overflow-x-auto rounded-card border border-solid border-border bg-surface"
             >
-              <p className="mt-0 text-sm text-text-muted">
-                Geser jalur untuk melihat seluruh tanggal, atau gunakan Daftar
-                jadwal.
-              </p>
-              <div className="min-w-[72rem] space-y-6">
+              <div
+                className="admin-calendar-grid"
+                style={{
+                  gridTemplateColumns: `8.25rem repeat(${days}, minmax(2rem, 1fr))`,
+                }}
+              >
+                <span className="admin-calendar-unit bg-surface-soft font-semibold">
+                  Unit
+                </span>
+                {Array.from({ length: days }, (_, day) => (
+                  <span
+                    key={day}
+                    aria-hidden="true"
+                    className="border-b border-border bg-surface-soft py-2 text-center text-xs text-text-muted"
+                  >
+                    {day + 1}
+                  </span>
+                ))}
                 {data.units.map((u) => (
-                  <section key={u.id} aria-label={'Jadwal ' + u.code}>
-                    <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-                      <h3 className="m-0 text-lg">{u.code}</h3>
-                      <span className="text-sm text-text-muted">
-                        {u.is_active ? 'Aktif' : 'Nonaktif'} · kondisi{' '}
+                  <section
+                    key={u.id}
+                    aria-label={'Jadwal ' + u.code}
+                    className="col-span-full grid grid-cols-subgrid"
+                  >
+                    <div className="admin-calendar-unit border-t border-border bg-surface">
+                      <h3 className="m-0 text-sm font-semibold">{u.code}</h3>
+                      <p className="m-0 text-xs text-text-muted">
+                        {u.is_active ? 'Aktif' : 'Nonaktif'} ·{' '}
                         {u.condition === 'GOOD'
-                          ? 'baik'
+                          ? 'Baik'
                           : u.condition === 'DAMAGED'
-                            ? 'rusak'
+                            ? 'Rusak'
                             : u.condition === 'MINOR_DAMAGE'
-                              ? 'rusak ringan'
-                              : 'belum dinilai'}
-                      </span>
-                    </div>
-                    {u.unresolved_physical_history && (
-                      <p className="text-sm text-warning">
-                        Ada handoff yang belum lolos pengembalian/inspeksi.
-                        Jadwal kosong tidak menghapus hambatan fisik ini.
+                              ? 'Rusak ringan'
+                              : 'Belum dinilai'}
                       </p>
-                    )}
-                    <div
-                      className="grid border-b [border-bottom-style:solid] border-border"
-                      style={{
-                        gridTemplateColumns: `repeat(${days},minmax(0,1fr))`,
-                      }}
-                      aria-hidden="true"
-                    >
-                      {Array.from({ length: days }, (_, n) => (
-                        <span
-                          key={n}
-                          className="border-r [border-right-style:solid] border-border p-2 text-center text-xs text-text-muted"
-                        >
-                          {n + 1}
-                        </span>
-                      ))}
+                      {u.unresolved_physical_history && (
+                        <p className="m-0 text-xs font-semibold text-warning">
+                          Perlu inspeksi
+                        </p>
+                      )}
                     </div>
                     <ol
-                      className="m-0 grid list-none gap-y-2 p-0 py-3"
+                      className="admin-calendar-lane col-[2/-1] m-0 grid list-none gap-y-1 border-t border-border px-0 py-1"
                       style={{
                         gridTemplateColumns: `repeat(${days},minmax(0,1fr))`,
+                        backgroundSize: `calc(100% / ${days}) 100%`,
                       }}
                     >
                       {data.items
@@ -310,7 +288,7 @@ function CalendarView({ disabled }: { disabled: boolean }) {
                             >
                               <button
                                 type="button"
-                                className={`h-full min-h-16 w-full cursor-pointer rounded-control border px-2 py-3 text-left text-xs font-semibold wrap-anywhere focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${e.kind === 'MAINTENANCE' ? 'border-dashed border-warning bg-surface-soft text-warning' : e.status === 'AWAITING_PAYMENT' ? 'border-dashed border-accent bg-surface-soft text-primary' : 'border-solid border-primary bg-primary text-surface'}`}
+                                className={`h-full min-h-9 w-full cursor-pointer rounded-control border px-1.5 py-1 text-left text-xs font-semibold wrap-anywhere focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${e.kind === 'MAINTENANCE' ? 'border-dashed border-warning bg-surface-soft text-warning' : e.status === 'AWAITING_PAYMENT' ? 'border-dashed border-accent bg-surface-soft text-primary' : 'border-solid border-primary bg-primary text-surface'}`}
                                 onClick={(event) => {
                                   summaryOpener.current = event.currentTarget;
                                   setSelected(e);
@@ -318,10 +296,14 @@ function CalendarView({ disabled }: { disabled: boolean }) {
                                 aria-label={`${entryLabel(e)} ${e.booking_code ?? u.code}, ${periodText(e.start_date, e.end_date)}`}
                               >
                                 <span className="block truncate">
-                                  {entryLabel(e)}
+                                  {e.kind === 'MAINTENANCE'
+                                    ? 'Rawat'
+                                    : e.status === 'AWAITING_PAYMENT'
+                                      ? 'Menunggu bayar'
+                                      : entryLabel(e)}
                                 </span>
                                 {e.booking_code && (
-                                  <span className="mt-1 block truncate">
+                                  <span className="block truncate">
                                     {e.booking_code}
                                   </span>
                                 )}
@@ -340,7 +322,7 @@ function CalendarView({ disabled }: { disabled: boolean }) {
                 {data.items.map((e) => (
                   <li
                     key={e.kind + e.id}
-                    className="rounded-card border border-solid border-border bg-surface p-5"
+                    className="rounded-card border border-solid border-border bg-surface p-3"
                   >
                     <div className="flex flex-wrap items-start justify-between gap-3">
                       <h3 className="m-0 text-lg">
@@ -432,28 +414,30 @@ function CalendarView({ disabled }: { disabled: boolean }) {
               </p>
             </section>
           )}
-          <div className="flex flex-wrap gap-3">
-            <Button
-              variant="secondary"
-              disabled={disabled || loading || !back.length}
-              onClick={() => {
-                setCursor(back.at(-1) ?? null);
-                setBack((b) => b.slice(0, -1));
-              }}
-            >
-              Jadwal sebelumnya
-            </Button>
-            <Button
-              variant="secondary"
-              disabled={disabled || loading || !data.next_cursor}
-              onClick={() => {
-                setBack((b) => [...b, cursor]);
-                setCursor(data.next_cursor);
-              }}
-            >
-              Jadwal berikutnya
-            </Button>
-          </div>
+          {(back.length > 0 || data.next_cursor) && (
+            <div className="flex flex-wrap gap-3">
+              <Button
+                variant="secondary"
+                disabled={disabled || loading || !back.length}
+                onClick={() => {
+                  setCursor(back.at(-1) ?? null);
+                  setBack((b) => b.slice(0, -1));
+                }}
+              >
+                Jadwal sebelumnya
+              </Button>
+              <Button
+                variant="secondary"
+                disabled={disabled || loading || !data.next_cursor}
+                onClick={() => {
+                  setBack((b) => [...b, cursor]);
+                  setCursor(data.next_cursor);
+                }}
+              >
+                Jadwal berikutnya
+              </Button>
+            </div>
+          )}
         </>
       )}
     </div>

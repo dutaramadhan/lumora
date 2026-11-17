@@ -1,5 +1,7 @@
 'use client';
 
+import { AdminRefreshButton } from '../components/admin/admin-icon';
+
 import { useEffect, useRef, useState } from 'react';
 import { useDirty } from '../components/admin/use-dirty';
 import {
@@ -243,16 +245,14 @@ export function RentalPackageEditor({
             Tambah paket
           </Button>
         )}
-        <Button
-          variant="secondary"
+        <AdminRefreshButton
+          label="Muat ulang paket"
           disabled={busy}
           onClick={() => {
             if (dirty) setDialog({ kind: 'reload' });
             else reload();
           }}
-        >
-          Muat ulang paket
-        </Button>
+        />
       </div>
       {packages?.length === 0 && selection === '' && (
         <Feedback kind="empty">Belum ada paket sewa.</Feedback>

@@ -1,4 +1,7 @@
 'use client';
+
+import { AdminIcon } from '../components/admin/admin-icon';
+import { AdminRecordTable } from '../components/admin/record-table';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { useAdminSession } from '../components/admin/session';
@@ -18,6 +21,7 @@ import {
   dateText,
   moneyText,
   periodText,
+  lastUsage,
   ReservationStatus,
   timeText,
   todayJakarta,
@@ -151,113 +155,137 @@ function FulfillmentList({ disabled }: { disabled: boolean }) {
       setError(e instanceof Error ? e.message : 'Periksa tanggal.');
     }
   }
+  const filters = new URLSearchParams(query);
+  const presets = [
+    { label: 'Hari ini', from: 0, to: 0 },
+    { label: 'Mendatang (31 hari)', from: 0, to: 30 },
+    { label: 'Selesai (31 hari)', from: -30, to: 0, status: 'COMPLETED' },
+  ];
+  function dateAt(offset: number) {
+    return new Date(
+      Date.parse(todayJakarta() + 'T00:00:00Z') + offset * 86400000,
+    )
+      .toISOString()
+      .slice(0, 10);
+  }
   return (
     <>
-      <p>
-        Jadwal pengiriman dan pengambilan pelanggan. Daftar ini bukan
-        pemeriksaan ketersediaan atau kesiapan fisik.
-      </p>
-      <div className="flex flex-wrap gap-3">
-        <Button
-          disabled={disabled}
-          onClick={() => {
-            const p = usagePeriod({
-              mode: 'single',
-              start: todayJakarta(),
-              last: '',
-              quantity: '1',
-            });
-            setQuery(
-              new URLSearchParams({
-                start: p.start,
-                end: p.end,
-                page: '1',
-              }).toString(),
-            );
-          }}
-        >
-          Hari ini
-        </Button>
-        <Button
-          disabled={disabled}
-          variant="secondary"
-          onClick={() => {
+      <div className="admin-filter-bar">
+        <div className="flex flex-wrap gap-2" aria-label="Periode pengiriman">
+          {presets.map(({ label, from, to, status }) => {
             const p = usagePeriod({
               mode: 'range',
-              start: todayJakarta(),
-              last: new Date(
-                Date.parse(todayJakarta() + 'T00:00:00Z') + 30 * 86400000,
-              )
-                .toISOString()
-                .slice(0, 10),
+              start: dateAt(from),
+              last: dateAt(to),
               quantity: '1',
             });
-            setQuery(
-              new URLSearchParams({
-                start: p.start,
-                end: p.end,
-                page: '1',
-              }).toString(),
+            const active =
+              filters.get('start') === p.start &&
+              filters.get('end') === p.end &&
+              (filters.get('status') ?? '') === (status ?? '') &&
+              !filters.has('method');
+            return (
+              <Button
+                key={label}
+                className="admin-compact-action"
+                disabled={disabled}
+                variant={active ? 'primary' : 'secondary'}
+                aria-pressed={active}
+                onClick={() => {
+                  setQuery(
+                    new URLSearchParams({
+                      start: p.start,
+                      end: p.end,
+                      page: '1',
+                      ...(status ? { status } : {}),
+                    }).toString(),
+                  );
+                  setError('');
+                }}
+              >
+                {label}
+              </Button>
             );
-          }}
-        >
-          Mendatang (31 hari)
-        </Button>
+          })}
+        </div>
+        <details className="admin-filter-disclosure admin-filter-controls">
+          <summary className="admin-filter-toggle">
+            <AdminIcon name="filter" />
+            Filter
+          </summary>
+          <form
+            className="admin-filter-panel"
+            aria-label="Filter pengiriman"
+            key={[
+              filters.get('start'),
+              filters.get('end'),
+              filters.get('method'),
+              filters.get('status'),
+            ].join('/')}
+            onSubmit={(e) => {
+              e.preventDefault();
+              filter(e.currentTarget);
+            }}
+          >
+            <fieldset
+              disabled={disabled}
+              className="m-0 grid min-w-0 items-start gap-x-4 border-0 p-0 sm:grid-cols-2 xl:grid-cols-4"
+            >
+              <TextField
+                label="Mulai jadwal"
+                name="start"
+                type="date"
+                defaultValue={filters.get('start') ?? todayJakarta()}
+                required
+              />
+              <TextField
+                label="Tanggal terakhir"
+                name="last"
+                type="date"
+                defaultValue={lastUsage(filters.get('end')!)}
+                required
+              />
+              <SelectField
+                label="Metode penerimaan"
+                name="method"
+                defaultValue={filters.get('method') ?? ''}
+              >
+                <option value="">Semua metode</option>
+                <option value="DELIVERY">Diantar</option>
+                <option value="PICKUP">Diambil pelanggan</option>
+              </SelectField>
+              <SelectField
+                label="Status reservasi"
+                name="status"
+                defaultValue={filters.get('status') ?? ''}
+              >
+                <option value="">Semua status</option>
+                {(
+                  [
+                    'CONFIRMED',
+                    'PREPARING',
+                    'READY',
+                    'ON_RENT',
+                    'RETURNED',
+                    'COMPLETED',
+                    'CANCELLED',
+                  ] as const
+                ).map((s) => (
+                  <option key={s} value={s}>
+                    {reservationLabels[s]}
+                  </option>
+                ))}
+              </SelectField>
+              <Button
+                type="submit"
+                className="admin-compact-action justify-self-start"
+              >
+                Terapkan
+              </Button>
+            </fieldset>
+          </form>
+        </details>
       </div>
-      <form
-        aria-label="Filter pengiriman"
-        onSubmit={(e) => {
-          e.preventDefault();
-          filter(e.currentTarget);
-        }}
-      >
-        <fieldset
-          disabled={disabled}
-          className="m-0 grid min-w-0 items-start gap-x-4 border-0 p-0 sm:grid-cols-2 xl:grid-cols-4"
-        >
-          <TextField
-            label="Dari tanggal jadwal"
-            name="start"
-            type="date"
-            defaultValue={todayJakarta()}
-            required
-          />
-          <TextField
-            label="Sampai tanggal jadwal"
-            name="last"
-            type="date"
-            defaultValue={todayJakarta()}
-            hint="Tanggal terakhir termasuk dalam pencarian."
-            required
-          />
-          <SelectField label="Metode penerimaan" name="method">
-            <option value="">Semua metode</option>
-            <option value="DELIVERY">Diantar</option>
-            <option value="PICKUP">Diambil pelanggan</option>
-          </SelectField>
-          <SelectField label="Status reservasi" name="status">
-            <option value="">Semua status</option>
-            {(
-              [
-                'CONFIRMED',
-                'PREPARING',
-                'READY',
-                'ON_RENT',
-                'RETURNED',
-                'COMPLETED',
-                'CANCELLED',
-              ] as const
-            ).map((s) => (
-              <option key={s} value={s}>
-                {reservationLabels[s]}
-              </option>
-            ))}
-          </SelectField>
-          <Button type="submit" className="justify-self-start">
-            Terapkan filter
-          </Button>
-        </fieldset>
-      </form>
       {busy && <Feedback kind="loading">Memuat jadwal…</Feedback>}
       {error && (
         <Feedback kind="error">
@@ -286,43 +314,45 @@ function FulfillmentList({ disabled }: { disabled: boolean }) {
               Tidak ada pengiriman atau pickup dalam filter ini.
             </Feedback>
           )}
-          <div className="grid gap-4 lg:grid-cols-2">
-            {current.items.map((r) => (
-              <article
-                key={r.id}
-                className="rounded-card border border-solid border-border bg-surface p-5 wrap-anywhere"
-              >
-                <h2 className="mt-0">
-                  <Link href={`/admin/deliveries/${r.id}`}>{r.code}</Link>
-                </h2>
-                <ReservationStatus status={r.status} />
-                <p>
-                  {r.customer_name} · {r.quantity} unit ·{' '}
-                  {r.fulfillment === 'DELIVERY'
-                    ? 'Diantar'
-                    : 'Diambil pelanggan'}
-                </p>
-                <p>
-                  Rencana: {dateText(r.scheduled_date)}
+          <AdminRecordTable
+            label="Jadwal pengiriman dan pickup"
+            columns={['Booking', 'Jadwal', 'Metode', 'Status']}
+            rows={current.items.map((r) => ({
+              key: r.id,
+              cells: [
+                <>
+                  <h2>
+                    <Link href={`/admin/deliveries/${r.id}`}>{r.code}</Link>
+                  </h2>
+                  <p>
+                    {r.customer_name} · {r.quantity} unit
+                  </p>
+                </>,
+                <>
                   {r.preferred_time
-                    ? ' · ' + timeText(r.preferred_time)
-                    : ' · Jam belum ditetapkan'}
-                </p>
-                <p>Pemakaian: {periodText(r.rental_start, r.rental_end)}</p>
-                <p>Lihat detail untuk waktu dan bukti penyerahan aktual.</p>
-              </article>
-            ))}
-          </div>
-          <Pager
-            page={current.page}
-            more={current.has_more}
-            disabled={disabled || busy}
-            onPage={(n) => {
-              const q = new URLSearchParams(query);
-              q.set('page', String(n));
-              setQuery(q.toString());
-            }}
+                    ? timeText(r.preferred_time)
+                    : dateText(r.scheduled_date)}
+                  <p className="text-xs text-text-muted">
+                    Sewa {periodText(r.rental_start, r.rental_end)}
+                  </p>
+                </>,
+                r.fulfillment === 'DELIVERY' ? 'Diantar' : 'Diambil pelanggan',
+                <ReservationStatus status={r.status} />,
+              ],
+            }))}
           />
+          {(current.page > 1 || current.has_more) && (
+            <Pager
+              page={current.page}
+              more={current.has_more}
+              disabled={disabled || busy}
+              onPage={(n) => {
+                const q = new URLSearchParams(query);
+                q.set('page', String(n));
+                setQuery(q.toString());
+              }}
+            />
+          )}
         </>
       )}
     </>

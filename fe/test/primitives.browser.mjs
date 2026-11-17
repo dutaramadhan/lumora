@@ -159,12 +159,12 @@ export async function checkPrimitives(base) {
           1,
         );
         checks++;
-        const list = screen.getByRole('list', { name: 'Daftar pengguna' });
+        const list = screen.getByRole('table', { name: 'Daftar pengguna' });
         const originalViewport = page.viewportSize();
         await page.setViewportSize({ width: 1440, height: 900 });
         assert.ok(
           await list.evaluate((element) => {
-            const rows = Array.from(element.children);
+            const rows = Array.from(element.querySelectorAll('tbody tr'));
             const bounds = (row, index) =>
               row.children[index].getBoundingClientRect();
             return (

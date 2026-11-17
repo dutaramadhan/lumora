@@ -12,6 +12,7 @@ import {
   canVisitAdmin,
 } from '../../lib/admin-navigation';
 import type { AdminRole } from '../../lib/api/admin';
+import { AdminIcon } from './admin-icon';
 import { useAdminSession } from './session';
 import { SignIn } from './sign-in';
 
@@ -34,18 +35,19 @@ function AdminNavigation({
         if (!visible.length) return null;
         return (
           <section key={label} aria-label={label}>
-            <p>{label}</p>
+            {label !== 'Ringkasan' && <p>{label}</p>}
             <ul>
               {visible.map((entry) => (
                 <li key={entry.href}>
                   <Link
                     href={entry.href}
                     prefetch={false}
+                    title={entry.label}
                     aria-current={entry.href === active ? 'page' : undefined}
                     onClick={() => onNavigate?.()}
                   >
-                    <span aria-hidden="true">{entry.icon}</span>
-                    {entry.label}
+                    <AdminIcon name={entry.icon} />
+                    <span className="admin-nav-label">{entry.label}</span>
                   </Link>
                 </li>
               ))}
@@ -61,6 +63,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
   const { state, refresh, logout } = useAdminSession();
   const path = usePathname();
   const [open, setOpen] = useState(false);
+  const [compact, setCompact] = useState(false);
   const main = useRef<HTMLElement>(null);
   const focused = useRef('');
   useEffect(() => {
@@ -107,6 +110,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
     );
   if (path === '/admin/login') return <SignIn />;
   const allowed = canVisitAdmin(path, state.identity.role);
+  const section = adminSection(path);
   return (
     <>
       {state.validating && (
@@ -117,6 +121,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
       <div
         key={state.generation}
         className="admin-workspace"
+        data-compact-nav={compact || undefined}
         data-admin-private="true"
         hidden={state.validating}
       >
@@ -132,7 +137,8 @@ export function AdminShell({ children }: { children: ReactNode }) {
             href="/admin"
             aria-label="Lumora — Dashboard"
           >
-            Lumora
+            <AdminIcon name="layers" />
+            <span className="admin-wordmark-full">Lumora</span>
           </Link>
           <AdminNavigation path={path} role={state.identity.role} />
         </aside>
@@ -147,6 +153,15 @@ export function AdminShell({ children }: { children: ReactNode }) {
                 onClick={() => setOpen(true)}
               >
                 <span aria-hidden="true">☰</span> Menu administrasi
+              </button>
+              <button
+                className="admin-collapse-toggle"
+                type="button"
+                aria-pressed={compact}
+                aria-label="Ringkas navigasi"
+                onClick={() => setCompact((value) => !value)}
+              >
+                <span aria-hidden="true">{compact ? '→' : '←'}</span>
               </button>
               <Link href="/" className="admin-site-link">
                 Lihat situs
@@ -187,12 +202,12 @@ export function AdminShell({ children }: { children: ReactNode }) {
             tabIndex={-1}
             key={path}
           >
-            {path !== '/admin' && (
+            {section?.href !== path && (
               <p
                 data-breadcrumb
                 className="text-text-muted text-[0.9375rem] my-[0_1.5rem]"
               >
-                Administrasi / {adminSection(path)?.label ?? 'Halaman'}
+                Administrasi / {section?.label ?? 'Halaman'}
               </p>
             )}
             {allowed ? (

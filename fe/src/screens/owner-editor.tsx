@@ -1,4 +1,6 @@
 'use client';
+
+import { AdminRefreshButton } from '../components/admin/admin-icon';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
@@ -62,9 +64,9 @@ function EditorSection({
       id={id}
       tabIndex={-1}
       aria-labelledby={`${id}-title`}
-      className="scroll-mt-6 rounded-card border border-solid border-border bg-surface p-5 md:p-7"
+      className="scroll-mt-6 rounded-card border border-solid border-border bg-surface p-4 md:p-5"
     >
-      <h2 id={`${id}-title`} className="text-2xl font-medium mt-0 mb-6">
+      <h2 id={`${id}-title`} className="mt-0 mb-4 text-lg font-bold">
         {title}
       </h2>
       {children}
@@ -81,7 +83,7 @@ function EditorNavigation({
   return (
     <nav
       aria-label={label}
-      className="my-6 flex flex-wrap gap-x-5 gap-y-2 rounded-card bg-surface-soft p-4 text-sm"
+      className="my-3 flex flex-wrap gap-x-4 rounded-card bg-surface-soft px-4 text-sm font-semibold"
     >
       {items.map(([id, text]) => (
         <a
@@ -101,23 +103,33 @@ function Confirmation({
   label,
   disabled = false,
   primary = false,
+  refresh = false,
 }: {
   onConfirm: () => void;
   children: ReactNode;
   label: string;
   disabled?: boolean;
   primary?: boolean;
+  refresh?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <Button
-        disabled={disabled}
-        variant={primary ? 'primary' : 'secondary'}
-        onClick={() => setOpen(true)}
-      >
-        {label}
-      </Button>
+      {refresh ? (
+        <AdminRefreshButton
+          label={label}
+          disabled={disabled}
+          onClick={() => setOpen(true)}
+        />
+      ) : (
+        <Button
+          disabled={disabled}
+          variant={primary ? 'primary' : 'secondary'}
+          onClick={() => setOpen(true)}
+        >
+          {label}
+        </Button>
+      )}
       <Dialog
         open={open}
         title={label}
@@ -343,11 +355,11 @@ function SettingsForm({
       <EditorNavigation
         label="Bagian pengaturan bisnis"
         items={[
-          ['settings-base', '01 / Dasar sewa'],
-          ['settings-deposit', '02 / Deposit & pengambilan'],
-          ['settings-regions', '03 / Pengiriman'],
-          ['settings-terms', '04 / Ketentuan'],
-          ['settings-review', '05 / Review & simpan'],
+          ['settings-base', 'Aturan sewa'],
+          ['settings-deposit', 'Tarif & deposit'],
+          ['settings-regions', 'Pengiriman'],
+          ['settings-terms', 'Ketentuan & kebijakan'],
+          ['settings-review', 'Simpan & setujui'],
         ]}
       />
       <form
@@ -389,7 +401,15 @@ function SettingsForm({
           <legend className="font-semibold px-[0.4rem]">
             Konfigurasi bisnis
           </legend>
-          <EditorSection id="settings-base" title="01 / Dasar penyewaan">
+          {dirty && (
+            <div className="sticky top-0 z-10 flex flex-wrap items-center justify-between gap-2 rounded-card border border-solid border-border bg-surface px-4 py-2">
+              <span className="text-sm text-text-muted">
+                Perubahan belum tersimpan.
+              </span>
+              <Button type="submit">Simpan draft pengaturan</Button>
+            </div>
+          )}
+          <EditorSection id="settings-base" title="Aturan sewa">
             <SelectField
               label="Tujuan konfigurasi"
               value={draft.purpose}
@@ -424,36 +444,33 @@ function SettingsForm({
                   }
                 />
               ))}
-              <TextField
-                label="Persentase DP"
-                type="number"
-                min={1}
-                max={100}
-                required
-                value={draft.dp_percent}
-                onChange={(e) => set('dp_percent', Number(e.target.value))}
-              />
             </div>
           </EditorSection>
-          <EditorSection
-            id="settings-deposit"
-            title="02 / Deposit & pengambilan"
-          >
+          <EditorSection id="settings-deposit" title="Tarif & deposit">
             <Money
               label="Deposit per unit"
               value={draft.deposit_per_unit ?? ''}
               onChange={(value) => set('deposit_per_unit', value || null)}
             />
-            <CheckboxField
-              label="Pengambilan sendiri tersedia"
-              checked={draft.pickup_enabled}
-              onChange={(e) => set('pickup_enabled', e.target.checked)}
+            <TextField
+              label="Persentase DP"
+              type="number"
+              min={1}
+              max={100}
+              required
+              value={draft.dp_percent}
+              onChange={(e) => set('dp_percent', Number(e.target.value))}
             />
           </EditorSection>
           <EditorSection
             id="settings-regions"
             title="Wilayah dan biaya pengiriman"
           >
+            <CheckboxField
+              label="Pengambilan sendiri tersedia"
+              checked={draft.pickup_enabled}
+              onChange={(e) => set('pickup_enabled', e.target.checked)}
+            />
             {draft.regions.map((region, index) => (
               <fieldset
                 className="min-w-0 border border-solid border-border bg-surface p-5 my-5 rounded-card"
@@ -556,17 +573,8 @@ function SettingsForm({
               ),
             )}
           </EditorSection>
-          <EditorSection id="settings-review" title="06 / Review dan simpan">
-            {dirty && (
-              <Feedback kind="notice">
-                Ada perubahan pengaturan belum tersimpan. Draft tidak langsung
-                berlaku publik.
-              </Feedback>
-            )}
-            <div className="flex flex-wrap gap-3 my-4">
-              <Button type="submit" disabled={!dirty}>
-                Simpan draft pengaturan
-              </Button>
+          <EditorSection id="settings-review" title="Simpan dan setujui">
+            <div className="flex flex-wrap gap-3">
               <Confirmation
                 label="Setujui konfigurasi tersimpan"
                 disabled={
@@ -720,6 +728,7 @@ export function OwnerEditor({ section }: { section: 'product' | 'settings' }) {
       {!loading && (section !== 'product' || error) && (
         <Confirmation
           label="Muat ulang data"
+          refresh
           disabled={busy}
           onConfirm={() => setRevision((v) => v + 1)}
         >
@@ -1017,15 +1026,13 @@ function PhotoEditor({
             <Button type="submit" disabled={!file}>
               Unggah foto
             </Button>
-            <Button
-              variant="secondary"
+            <AdminRefreshButton
+              label="Muat ulang foto"
               onClick={() => {
                 setPhotos(null);
                 setRevision((v) => v + 1);
               }}
-            >
-              Muat ulang foto
-            </Button>
+            />
           </div>
         </fieldset>
       </form>

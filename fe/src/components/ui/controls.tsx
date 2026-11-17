@@ -30,7 +30,7 @@ type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
   ref?: Ref<HTMLButtonElement>;
   variant?: 'primary' | 'secondary' | 'danger';
   pending?: boolean;
-  pendingLabel?: string;
+  pendingLabel?: ReactNode;
 };
 export function Button({
   type = 'button',
@@ -241,6 +241,7 @@ export function Feedback({
 }) {
   return (
     <div
+      data-feedback={kind}
       role={kind === 'error' ? 'alert' : 'status'}
       aria-atomic="true"
       className={`my-4 p-4 border border-solid border-current border-s-4 rounded-control leading-[1.7] wrap-anywhere ${toneClasses[kind === 'error' ? 'danger' : 'info']}`}

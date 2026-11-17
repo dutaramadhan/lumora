@@ -395,7 +395,7 @@ export async function checkOwnerEditor(base) {
         name: 'Bagian pengaturan bisnis',
         exact: true,
       })
-      .getByRole('link', { name: '04 / Ketentuan', exact: true })
+      .getByRole('link', { name: 'Ketentuan & kebijakan', exact: true })
       .click();
     assert.equal(anchorDialogs, 0);
     assert.equal(writes, writesBeforeSettingsAnchor);

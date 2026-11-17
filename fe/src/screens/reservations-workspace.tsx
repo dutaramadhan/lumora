@@ -178,7 +178,7 @@ function ReservationList({ identity, disabled }: Props) {
               <TextField
                 name="search"
                 label="Kode booking atau nama"
-                placeholder="Kode atau nama"
+                placeholder="Kode / nama"
                 type="search"
                 maxLength={150}
               />

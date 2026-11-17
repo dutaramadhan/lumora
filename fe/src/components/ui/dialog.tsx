@@ -14,6 +14,7 @@ export function Dialog({
   description,
   onDismiss,
   fallbackFocus,
+  drawer = false,
   children,
 }: {
   open: boolean;
@@ -21,6 +22,7 @@ export function Dialog({
   description: string;
   onDismiss: () => void;
   fallbackFocus?: RefObject<HTMLElement | null>;
+  drawer?: boolean;
   children: ReactNode;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -53,7 +55,11 @@ export function Dialog({
   return (
     <dialog
       ref={dialog}
-      className="[&_:focus-visible]:[outline:3px_solid_var(--color-primary)] [&_:focus-visible]:[outline-offset:3px] w-[min(32rem,_calc(100%_-_2rem))] max-h-[calc(100dvh_-_2rem)] p-[clamp(1rem,_4vw,_2rem)] border border-solid border-control-border border-t-4 [border-top-style:solid] border-t-accent rounded-card bg-surface text-text overflow-auto wrap-anywhere [box-shadow:0_12px_32px_rgb(53_36_28_/_15%)] backdrop:[background:rgb(42_37_34_/_55%)]"
+      className={
+        drawer
+          ? 'admin-drawer'
+          : '[&_:focus-visible]:[outline:3px_solid_var(--color-primary)] [&_:focus-visible]:[outline-offset:3px] w-[min(32rem,_calc(100%_-_2rem))] max-h-[calc(100dvh_-_2rem)] p-[clamp(1rem,_4vw,_2rem)] border border-solid border-control-border border-t-4 [border-top-style:solid] border-t-accent rounded-card bg-surface text-text overflow-auto wrap-anywhere [box-shadow:0_12px_32px_rgb(53_36_28_/_15%)] backdrop:[background:rgb(42_37_34_/_55%)]'
+      }
       aria-modal="true"
       aria-labelledby={`${id}-title`}
       aria-describedby={`${id}-description`}

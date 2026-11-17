@@ -11,7 +11,7 @@ export async function checkDashboard(base) {
   });
   try {
     const page = await browser.newPage({
-      viewport: { width: 320, height: 800 },
+      viewport: { width: 375, height: 820 },
       timezoneId: 'America/New_York',
     });
     const empty = (basis) => ({
@@ -33,7 +33,7 @@ export async function checkDashboard(base) {
       future_bookings: '4',
       awaiting_payment_bookings: '3',
       pending_payment_attempts: '2',
-      overdue_units: '0',
+      overdue_units: '2',
       monthly_cash: {
         start: '2026-11-01',
         end: '2026-12-01',
@@ -55,26 +55,46 @@ export async function checkDashboard(base) {
               unit_id: ids.unit,
               booking_code: 'LM-DASH-TEST',
               unit_code: 'ROTARY-001',
+              status: 'READY',
               fulfillment: 'PICKUP',
               preferred_time: null,
             },
           ],
         },
-        deliveries: empty('AGREED_PREFERRED_TIME'),
+        deliveries: {
+          ...empty('AGREED_PREFERRED_TIME'),
+          total_count: '1',
+          items: [
+            {
+              reservation_id: ids.booking,
+              unit_id: ids.unit,
+              booking_code: 'LM-DELIVERY-TEST',
+              unit_code: 'ROTARY-002',
+              fulfillment: 'DELIVERY',
+              status: 'PREPARING',
+              preferred_time: '2026-11-13T03:30:00Z',
+            },
+          ],
+        },
         returns: { ...empty('EXCLUSIVE_END_DATE_BOUNDARY'), items: 'invalid' },
       },
     };
-    let allowed = false,
+    let releaseFailure;
+    const waitForFailure = new Promise((resolve) => {
+      releaseFailure = resolve;
+    });
+    let role = 'ADMIN',
+      allowed = false,
       failure = true,
       reads = 0;
-    await page.route('**/api/admin/**', (route) => {
+    await page.route('**/api/admin/**', async (route) => {
       const path = new URL(route.request().url()).pathname;
       if (path === '/api/admin/me')
         return allowed
           ? route.fulfill({
               json: {
                 data: {
-                  user: { id: ids.actor, role: 'ADMIN' },
+                  user: { id: ids.actor, role },
                   csrf_token: csrf,
                 },
               },
@@ -85,6 +105,7 @@ export async function checkDashboard(base) {
             });
       assert.equal(path, '/api/admin/dashboard');
       reads++;
+      if (failure) await waitForFailure;
       return failure
         ? route.fulfill({
             status: 503,
@@ -98,12 +119,39 @@ export async function checkDashboard(base) {
     assert.equal(reads, 0);
     allowed = true;
     await page.goto(base + '/admin');
+    const refresh = page.getByRole('button', { name: 'Muat ulang dashboard' });
+    await refresh.waitFor();
+    assert.equal(await refresh.isDisabled(), true);
+    releaseFailure();
     await page.getByText('Dashboard belum dapat dimuat.').waitFor();
     failure = false;
     await page.getByRole('button', { name: 'Muat ulang dashboard' }).click();
-    await page.getByText('Menunggu kebijakan jadwal.').waitFor();
-    await page.getByText('Sebagian data dashboard', { exact: false }).waitFor();
-    await page.getByText('Tidak ada tugas terjadwal.').waitFor();
+    await page
+      .getByRole('heading', { name: 'Dashboard', exact: true })
+      .waitFor();
+    await page.getByText('Stok hari ini menunggu kebijakan jadwal.').waitFor();
+    await page.getByText('Sebagian jadwal belum dapat ditampilkan.').waitFor();
+    const metrics = page.getByRole('region', { name: 'Ringkasan operasional' });
+    assert.equal(await metrics.getByRole('link').count(), 4);
+    assert.match(
+      await metrics
+        .getByRole('link', { name: /Reservasi mendatang/ })
+        .innerText(),
+      /4/,
+    );
+    const attention = page.getByRole('region', { name: 'Perlu perhatian' });
+    assert.equal(
+      await attention.getByRole('link').first().innerText(),
+      'Unit terlambat kembali',
+    );
+    assert.match(await attention.innerText(), /2 unit/);
+    const schedule = page.getByRole('region', { name: 'Jadwal hari ini' });
+    assert.match(await schedule.innerText(), /10[.:]30.*WIB/);
+    assert.match(await schedule.innerText(), /Siap diserahkan/);
+    assert.equal(
+      await schedule.getByText('Tidak ada jadwal hari ini.').count(),
+      0,
+    );
     assert.equal(
       await page
         .getByRole('link', { name: 'LM-DASH-TEST · ROTARY-001' })
@@ -117,10 +165,11 @@ export async function checkDashboard(base) {
       '/admin/payments',
     );
     const cash = page.getByRole('region', {
-      name: 'Penerimaan sewa dan perhatian',
+      name: 'Ringkasan keuangan',
     });
     assert.match(await cash.innerText(), /9\.007\.199\.254\.740\.993/);
     assert.match(await cash.innerText(), /-Rp/);
+    assert.match(await cash.innerText(), /Dana masuk perlu review/);
     assert.equal(
       await page.getByRole('link', { name: 'Laporan', exact: true }).count(),
       0,
@@ -131,11 +180,70 @@ export async function checkDashboard(base) {
       ),
       true,
     );
-    data.today_tasks.returns = empty('EXCLUSIVE_END_DATE_BOUNDARY');
+    for (const width of [375, 768, 1280, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      assert.equal(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+        true,
+        `dashboard overflow at ${width}px`,
+      );
+    }
+    data.today_tasks.returns = {
+      ...empty('EXCLUSIVE_END_DATE_BOUNDARY'),
+      total_count: '1',
+      items: [
+        {
+          ...data.today_tasks.deliveries.items[0],
+          booking_code: 'LM-RETURN-TEST',
+          status: 'ON_RENT',
+        },
+      ],
+    };
+    data.monthly_cash.rental_receipts = '6850000';
+    data.monthly_cash.rental_refunds = '300000';
+    data.monthly_cash.net_rental_cash = '6550000';
+    data.monthly_cash.review_received = '250000';
     await page.getByRole('button', { name: 'Muat ulang dashboard' }).click();
-    await page.getByText('Tidak ada tugas terjadwal.').nth(1).waitFor();
+    await schedule.getByText('Rencana kembali', { exact: true }).waitFor();
+    const returnRow = schedule.getByRole('link', { name: /LM-RETURN-TEST/ });
     assert.equal(
-      await page.getByText('Sebagian data dashboard', { exact: false }).count(),
+      await returnRow.getAttribute('href'),
+      '/admin/returns/' + ids.booking,
+    );
+    assert.doesNotMatch(await returnRow.locator('..').innerText(), /10[.:]30/);
+    role = 'OWNER';
+    await page.reload();
+    await schedule.getByText('Rencana kembali', { exact: true }).waitFor();
+    await page
+      .getByRole('navigation', { name: 'Navigasi administrasi' })
+      .getByRole('link', { name: 'Laporan', exact: true })
+      .waitFor();
+    if (process.env.ADMIN_DASHBOARD_SCREENSHOT) {
+      for (const width of [1440, 375]) {
+        await page.setViewportSize({ width, height: 900 });
+        await page.evaluate(() => document.fonts.ready);
+        await page.screenshot({
+          path: `${process.env.ADMIN_DASHBOARD_SCREENSHOT}-${width}.png`,
+          fullPage: true,
+          style: 'nextjs-portal { display: none; }',
+        });
+      }
+    }
+    data.today_tasks.handoffs = empty('OPERATIVE_START_DATE');
+    data.today_tasks.deliveries = empty('AGREED_PREFERRED_TIME');
+    data.today_tasks.returns = empty('EXCLUSIVE_END_DATE_BOUNDARY');
+    data.overdue_units = '0';
+    data.awaiting_payment_bookings = '0';
+    data.pending_payment_attempts = '0';
+    data.monthly_cash.review_received = '0';
+    await page.getByRole('button', { name: 'Muat ulang dashboard' }).click();
+    await page.getByText('Tidak ada jadwal hari ini.').waitFor();
+    await page.getByText('Tidak ada tindakan tertunda.').waitFor();
+    assert.equal(await page.getByText('Tidak ada jadwal hari ini.').count(), 1);
+    assert.equal(
+      await page.getByText('Sebagian jadwal belum dapat ditampilkan.').count(),
       0,
     );
   } finally {

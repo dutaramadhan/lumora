@@ -8,9 +8,15 @@ import {
   dateText,
   moneyText,
   timeText,
+  todayJakarta,
+  ReservationStatus,
+  reservationLabels,
 } from '../components/admin/reservation-display';
 import { createAdminTransport, record } from '../lib/api/admin';
-import { reservationId } from '../lib/api/reservation-admin';
+import {
+  reservationId,
+  type ReservationState,
+} from '../lib/api/reservation-admin';
 
 const request = createAdminTransport();
 const count = (value: unknown) => {
@@ -38,40 +44,23 @@ function section<T>(decode: () => T) {
 const tasks = [
   {
     key: 'handoffs',
-    title: 'Serah terima hari ini',
+    title: 'Serah terima',
     basis: 'OPERATIVE_START_DATE',
     route: '/admin/deliveries',
   },
   {
     key: 'deliveries',
-    title: 'Pengiriman hari ini',
+    title: 'Pengiriman',
     basis: 'AGREED_PREFERRED_TIME',
     route: '/admin/deliveries',
   },
   {
     key: 'returns',
-    title: 'Jadwal kembali hari ini',
+    title: 'Rencana kembali',
     basis: 'EXCLUSIVE_END_DATE_BOUNDARY',
     route: '/admin/returns',
   },
 ] as const;
-const metricFields = [
-  ['on_rent_units', 'Unit sedang disewa', '/admin/inventory'],
-  ['future_bookings', 'Reservasi mendatang', '/admin/reservations'],
-  [
-    'awaiting_payment_bookings',
-    'Reservasi menunggu pembayaran',
-    '/admin/reservations',
-  ],
-  [
-    'pending_payment_attempts',
-    'Percobaan pembayaran tertunda',
-    '/admin/payments',
-  ],
-  ['overdue_units', 'Unit terlambat kembali', '/admin/returns'],
-] as const;
-const card =
-  'min-w-0 rounded-card border border-solid border-border bg-surface p-5 wrap-anywhere';
 const formattedCount = (v: string) =>
   new Intl.NumberFormat('id-ID').format(BigInt(v));
 
@@ -100,12 +89,13 @@ function decodeDashboard(value: unknown) {
       throw new TypeError('Invalid availability');
     return { quantity: a.quantity };
   });
-  const metrics = metricFields.map(([field, label, href]) => ({
-    field,
-    label,
-    href,
-    value: section(() => count(d[field])),
-  }));
+  const metrics = {
+    onRent: section(() => count(d.on_rent_units)),
+    upcoming: section(() => count(d.future_bookings)),
+    awaiting: section(() => count(d.awaiting_payment_bookings)),
+    pending: section(() => count(d.pending_payment_attempts)),
+    overdue: section(() => count(d.overdue_units)),
+  };
   const cash = section(() => {
     const c = record(d.monthly_cash);
     if (c.currency !== 'IDR' || c.excludes_deposits !== true)
@@ -157,7 +147,14 @@ function decodeDashboard(value: unknown) {
           throw new TypeError('Invalid appointment');
         if (r.fulfillment !== 'PICKUP' && r.fulfillment !== 'DELIVERY')
           throw new TypeError('Invalid method');
+        const status = r.status;
+        if (
+          typeof status !== 'string' ||
+          !Object.hasOwn(reservationLabels, status)
+        )
+          throw new TypeError('Invalid reservation status');
         return {
+          status: status as ReservationState,
           id: reservationId(r.reservation_id),
           unit: reservationId(r.unit_id),
           code: label(r.booking_code),
@@ -174,11 +171,302 @@ function decodeDashboard(value: unknown) {
   return { day, availability, metrics, cash, daily };
 }
 
+type DashboardData = ReturnType<typeof decodeDashboard>;
+const panel =
+  'min-w-0 rounded-card border border-solid border-border bg-surface';
+const panelHeader =
+  'flex flex-wrap items-center justify-between gap-2 border-b [border-bottom-style:solid] border-border px-4 py-3.5 sm:px-5';
+const panelTitle = 'm-0 text-base font-bold';
+const panelLink =
+  'inline-flex min-h-9 items-center text-sm font-semibold underline-offset-4';
+
+function DashboardMetric({
+  label,
+  value,
+  href,
+  symbol,
+  urgent = false,
+}: {
+  label: string;
+  value: string | null;
+  href: string;
+  symbol: string;
+  urgent?: boolean;
+}) {
+  return (
+    <Link
+      href={href}
+      className={`${panel} block p-3.5 no-underline text-text hover:border-control-border sm:p-4`}
+    >
+      <div className="flex items-start justify-between gap-2 text-text-muted">
+        <span className="text-xs font-semibold sm:text-sm">{label}</span>
+        <span
+          aria-hidden="true"
+          className={`grid size-6 shrink-0 place-items-center rounded-control text-sm ${urgent ? 'bg-danger/8 text-danger' : 'bg-surface-soft text-primary'}`}
+        >
+          {symbol}
+        </span>
+      </div>
+      <p
+        className={`m-0 mt-2 text-xl leading-tight font-bold tabular-nums sm:text-[1.55rem] ${urgent ? 'text-danger' : ''}`}
+      >
+        {value ?? (
+          <>
+            <span aria-hidden="true">—</span>
+            <span className="sr-only">Data belum tersedia</span>
+          </>
+        )}
+      </p>
+    </Link>
+  );
+}
+
+function AttentionPanel({
+  metrics,
+  cash,
+}: Pick<DashboardData, 'metrics' | 'cash'>) {
+  const actions = [
+    {
+      label: 'Unit terlambat kembali',
+      value: metrics.overdue,
+      suffix: ' unit',
+      href: '/admin/returns',
+      badge: 'Terlambat',
+      tone: 'text-danger bg-danger/8',
+    },
+    {
+      label: 'Dana masuk perlu review',
+      value: cash?.review ?? null,
+      suffix: '',
+      href: '/admin/payments',
+      badge: 'Perlu review',
+      tone: 'text-warning bg-warning/8',
+    },
+    {
+      label: 'Reservasi menunggu pembayaran',
+      value: metrics.awaiting,
+      suffix: ' reservasi',
+      href: '/admin/reservations',
+      badge: 'Menunggu',
+      tone: 'text-info bg-info/8',
+    },
+    {
+      label: 'Percobaan pembayaran tertunda',
+      value: metrics.pending,
+      suffix: ' percobaan',
+      href: '/admin/payments',
+      badge: 'Tertunda',
+      tone: 'text-info bg-info/8',
+    },
+  ];
+  const visible = actions.flatMap((row) =>
+    row.value === null || row.value === '0'
+      ? []
+      : [{ ...row, value: row.value }],
+  );
+  const incomplete = actions.some(({ value }) => value === null);
+  return (
+    <section className={panel} aria-labelledby="dashboard-attention">
+      <div className={panelHeader}>
+        <h2 className={panelTitle} id="dashboard-attention">
+          Perlu perhatian
+        </h2>
+      </div>
+      {visible.length > 0 && (
+        <ul className="m-0 list-none divide-y divide-border p-0">
+          {visible.map(({ label, value, suffix, href, badge, tone }) => (
+            <li key={label} className="grid gap-1 px-4 py-3 sm:px-5">
+              <div className="flex flex-wrap items-start justify-between gap-x-2 gap-y-1">
+                <Link href={href} className="font-semibold underline-offset-4">
+                  {label}
+                </Link>
+                <span className="text-sm font-bold tabular-nums">
+                  {suffix ? formattedCount(value) + suffix : moneyText(value)}
+                </span>
+              </div>
+              <span
+                className={`w-fit rounded-control px-2 py-0.5 text-xs font-semibold ${tone}`}
+              >
+                {badge}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {incomplete ? (
+        <p className="m-0 px-4 py-3 text-sm text-text-muted sm:px-5">
+          Sebagian data perhatian belum tersedia.
+        </p>
+      ) : (
+        visible.length === 0 && (
+          <p className="m-0 flex items-center gap-2 px-4 py-4 text-sm text-success sm:px-5">
+            <span aria-hidden="true">✓</span> Tidak ada tindakan tertunda.
+          </p>
+        )
+      )}
+    </section>
+  );
+}
+
+function OperationsSchedule({
+  daily,
+  availability,
+}: Pick<DashboardData, 'daily' | 'availability'>) {
+  const incomplete = daily.some(({ data }) => !data);
+  const populated = daily.filter(({ data }) => data && data.items.length > 0);
+  return (
+    <section className={panel} aria-labelledby="dashboard-schedule">
+      <div className={panelHeader}>
+        <h2 className={panelTitle} id="dashboard-schedule">
+          Jadwal hari ini
+        </h2>
+        <Link className={panelLink} href="/admin/calendar">
+          Buka kalender
+        </Link>
+      </div>
+      {populated.length === 0 && !incomplete && (
+        <p className="m-0 px-4 py-4 text-sm text-text-muted sm:px-5">
+          Tidak ada jadwal hari ini.
+        </p>
+      )}
+      {incomplete && (
+        <p className="m-0 px-4 py-3 text-sm text-text-muted sm:px-5">
+          Sebagian jadwal belum dapat ditampilkan.
+        </p>
+      )}
+      {populated.length > 0 && (
+        <div className="max-h-112 overflow-y-auto divide-y divide-border">
+          {populated.map(
+            ({ key, title, route, data }) =>
+              data && (
+                <div key={key} className="px-4 py-2.5 sm:px-5">
+                  <div className="flex flex-wrap items-baseline justify-between gap-2">
+                    <h3 className="m-0 text-sm font-bold">{title}</h3>
+                    <span className="text-xs text-text-muted tabular-nums">
+                      {formattedCount(data.total)} unit
+                    </span>
+                  </div>
+                  <ul className="m-0 mt-2 list-none divide-y divide-border p-0">
+                    {data.items.map((item) => (
+                      <li
+                        key={item.id + '/' + item.unit}
+                        className="flex flex-wrap justify-between gap-x-3 gap-y-1 py-2"
+                      >
+                        <div className="min-w-0">
+                          <Link
+                            href={`${route}/${item.id}`}
+                            className="text-sm font-semibold underline-offset-4"
+                          >
+                            {item.code} · {item.unitCode}
+                          </Link>
+                          <p className="m-0 text-xs text-text-muted">
+                            {item.method === 'PICKUP' ? 'Pickup' : 'Diantar'}
+                            {key === 'deliveries' && item.at && (
+                              <>
+                                {' '}
+                                ·{' '}
+                                <time dateTime={item.at}>
+                                  {timeText(item.at)}
+                                </time>
+                              </>
+                            )}
+                          </p>
+                        </div>
+                        <ReservationStatus status={item.status} />
+                      </li>
+                    ))}
+                  </ul>
+                  {BigInt(data.total) > BigInt(data.items.length) && (
+                    <Link href={route} className={panelLink}>
+                      Lihat semua {title.toLowerCase()}
+                    </Link>
+                  )}
+                </div>
+              ),
+          )}
+        </div>
+      )}
+      <div className="border-t [border-top-style:solid] border-border px-4 py-2 text-xs text-text-muted sm:px-5">
+        {availability?.quantity != null ? (
+          <>
+            Perkiraan stok hari ini{' '}
+            <strong>
+              {formattedCount(String(availability.quantity))} unit
+            </strong>
+          </>
+        ) : availability ? (
+          'Stok hari ini menunggu kebijakan jadwal.'
+        ) : (
+          'Data stok hari ini belum tersedia.'
+        )}
+      </div>
+    </section>
+  );
+}
+
+function FinancialSummary({ cash }: { cash: DashboardData['cash'] }) {
+  return (
+    <section className={panel} aria-labelledby="dashboard-finance">
+      <div className={panelHeader}>
+        <div>
+          <h2 className={panelTitle} id="dashboard-finance">
+            Ringkasan keuangan
+          </h2>
+          {cash && (
+            <p className="m-0 mt-1 text-xs text-text-muted">
+              Bulan berjalan sejak {dateText(cash.start)} · WIB
+            </p>
+          )}
+        </div>
+        <Link className={panelLink} href="/admin/payments">
+          Buka pembayaran
+        </Link>
+      </div>
+      {cash ? (
+        <div className="grid gap-5 px-4 py-4 sm:grid-cols-[1fr_1.6fr] sm:px-5">
+          <div>
+            <p className="m-0 text-sm font-semibold text-text-muted">
+              Penerimaan sewa bersih
+            </p>
+            <p className="m-0 mt-1 text-xl leading-tight font-bold tabular-nums">
+              {moneyText(cash.net)}
+            </p>
+            <p className="m-0 mt-2 text-xs text-text-muted">
+              Penerimaan dan refund terverifikasi. Deposit dicatat terpisah.
+            </p>
+          </div>
+          <dl className="m-0 grid grid-cols-2 gap-x-3 gap-y-4 text-sm">
+            {(
+              [
+                ['Penerimaan sewa terverifikasi', cash.received],
+                ['Refund sewa terverifikasi', cash.refunds],
+                ['Dana masuk perlu review', cash.review],
+                ['Refund dana perlu review', cash.reviewRefunds],
+              ] as const
+            ).map(([label, amount]) => (
+              <div key={label}>
+                <dt className="text-xs text-text-muted">{label}</dt>
+                <dd className="m-0 mt-1 font-bold tabular-nums">
+                  {moneyText(amount)}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      ) : (
+        <p className="m-0 px-4 py-4 text-sm text-text-muted sm:px-5">
+          Ringkasan penerimaan belum dapat ditampilkan.
+        </p>
+      )}
+    </section>
+  );
+}
+
 function Dashboard({ disabled }: { disabled: boolean }) {
   const [revision, refresh] = useState(0);
   const [result, setResult] = useState<{
     revision: number;
-    data: ReturnType<typeof decodeDashboard> | null;
+    data: DashboardData | null;
   } | null>(null);
   useEffect(() => {
     const controller = new AbortController();
@@ -192,159 +480,82 @@ function Dashboard({ disabled }: { disabled: boolean }) {
       });
     return () => controller.abort();
   }, [revision]);
-  if (result?.revision !== revision)
-    return <Feedback kind="loading">Memuat ringkasan operasional…</Feedback>;
-  const reload = (
-    <Button
-      variant="secondary"
-      disabled={disabled}
-      onClick={() => refresh((n) => n + 1)}
-    >
-      Muat ulang dashboard
-    </Button>
-  );
-  const d = result.data;
-  if (!d)
-    return (
-      <>
-        <Feedback kind="error">Dashboard belum dapat dimuat.</Feedback>
-        {reload}
-      </>
-    );
-  const failed =
-    !d.availability ||
-    !d.cash ||
-    d.metrics.some((m) => m.value === null) ||
-    d.daily.some((t) => !t.data);
+  const loading = result?.revision !== revision;
+  const d = result?.data;
+  const displayCount = (value: string | null) =>
+    value === null ? null : formattedCount(value);
   return (
-    <>
-      <div className="my-5 flex flex-wrap items-center justify-between gap-3">
-        <p className="m-0 font-semibold">{dateText(d.day)} · WIB</p>
-        {reload}
-      </div>
-      {failed && (
-        <Feedback kind="error">
-          Sebagian data dashboard belum dapat ditampilkan. Muat ulang untuk
-          mencoba lagi.
-        </Feedback>
-      )}
-      <section
-        aria-label="Ringkasan operasional"
-        className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3"
-      >
-        <article className={card}>
-          <h2 className="mt-0 text-lg">
-            <Link href="/admin/calendar">Unit tersedia hari ini</Link>
-          </h2>
-          {d.availability?.quantity != null ? (
-            <>
-              <p className="my-2 text-3xl font-semibold">
-                {d.availability.quantity}
-              </p>
-              <p>Perkiraan jadwal hari ini.</p>
-            </>
-          ) : (
-            <p>
-              {d.availability
-                ? 'Menunggu kebijakan jadwal.'
-                : 'Data belum tersedia.'}
-            </p>
-          )}
-        </article>
-        {d.metrics.map((m) => (
-          <article key={m.field} className={card}>
-            <h2 className="mt-0 text-lg">
-              <Link href={m.href}>{m.label}</Link>
-            </h2>
-            <p className="my-2 text-3xl font-semibold">
-              {m.value === null ? '—' : formattedCount(m.value)}
-            </p>
-          </article>
-        ))}
-      </section>
-      <section
-        aria-label="Jadwal harian"
-        className="my-6 grid gap-4 xl:grid-cols-3"
-      >
-        {d.daily.map((t) => (
-          <article key={t.key} className={card}>
-            <h2 className="mt-0 text-lg">{t.title}</h2>
-            {t.key === 'returns' && (
-              <p>Berdasarkan tanggal akhir periode sewa.</p>
-            )}
-            {!t.data ? (
-              <p>Jadwal belum dapat ditampilkan.</p>
-            ) : t.data.items.length === 0 ? (
-              <p>Tidak ada tugas terjadwal.</p>
+    <div className="grid gap-4 sm:gap-5" aria-busy={loading}>
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="m-0">Dashboard</h1>
+          <p className="m-0 mt-1 text-sm text-text-muted">
+            {d ? (
+              <time dateTime={d.day}>{dateText(d.day)} · WIB</time>
             ) : (
-              <>
-                <p>{formattedCount(t.data.total)} unit terjadwal</p>
-                <ul className="grid gap-3 p-0 [list-style:none]">
-                  {t.data.items.map((r) => (
-                    <li
-                      key={r.id + '/' + r.unit}
-                      className="border-t [border-top-style:solid] border-border pt-3"
-                    >
-                      <Link href={`${t.route}/${r.id}`}>
-                        {r.code} · {r.unitCode}
-                      </Link>
-                      <p className="my-1">
-                        {r.method === 'PICKUP' ? 'Pickup' : 'Diantar'}
-                        {t.key !== 'returns' && r.at
-                          ? ' · ' + timeText(r.at)
-                          : ''}
-                      </p>
-                    </li>
-                  ))}
-                </ul>
-                {BigInt(t.data.total) > BigInt(t.data.items.length) && (
-                  <p>
-                    Menampilkan {t.data.items.length} unit. Buka daftar untuk
-                    melihat lainnya.
-                  </p>
-                )}
-              </>
+              dateText(todayJakarta()) + ' · WIB'
             )}
-            <Link href={t.route}>
-              {t.key === 'returns'
-                ? 'Buka daftar pengembalian'
-                : 'Buka daftar pengiriman dan pickup'}
-            </Link>
-          </article>
-        ))}
-      </section>
-      <section className={card} aria-label="Penerimaan sewa dan perhatian">
-        <h2 className="mt-0">Penerimaan sewa dan perhatian</h2>
-        {d.cash ? (
-          <>
-            <p>Bulan berjalan sejak {dateText(d.cash.start)} · WIB</p>
-            <dl className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-              {(
-                [
-                  ['Penerimaan sewa terverifikasi', d.cash.received],
-                  ['Refund sewa terverifikasi', d.cash.refunds],
-                  ['Penerimaan sewa bersih', d.cash.net],
-                  ['Dana masuk perlu review', d.cash.review],
-                  ['Refund atas dana perlu review', d.cash.reviewRefunds],
-                ] as const
-              ).map(([label, amount]) => (
-                <div key={label}>
-                  <dt>{label}</dt>
-                  <dd className="m-0 font-semibold">{moneyText(amount)}</dd>
-                </div>
-              ))}
-            </dl>
-            <p>
-              Pembayaran tertunda dan deposit dicatat terpisah dari penerimaan
-              sewa.
-            </p>
-          </>
-        ) : (
-          <p>Ringkasan penerimaan belum dapat ditampilkan.</p>
-        )}
-        <Link href="/admin/payments">Buka pembayaran dan review</Link>
-      </section>
-    </>
+          </p>
+        </div>
+        <Button
+          variant="secondary"
+          disabled={disabled}
+          pending={loading}
+          pendingLabel="Memuat…"
+          aria-label="Muat ulang dashboard"
+          onClick={() => refresh((n) => n + 1)}
+        >
+          Muat ulang
+        </Button>
+      </div>
+      {loading && (
+        <p role="status" className="sr-only">
+          Memuat ringkasan operasional…
+        </p>
+      )}
+      {!loading && !d && (
+        <Feedback kind="error">Dashboard belum dapat dimuat.</Feedback>
+      )}
+      {d && (
+        <>
+          <section
+            aria-label="Ringkasan operasional"
+            className="grid grid-cols-2 gap-3 min-[74rem]:grid-cols-4"
+          >
+            <DashboardMetric
+              label="Reservasi mendatang"
+              value={displayCount(d.metrics.upcoming)}
+              href="/admin/reservations"
+              symbol="▤"
+            />
+            <DashboardMetric
+              label="Unit terlambat kembali"
+              value={displayCount(d.metrics.overdue)}
+              href="/admin/returns"
+              symbol="!"
+              urgent={d.metrics.overdue !== null && d.metrics.overdue !== '0'}
+            />
+            <DashboardMetric
+              label="Unit sedang disewa"
+              value={displayCount(d.metrics.onRent)}
+              href="/admin/inventory"
+              symbol="▣"
+            />
+            <DashboardMetric
+              label="Sewa bersih bulan ini"
+              value={d.cash ? moneyText(d.cash.net) : null}
+              href="/admin/payments"
+              symbol="↗"
+            />
+          </section>
+          <div className="grid items-start gap-4 sm:gap-5 min-[74rem]:grid-cols-[minmax(0,1fr)_minmax(0,1.22fr)]">
+            <AttentionPanel metrics={d.metrics} cash={d.cash} />
+            <OperationsSchedule daily={d.daily} availability={d.availability} />
+          </div>
+          <FinancialSummary cash={d.cash} />
+        </>
+      )}
+    </div>
   );
 }
 

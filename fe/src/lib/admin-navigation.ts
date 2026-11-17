@@ -1,28 +1,83 @@
 import type { AdminRole } from './api/admin';
-export const adminSections = [
-  { href: '/admin', label: 'Dashboard', owner: false },
-  { href: '/admin/products', label: 'Produk', owner: true },
-  { href: '/admin/reservations', label: 'Reservasi', owner: false },
-  { href: '/admin/calendar', label: 'Kalender', owner: false },
-  { href: '/admin/inventory', label: 'Inventaris', owner: false },
-  { href: '/admin/customers', label: 'Pelanggan', owner: false },
-  { href: '/admin/payments', label: 'Pembayaran', owner: false },
-  { href: '/admin/deliveries', label: 'Pengiriman', owner: false },
-  { href: '/admin/returns', label: 'Pengembalian', owner: false },
-  { href: '/admin/expenses', label: 'Pengeluaran', owner: false },
-  { href: '/admin/reports', label: 'Laporan', owner: true },
-  { href: '/admin/settings', label: 'Pengaturan', owner: true },
-  { href: '/admin/settings/users', label: 'Akses pengguna', owner: true },
+export const adminGroups = [
+  {
+    label: 'Ringkasan',
+    sections: [{ href: '/admin', label: 'Dashboard', owner: false, icon: '⊞' }],
+  },
+  {
+    label: 'Operasional',
+    sections: [
+      {
+        href: '/admin/reservations',
+        label: 'Reservasi',
+        owner: false,
+        icon: '▤',
+      },
+      { href: '/admin/calendar', label: 'Kalender', owner: false, icon: '▦' },
+      {
+        href: '/admin/deliveries',
+        label: 'Pengiriman',
+        owner: false,
+        icon: '→',
+      },
+      {
+        href: '/admin/returns',
+        label: 'Pengembalian',
+        owner: false,
+        icon: '↶',
+      },
+    ],
+  },
+  {
+    label: 'Pengelolaan',
+    sections: [
+      { href: '/admin/products', label: 'Produk', owner: true, icon: '◇' },
+      {
+        href: '/admin/inventory',
+        label: 'Inventaris',
+        owner: false,
+        icon: '▣',
+      },
+      { href: '/admin/customers', label: 'Pelanggan', owner: false, icon: '◎' },
+    ],
+  },
+  {
+    label: 'Keuangan',
+    sections: [
+      { href: '/admin/payments', label: 'Pembayaran', owner: false, icon: '⊡' },
+      {
+        href: '/admin/expenses',
+        label: 'Pengeluaran',
+        owner: false,
+        icon: '↗',
+      },
+      { href: '/admin/reports', label: 'Laporan', owner: true, icon: '▥' },
+    ],
+  },
+  {
+    label: 'Sistem',
+    sections: [
+      { href: '/admin/settings', label: 'Pengaturan', owner: true, icon: '⚙' },
+      {
+        href: '/admin/settings/users',
+        label: 'Akses pengguna',
+        owner: true,
+        icon: '⊙',
+      },
+    ],
+  },
 ] as const;
+export const adminSections = adminGroups.map(({ sections }) => sections).flat();
 export function adminSection(path: string) {
   if (
     /^\/admin\/(reservations|deliveries|returns|customers)\/[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(
       path,
     )
-  )
+  ) {
     return adminSections.find(
       (section) => section.href === path.slice(0, path.lastIndexOf('/')),
     );
+  }
   return adminSections.find((section) => section.href === path);
 }
 export function canVisitAdmin(path: string, role: AdminRole) {

@@ -77,8 +77,9 @@ export async function checkPublicCatalog(base) {
     id: 'a1111111-1111-4111-8111-111111111111',
     revision_id: 'b1111111-1111-4111-8111-111111111111',
     name: 'Paket Stand dan Box',
-    items: [{ name: 'Box hantaran', quantity: 2 }],
-    rates: [{ days: 4, amount: '650000' }],
+    description: 'Standing rotary dengan dua box hantaran.',
+    items: [],
+    rates: [{ days: 1, amount: '650000' }],
   };
   await context.route('**/api/**', async (route) => {
     const req = route.request(),
@@ -250,14 +251,17 @@ export async function checkPublicCatalog(base) {
       await page.locator('main').innerText(),
       /9\.007\.199\.254\.740\.993/,
     );
-    const book = page.getByRole('link', {
-      name: 'Pesan Sekarang',
-      exact: true,
-    });
-    assert.equal(await book.count(), 1);
-    await book.click();
-    await page.waitForURL(/#pemesanan$/);
+    assert.equal(
+      await page.getByRole('form', { name: 'Cek tanggal acara Anda' }).count(),
+      0,
+    );
+    await page
+      .getByRole('link', { name: `Pesan paket ${offer.name}`, exact: true })
+      .click();
+    await page.waitForURL(`**/pemesanan?package=${offer.id}`);
     await page.reload();
+    await page.getByLabel('Paket sewa').waitFor();
+    assert.equal(await page.getByLabel('Paket sewa').inputValue(), offer.id);
     const booking = page.getByRole('form', { name: 'Cek tanggal acara Anda' });
     await booking.getByLabel('Beberapa hari').check();
     await booking
@@ -283,9 +287,6 @@ export async function checkPublicCatalog(base) {
     await booking
       .getByRole('button', { name: 'Periksa ulang ketersediaan', exact: true })
       .click();
-    await booking.getByText('Pilih paket untuk melanjutkan').waitFor();
-    assert.equal(await checkout.count(), 0);
-    await page.getByRole('radio', { name: offer.name }).check();
     await checkout.waitFor();
     const destination = new URL(await checkout.getAttribute('href'), base);
     assert.equal(destination.pathname, '/checkout');

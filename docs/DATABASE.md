@@ -327,3 +327,7 @@ Login-quota counters use atomic upserts and one statement timestamp per fixed 15
 - AC-05–08 → payment attempts, event dedup, idempotency, verified refund records, audit.
 - AC-09 → per-unit return items, damages and deposit movements.
 - AC-10 → access control, normalized phone lookup and activity log.
+
+### Daily package revisions (#166)
+
+A non-null `rental_package_revisions.description` identifies a daily-rate revision. It has no item rows and uses a single day-1 tariff once complete. The checkout snapshot keeps the approved description and is checked against the approved revision on insert. Existing revisions and snapshots are immutable.

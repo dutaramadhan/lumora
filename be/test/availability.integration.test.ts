@@ -188,7 +188,7 @@ test('HTTP availability returns only advisory counts for one/four days and never
   try {
     for (const search of [
       query,
-      'start=2090-11-05&end=2090-11-09&quantity=1',
+      'start=2090-11-05&end=2090-11-10&quantity=1',
       query,
     ]) {
       const { response, json } = await f.request(search);
@@ -242,7 +242,6 @@ test('HTTP rejects invalid dates, duration bounds, quantities and duplicate/unkn
       ['start=2090-02-30&end=2090-03-01&quantity=1', 'INVALID_RENTAL_PERIOD'],
       ['start=2090-11-05&end=2090-11-05&quantity=1', 'INVALID_RENTAL_PERIOD'],
       ['start=2090-11-06&end=2090-11-05&quantity=1', 'INVALID_RENTAL_PERIOD'],
-      ['start=2090-11-05&end=2090-11-10&quantity=1', 'INVALID_RENTAL_PERIOD'],
       ['start=0999-11-05&end=1000-11-06&quantity=1', 'INVALID_RENTAL_PERIOD'],
       ['start=10000-11-05&end=10000-11-06&quantity=1', 'INVALID_RENTAL_PERIOD'],
       ['end=2090-11-06&quantity=1', 'INVALID_RENTAL_PERIOD'],
@@ -277,7 +276,7 @@ test('HTTP rejects invalid dates, duration bounds, quantities and duplicate/unkn
       assert.equal(json.data, undefined);
     }
     await f.publish('PRODUCTION', 2, 4);
-    assert.equal((await f.request()).response.status, 400);
+    assert.equal((await f.request()).response.status, 200);
     assert.equal(
       (await f.request('start=2092-02-28&end=2092-03-01&quantity=1')).response
         .status,

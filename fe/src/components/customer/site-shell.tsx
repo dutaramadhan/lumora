@@ -4,7 +4,7 @@ import { ActionLink } from './action-link';
 import { useState, type ReactNode } from 'react';
 import { Button } from '../ui/controls';
 import { Dialog } from '../ui/dialog';
-import { PRODUCT_URL } from '../../lib/api/public-catalog';
+import { BOOKING_URL, PRODUCT_URL } from '../../lib/api/public-catalog';
 const navigation = [
   ['Beranda', '/'],
   ['Produk', PRODUCT_URL],
@@ -23,8 +23,7 @@ export function CustomerShell({
   productPage?: boolean;
 }) {
   const [open, setOpen] = useState(false);
-  const bookingHref =
-    editorial || productPage ? '#pemesanan' : `${PRODUCT_URL}#pemesanan`;
+  const bookingHref = editorial ? '#pemesanan' : BOOKING_URL;
   function close(href: string) {
     setOpen(false);
     const hash = href.split('#')[1];

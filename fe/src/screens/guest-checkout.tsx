@@ -442,7 +442,9 @@ export function GuestCheckout() {
   } catch {
     /* Initial/invalid selection has no duration. */
   }
-  const rate = offer?.rates.find((entry) => entry.days === days);
+  const rate = offer?.rates.find(
+    (entry) => entry.days === (offer.description ? 1 : days),
+  );
   return (
     <CustomerShell>
       <main
@@ -596,8 +598,9 @@ export function GuestCheckout() {
                     <PackageContents offer={offer} />
                     {rate && (
                       <p className="text-sm">
-                        Tarif {rate.days} hari per unit{' '}
-                        <strong>{rupiah(rate.amount)}</strong>
+                        Tarif{' '}
+                        {offer.description ? 'harian' : `${rate.days} hari`} per
+                        unit <strong>{rupiah(rate.amount)}</strong>
                       </p>
                     )}
                     {days !== undefined && !rate && (
@@ -606,24 +609,26 @@ export function GuestCheckout() {
                         durasi atau paket lain.
                       </Feedback>
                     )}
-                    <details className="mt-4 text-sm">
-                      <summary className="flex min-h-11 cursor-pointer items-center font-medium underline underline-offset-4">
-                        Lihat tarif menurut durasi
-                      </summary>
-                      <dl className="space-y-2">
-                        {offer.rates.map(({ days, amount }) => (
-                          <div
-                            key={days}
-                            className="flex flex-wrap justify-between gap-x-3"
-                          >
-                            <dt>{days} hari per unit</dt>
-                            <dd className="m-0 font-medium tabular-nums">
-                              {rupiah(amount)}
-                            </dd>
-                          </div>
-                        ))}
-                      </dl>
-                    </details>
+                    {!offer.description && (
+                      <details className="mt-4 text-sm">
+                        <summary className="flex min-h-11 cursor-pointer items-center font-medium underline underline-offset-4">
+                          Lihat tarif menurut durasi
+                        </summary>
+                        <dl className="space-y-2">
+                          {offer.rates.map(({ days, amount }) => (
+                            <div
+                              key={days}
+                              className="flex flex-wrap justify-between gap-x-3"
+                            >
+                              <dt>{days} hari per unit</dt>
+                              <dd className="m-0 font-medium tabular-nums">
+                                {rupiah(amount)}
+                              </dd>
+                            </div>
+                          ))}
+                        </dl>
+                      </details>
+                    )}
                   </>
                 )}
               </section>

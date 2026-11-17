@@ -3,6 +3,8 @@ import { AvailabilitySelection } from '../components/customer/availability-selec
 import { useEffect, useState, type ComponentPropsWithoutRef } from 'react';
 import Link from 'next/link';
 import { CustomerShell } from '../components/customer/site-shell';
+import { ActionLink } from '../components/customer/action-link';
+import { SelectField } from '../components/ui/controls';
 import { Gallery } from '../components/customer/gallery';
 import { Button, Feedback } from '../components/ui/controls';
 import {
@@ -10,6 +12,8 @@ import {
   useProduct,
 } from '../components/customer/published-product';
 import {
+  BOOKING_URL,
+  PRODUCT_URL,
   createPublicPackageClient,
   rupiah,
   type PublicPackage,
@@ -28,12 +32,10 @@ function ContentSection(
   );
 }
 
-export function PublicCatalog() {
-  const { kind, product, retry } = useProduct();
+function usePublishedPackages() {
   const [packages, setPackages] = useState<
     PublicPackage[] | 'loading' | 'error'
   >('loading');
-  const [selectedId, setSelectedId] = useState('');
   const [revision, setRevision] = useState(0);
   useEffect(() => {
     const abort = new AbortController();
@@ -46,156 +48,163 @@ export function PublicCatalog() {
       });
     return () => abort.abort();
   }, [revision]);
-  const selectedPackage = Array.isArray(packages)
-    ? packages.find((offer) => offer.id === selectedId)
-    : undefined;
-  const deposit = product?.deposit;
+  return {
+    packages,
+    retry() {
+      setPackages('loading');
+      setRevision((value) => value + 1);
+    },
+  };
+}
+
+function PackageStatus({
+  packages,
+  retry,
+}: ReturnType<typeof usePublishedPackages>) {
+  if (packages === 'loading')
+    return <Feedback kind="loading">Memuat paket sewa…</Feedback>;
+  if (packages === 'error')
+    return (
+      <div className="space-y-3">
+        <Feedback kind="error">Pilihan paket belum dapat dimuat.</Feedback>
+        <Button variant="secondary" onClick={retry}>
+          Muat ulang paket
+        </Button>
+      </div>
+    );
+  if (!packages.length)
+    return (
+      <Feedback kind="empty">
+        Belum ada paket sewa yang dipublikasikan.
+      </Feedback>
+    );
+  return null;
+}
+
+export function PublicCatalog() {
+  const { kind, product, retry } = useProduct();
+  const state = usePublishedPackages();
   return (
     <CustomerShell productPage>
-      <div className="grid gap-x-10 gap-y-6 pt-8 pb-14 md:pt-12 lg:grid-cols-[minmax(0,1fr)_minmax(20rem,24rem)] lg:items-start">
-        <div>
-          <h1 className="m-0 text-[clamp(2.3rem,_5vw,_4rem)] leading-[1.08]">
-            {product?.name ?? 'Standing Rotary Hantaran'}
-          </h1>
-          {product?.description && (
-            <p className="max-w-152 whitespace-pre-wrap text-text-muted mb-0">
-              {product.description}
-            </p>
-          )}
-          <LoadState kind={kind} retry={retry} />
-          <section
-            id="harga"
-            tabIndex={-1}
-            className="mt-7 scroll-mt-4 border-t border-solid border-border pt-6"
-          >
-            <h2 className="m-0 text-2xl">Pilihan paket</h2>
-            {packages === 'loading' && (
-              <Feedback kind="loading">Memuat paket sewa…</Feedback>
-            )}
-            {packages === 'error' && (
-              <div className="mt-4">
-                <Feedback kind="error">
-                  Pilihan paket belum dapat dimuat.
-                </Feedback>
-                <Button
-                  variant="secondary"
-                  onClick={() => {
-                    setPackages('loading');
-                    setRevision((value) => value + 1);
-                  }}
-                >
-                  Muat ulang paket
-                </Button>
-              </div>
-            )}
-            {Array.isArray(packages) &&
-              (packages.length ? (
-                <fieldset className="m-0 mt-4 min-w-0 border-0 p-0">
-                  <legend className="sr-only">Pilih paket sewa</legend>
-                  <div className="grid gap-3">
-                    {packages.map((offer) => (
-                      <label
-                        key={offer.id}
-                        className="block cursor-pointer rounded-control border border-solid border-border bg-surface p-4 has-checked:border-primary has-checked:bg-surface-soft"
-                      >
-                        <span className="flex min-h-11 items-center gap-3 font-semibold">
-                          <input
-                            type="radio"
-                            name="product-package"
-                            value={offer.id}
-                            checked={selectedId === offer.id}
-                            onChange={() => setSelectedId(offer.id)}
-                            className="accent-primary"
-                            aria-label={offer.name}
-                          />
-                          {offer.name}
-                        </span>
-                        <span className="block text-sm text-text-muted">
-                          {offer.items
-                            .map(
-                              ({ name, quantity }) => `${quantity} × ${name}`,
-                            )
-                            .join(' · ')}
-                        </span>
-                        <span className="mt-3 grid gap-1 text-sm">
-                          {[...offer.rates]
-                            .sort((a, b) => a.days - b.days)
-                            .map(({ days, amount }) => (
-                              <span
-                                key={days}
-                                className="flex flex-wrap justify-between gap-x-3"
-                              >
-                                <span>{days} hari</span>
-                                <span>
-                                  <strong>{rupiah(amount)}</strong> / unit
-                                </span>
-                              </span>
-                            ))}
-                        </span>
-                      </label>
-                    ))}
-                  </div>
-                </fieldset>
-              ) : (
-                <Feedback kind="empty">
-                  Belum ada paket sewa yang dipublikasikan.
-                </Feedback>
-              ))}
-          </section>
-        </div>
-
-        <AvailabilitySelection
-          placement="product"
-          selectedPackage={selectedPackage ?? null}
-        />
-
-        <div className="grid gap-8 min-w-0 lg:col-start-1">
-          {!!product?.photos.length && (
-            <section aria-label="Foto produk">
-              <Gallery
-                key={product.photos.map((photo) => photo.url).join(',')}
-                photos={product.photos}
-              />
-            </section>
-          )}
-          {product && (deposit || product.regions.length > 0) && (
-            <section className="border-t border-solid border-border pt-6">
-              <h2 className="mt-0 mb-4 text-2xl">Deposit dan pengiriman</h2>
-              {deposit && (
-                <p>
-                  Deposit jaminan <strong>{rupiah(deposit.per_unit)}</strong> /
-                  unit
+      <header className="max-w-180 py-9 md:py-13">
+        <h1 className="m-0 text-[clamp(2.3rem,_5vw,_4rem)] leading-[1.08]">
+          {product?.name ?? 'Standing Rotary Hantaran'}
+        </h1>
+        {product?.description && (
+          <p className="mb-0 whitespace-pre-wrap text-text-muted">
+            {product.description}
+          </p>
+        )}
+        <LoadState kind={kind} retry={retry} />
+      </header>
+      <section id="harga" className="border-t border-border pt-6">
+        <h2 className="mt-0 text-2xl">Pilihan paket</h2>
+        <PackageStatus {...state} />
+        {Array.isArray(state.packages) && (
+          <div className="grid items-start gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {state.packages.map((offer) => (
+              <article
+                key={offer.id}
+                className="grid min-w-0 gap-4 rounded-card border border-border bg-surface p-5 md:p-6"
+              >
+                <h3 className="m-0 text-2xl">{offer.name}</h3>
+                <p className="m-0 whitespace-pre-wrap text-sm text-text-muted">
+                  {offer.description ??
+                    offer.items
+                      .map(({ name, quantity }) => `${quantity} × ${name}`)
+                      .join(' · ')}
                 </p>
-              )}
-              {!!product.regions.length && (
-                <div className="mt-5">
-                  <h3 className="m-0 text-xl">Biaya pengiriman</h3>
-                  <dl className="m-0">
-                    {product.regions.map((region) => (
-                      <div
-                        key={region.code}
-                        className="flex flex-wrap justify-between gap-x-4 gap-y-1 border-b border-solid border-border py-3"
-                      >
-                        <dt>{region.label}</dt>
-                        <dd className="m-0">{rupiah(region.fee)} / pesanan</dd>
-                      </div>
-                    ))}
-                  </dl>
+                <dl className="m-0 grid gap-2">
+                  {offer.rates.map(({ days, amount }) => (
+                    <div
+                      key={days}
+                      className="flex flex-wrap justify-between gap-x-2 border-t border-border pt-2"
+                    >
+                      <dt className="text-sm text-text-muted">
+                        {offer.description
+                          ? 'Per unit / hari'
+                          : `${days} hari / unit`}
+                      </dt>
+                      <dd className="m-0 font-semibold">{rupiah(amount)}</dd>
+                    </div>
+                  ))}
+                </dl>
+                <div>
+                  <ActionLink
+                    href={`${BOOKING_URL}?${new URLSearchParams({ package: offer.id })}`}
+                    aria-label={`Pesan paket ${offer.name}`}
+                  >
+                    Pilih paket
+                  </ActionLink>
                 </div>
-              )}
-            </section>
-          )}
-          <Link
-            href="/terms"
-            className="inline-flex min-h-11 w-fit items-center underline-offset-4"
-          >
-            Lihat syarat dan ketentuan sewa
-          </Link>
-        </div>
-      </div>
+              </article>
+            ))}
+          </div>
+        )}
+      </section>
+      {!!product?.photos.length && (
+        <section className="my-10" aria-label="Foto produk">
+          <Gallery
+            key={product.photos.map((photo) => photo.url).join(',')}
+            photos={product.photos}
+          />
+        </section>
+      )}
+      <Link
+        href="/terms"
+        className="mt-7 inline-flex min-h-11 items-center underline-offset-4"
+      >
+        Syarat dan ketentuan sewa
+      </Link>
     </CustomerShell>
   );
 }
+
+export function PackageBooking({ initialPackage }: { initialPackage: string }) {
+  const state = usePublishedPackages();
+  const { packages } = state;
+  const [selectedId, setSelectedId] = useState(initialPackage);
+  const selected = Array.isArray(packages)
+    ? packages.find(({ id }) => id === selectedId)
+    : undefined;
+  return (
+    <CustomerShell>
+      <section className="mx-auto max-w-180 py-8 md:py-12">
+        <Link href={PRODUCT_URL} className="text-sm">
+          ← Lihat katalog paket
+        </Link>
+        <h1 className="mb-2 mt-4 text-[clamp(2rem,_5vw,_3rem)]">Pemesanan</h1>
+        <p className="mt-0 text-text-muted">
+          Pilih paket dan tanggal pemakaian.
+        </p>
+        <PackageStatus {...state} />
+        {Array.isArray(packages) && packages.length > 0 && (
+          <>
+            <div id="harga">
+              <SelectField
+                label="Paket sewa"
+                value={selected?.id ?? ''}
+                onChange={(event) => setSelectedId(event.target.value)}
+              >
+                <option value="">Pilih paket sewa</option>
+                {packages.map(({ id, name }) => (
+                  <option key={id} value={id}>
+                    {name}
+                  </option>
+                ))}
+              </SelectField>
+            </div>
+            <AvailabilitySelection
+              placement="product"
+              selectedPackage={selected ?? null}
+            />
+          </>
+        )}
+      </section>
+    </CustomerShell>
+  );
+}
+
 export function LegalContent({ kind }: { kind: 'terms' | 'privacy' }) {
   const state = useProduct();
   const terms = state.product?.terms;

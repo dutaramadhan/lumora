@@ -118,7 +118,10 @@ export function ReservationManual({
   function quoteInput(): QuoteRequest & { package: PackageSelection } {
     const p = usagePeriod({ mode: 'range', start, last, quantity });
     if (!selectedPackage) throw new Error('Pilih paket sewa.');
-    if (!selectedPackage.rates.some(({ days }) => days === p.days))
+    if (
+      !selectedPackage.description &&
+      !selectedPackage.rates.some(({ days }) => days === p.days)
+    )
       throw new Error(
         `Paket ini belum memiliki tarif untuk ${p.days} hari. Ubah tanggal atau pilih paket lain.`,
       );

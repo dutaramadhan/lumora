@@ -12,6 +12,7 @@ export function quote(
   revision: string,
   value: unknown,
   allowAdjustment = false,
+  daily = false,
 ) {
   const input = object(value, [
     'rental_start',
@@ -27,11 +28,9 @@ export function quote(
     days: duration,
   } = rentalPeriod(input.rental_start, input.rental_end);
   if (
-    duration < 1 ||
-    policy.min_days === null ||
-    policy.max_days === null ||
-    duration < policy.min_days ||
-    duration > policy.max_days
+    !daily &&
+    ((policy.min_days !== null && duration < policy.min_days) ||
+      (policy.max_days !== null && duration > policy.max_days))
   )
     throw new AuthError(400, 'INVALID_RENTAL_PERIOD');
   if (!isRentalQuantity(input.quantity))
@@ -54,7 +53,9 @@ export function quote(
     region = found.code;
     delivery = BigInt(found.fee);
   }
-  const rate = policy.rates.find((item) => item.days === duration);
+  const rate = policy.rates.find(
+    (item) => item.days === (daily ? 1 : duration),
+  );
   if (!rate || policy.deposit_per_unit === null)
     throw new AuthError(503, 'BUSINESS_CONFIGURATION_REQUIRED');
   const adjustment =
@@ -73,7 +74,10 @@ export function quote(
     throw new AuthError(400, 'INVALID_REQUEST');
   if (adjustment === 0n && reason !== undefined)
     throw new AuthError(400, 'INVALID_REQUEST');
-  const subtotal = BigInt(rate.amount) * BigInt(input.quantity),
+  const subtotal =
+      BigInt(rate.amount) *
+      BigInt(input.quantity) *
+      BigInt(daily ? duration : 1),
     total = subtotal + delivery + adjustment,
     deposit = BigInt(policy.deposit_per_unit) * BigInt(input.quantity);
   if (

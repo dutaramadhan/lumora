@@ -92,7 +92,7 @@ export async function checkRentalPackageEditor(base) {
     if (state) assert.equal(body.version, state.version);
     const missing = draft.name
       ? []
-      : ['NAME_REQUIRED', 'ITEMS_REQUIRED', 'RATES_REQUIRED'];
+      : ['NAME_REQUIRED', 'DESCRIPTION_REQUIRED', 'RATES_REQUIRED'];
     state = {
       id,
       version: (state?.version ?? 0) + 1,
@@ -129,24 +129,13 @@ export async function checkRentalPackageEditor(base) {
     assert.equal(await button('Tinjau draft paket').isDisabled(), true);
 
     await formName.fill(long);
-    await button('Tambah kelengkapan').press('Enter');
-    const item = panel.getByLabel('Kelengkapan 1', { exact: true });
-    await page.waitForFunction(() =>
-      document.activeElement?.id.includes('-item-0'),
-    );
-    await item.fill('Hiasan'.repeat(20));
-    await panel.getByLabel('Jumlah kelengkapan 1').fill('1');
-    await button('Tambah tarif').press('Enter');
-    await page.waitForFunction(() =>
-      document.activeElement?.id.includes('-rate-0'),
-    );
-    await panel.getByLabel('Durasi tarif 1 (hari)').fill('4');
-    const price = panel.getByLabel('Harga tarif 1 (rupiah)');
+    await panel
+      .getByLabel('Deskripsi paket')
+      .fill('Standing rotary dengan hiasan dan box hantaran.');
+    const price = panel.getByLabel('Tarif harian per unit (Rp)');
     await price.fill('0');
     await button('Simpan draft paket').click();
-    await panel
-      .getByText('Periksa kelengkapan dan tarif yang ditandai.')
-      .waitFor();
+    await panel.getByText('Masukkan rupiah bulat positif.').waitFor();
     assert.equal(await price.getAttribute('aria-invalid'), 'true');
     assert.equal(writes.length, 1);
     await price.fill(exact);
@@ -160,7 +149,7 @@ export async function checkRentalPackageEditor(base) {
     await button('Simpan draft paket').click();
     await panel.getByText('Draft paket tersimpan.', { exact: false }).waitFor();
     assert.deepEqual(writes[1].body.package.rates, [
-      { days: 4, amount: exact },
+      { days: 1, amount: exact },
     ]);
     assert.equal(state.published, null);
     await button('Tinjau draft paket').click();

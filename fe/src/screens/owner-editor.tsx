@@ -177,14 +177,6 @@ function ProductForm({
   const canPublish = savedChanges && !!data.draft?.content.name?.trim();
   return (
     <>
-      <EditorNavigation
-        label="Bagian editor produk"
-        items={[
-          ['product-content', 'Informasi produk'],
-          ['product-photos', 'Foto'],
-          ['product-packages', 'Paket sewa'],
-        ]}
-      />
       <form
         onSubmit={(event) => {
           event.preventDefault();
@@ -367,8 +359,6 @@ function SettingsForm({
           e.preventDefault();
           const {
             purpose,
-            min_days,
-            max_days,
             dp_percent,
             deposit_per_unit,
             pickup_enabled,
@@ -380,8 +370,8 @@ function SettingsForm({
               data.version,
               {
                 purpose,
-                min_days,
-                max_days,
+                min_days: null,
+                max_days: null,
                 dp_percent,
                 deposit_per_unit,
                 pickup_enabled,
@@ -427,24 +417,6 @@ function SettingsForm({
                 Produksi — nilai nyata, perlu persetujuan Owner
               </option>
             </SelectField>
-            <div className="grid grid-cols-[repeat(auto-fit,_minmax(min(100%,_14rem),_1fr))] gap-4 items-start">
-              {(['min_days', 'max_days'] as const).map((key, i) => (
-                <TextField
-                  key={key}
-                  label={i ? 'Durasi maksimum (hari)' : 'Durasi minimum (hari)'}
-                  type="number"
-                  min={1}
-                  max={366}
-                  value={draft[key] ?? ''}
-                  onChange={(e) =>
-                    set(
-                      key,
-                      e.target.value === '' ? null : Number(e.target.value),
-                    )
-                  }
-                />
-              ))}
-            </div>
           </EditorSection>
           <EditorSection id="settings-deposit" title="Tarif & deposit">
             <Money
@@ -603,8 +575,7 @@ function SettingsForm({
                   ketentuan ini tidak mengaktifkan checkout.
                 </p>
                 <p>
-                  Durasi {data.draft?.min_days}–{data.draft?.max_days} hari. DP{' '}
-                  {data.draft?.dp_percent}%. Deposit per unit Rp
+                  DP {data.draft?.dp_percent}%. Deposit per unit Rp
                   {data.draft?.deposit_per_unit ?? 'belum diisi'}.
                 </p>
                 <ul>
@@ -656,6 +627,9 @@ function SettingsForm({
 }
 export function OwnerEditor({ section }: { section: 'product' | 'settings' }) {
   const { state, refresh } = useAdminSession();
+  const [productTab, setProductTab] = useState<
+    'packages' | 'content' | 'photos'
+  >('packages');
   const identity = state.kind === 'ready' ? state.identity : null;
   const [data, setData] = useState<Product | Settings | null>(null),
     [revision, setRevision] = useState(0),
@@ -735,10 +709,35 @@ export function OwnerEditor({ section }: { section: 'product' | 'settings' }) {
           <p>Perubahan yang belum disimpan akan dibuang.</p>
         </Confirmation>
       )}
+      {section === 'product' && identity?.role === 'OWNER' && (
+        <div
+          role="group"
+          aria-label="Bagian editor produk"
+          className="my-3 flex flex-wrap gap-2"
+        >
+          {(
+            [
+              ['packages', 'Paket sewa'],
+              ['content', 'Informasi produk'],
+              ['photos', 'Foto'],
+            ] as const
+          ).map(([id, label]) => (
+            <Button
+              key={id}
+              aria-pressed={productTab === id}
+              variant={productTab === id ? 'primary' : 'secondary'}
+              className="admin-compact-action"
+              onClick={() => setProductTab(id)}
+            >
+              {label}
+            </Button>
+          ))}
+        </div>
+      )}
       {data &&
         identity?.role === 'OWNER' &&
         (section === 'product' ? (
-          <>
+          <div hidden={productTab !== 'content'}>
             <ProductForm
               key={revision}
               data={data as Product}
@@ -746,7 +745,7 @@ export function OwnerEditor({ section }: { section: 'product' | 'settings' }) {
               run={run}
               busy={busy}
             />
-          </>
+          </div>
         ) : (
           <SettingsForm
             key={revision}
@@ -758,11 +757,15 @@ export function OwnerEditor({ section }: { section: 'product' | 'settings' }) {
         ))}
       {section === 'product' && identity?.role === 'OWNER' && (
         <>
-          <PhotoEditor csrf={identity.csrf} refresh={refresh} />
-          <RentalPackageEditor
-            csrf={identity.csrf}
-            validating={state.kind === 'ready' && state.validating}
-          />
+          <div hidden={productTab !== 'photos'}>
+            <PhotoEditor csrf={identity.csrf} refresh={refresh} />
+          </div>
+          <div hidden={productTab !== 'packages'}>
+            <RentalPackageEditor
+              csrf={identity.csrf}
+              validating={state.kind === 'ready' && state.validating}
+            />
+          </div>
         </>
       )}
     </section>

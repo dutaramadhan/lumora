@@ -26,13 +26,22 @@ export function packageQuote(
   if (policy?.purpose !== revision.purpose || missingPolicy(policy).length)
     throw new AuthError(503, 'BUSINESS_CONFIGURATION_REQUIRED');
   return {
-    ...quote({ ...policy, rates: revision.rates }, policy.id, input),
+    ...quote(
+      { ...policy, rates: revision.rates },
+      policy.id,
+      input,
+      false,
+      revision.description != null,
+    ),
     schema_version: 2 as const,
     package: {
       id: packageId,
       revision_id: revision.id,
       name: revision.name,
       items: revision.items,
+      ...(revision.description == null
+        ? {}
+        : { description: revision.description }),
     },
   };
 }
@@ -158,18 +167,20 @@ export async function createRentalPackageService(pool: Pool) {
       const packages = await repository.publicList(slug, policy.id);
       return {
         packages: packages
-          .map(({ package_id, id, name, items, rates }) => ({
+          .map(({ package_id, id, name, items, rates, description }) => ({
             id: package_id,
             revision_id: id,
             name,
             items,
-            rates: rates.filter(
-              ({ days }) =>
-                policy.min_days !== null &&
-                policy.max_days !== null &&
-                days >= policy.min_days &&
-                days <= policy.max_days,
-            ),
+            ...(description == null ? {} : { description }),
+            rates:
+              description != null
+                ? rates
+                : rates.filter(
+                    ({ days }) =>
+                      (policy.min_days === null || days >= policy.min_days) &&
+                      (policy.max_days === null || days <= policy.max_days),
+                  ),
           }))
           .filter(({ rates }) => rates.length > 0),
       };

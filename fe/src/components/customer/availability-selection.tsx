@@ -286,6 +286,7 @@ export function AvailabilitySelection({
               {productPage && !selectedPackage ? (
                 <a href="#harga">Pilih paket untuk melanjutkan</a>
               ) : selectedPackage &&
+                !selectedPackage.description &&
                 !selectedPackage.rates.some(({ days }) => days === duration) ? (
                 <p className="m-0 text-sm">
                   Paket ini belum memiliki tarif untuk {duration} hari.{' '}

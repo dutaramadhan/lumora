@@ -25,7 +25,8 @@ const client = createRentalPackageClient();
 const missingLabels: Readonly<Record<string, string>> = {
   NAME_REQUIRED: 'Nama paket',
   ITEMS_REQUIRED: 'Setidaknya satu kelengkapan',
-  RATES_REQUIRED: 'Setidaknya satu tarif durasi',
+  DESCRIPTION_REQUIRED: 'Deskripsi paket',
+  RATES_REQUIRED: 'Tarif harian per unit',
 };
 
 type DialogAction =
@@ -60,14 +61,15 @@ function PackageSummary({ content }: { content: PackageContent }) {
       </StatusBadge>
       <div className="grid min-w-0 gap-4 sm:grid-cols-2">
         <div>
-          <p className="m-0 font-medium">Kelengkapan per unit</p>
-          <ul className="my-2 pl-5">
-            {content.items.map(({ name, quantity }, index) => (
-              <li key={index}>
-                {quantity} × {name}
-              </li>
-            ))}
-          </ul>
+          {content.description ? (
+            <p className="m-0 whitespace-pre-wrap">{content.description}</p>
+          ) : (
+            <p className="m-0">
+              {content.items
+                .map(({ name, quantity }) => `${quantity} × ${name}`)
+                .join(' · ')}
+            </p>
+          )}
         </div>
         <div>
           <p className="m-0 font-medium">Tarif per unit</p>
@@ -77,7 +79,7 @@ function PackageSummary({ content }: { content: PackageContent }) {
                 key={days}
                 className="flex flex-wrap justify-between gap-x-3"
               >
-                <dt>{days} hari</dt>
+                <dt>{content.description ? 'Per hari' : `${days} hari`}</dt>
                 <dd className="m-0 font-medium tabular-nums">
                   {rupiah(amount)}
                 </dd>
@@ -198,7 +200,7 @@ export function RentalPackageEditor({
   };
   const canApprove =
     !!draft?.name &&
-    draft.items.length > 0 &&
+    !!draft.description &&
     draft.rates.length > 0 &&
     selected?.draftMissing.length === 0 &&
     selected.published?.id !== draft.id;
@@ -214,7 +216,7 @@ export function RentalPackageEditor({
     <section
       id="product-packages"
       aria-labelledby="product-packages-heading"
-      className="mt-8 min-w-0 scroll-mt-6 rounded-card border border-border bg-surface p-4 sm:p-6"
+      className="mt-4 min-w-0 scroll-mt-6 rounded-card border border-border bg-surface p-4 sm:p-6"
     >
       <h2
         id="product-packages-heading"
@@ -224,10 +226,6 @@ export function RentalPackageEditor({
       >
         Paket sewa
       </h2>
-      <p className="text-text-muted">
-        Kelola pilihan paket standing rotary. Semua paket menggunakan unit
-        standing yang sama.
-      </p>
       {pending === 'load' && (
         <Feedback kind="loading">Memuat daftar paket…</Feedback>
       )}
@@ -240,6 +238,7 @@ export function RentalPackageEditor({
         {packages && (
           <Button
             disabled={busy || reloadRequired}
+            className="admin-compact-action"
             onClick={() => choose('new')}
           >
             Tambah paket
@@ -304,6 +303,12 @@ export function RentalPackageEditor({
               </StatusBadge>
             )}
           </div>
+          {draft && draft.description == null && !selected?.archived && (
+            <p className="text-sm text-text-muted">
+              Simpan draft baru untuk beralih ke tarif harian. Tarif yang sudah
+              dipublikasikan berlaku sampai revisi baru disetujui.
+            </p>
+          )}
           {selected?.published && (
             <details className="mt-4 rounded-control bg-surface-soft p-4">
               <summary className="cursor-pointer font-semibold">

@@ -13,8 +13,15 @@ const navigation = [
   ['FAQ', '/#faq'],
   ['Kontak', '/#kontak'],
 ] as const;
-export function CustomerShell({ children }: { children: ReactNode }) {
+export function CustomerShell({
+  children,
+  editorial = false,
+}: {
+  children: ReactNode;
+  editorial?: boolean;
+}) {
   const [open, setOpen] = useState(false);
+  const bookingHref = editorial ? '#pemesanan' : `${PRODUCT_URL}#pemesanan`;
   function close(href: string) {
     setOpen(false);
     const hash = href.split('#')[1];
@@ -22,7 +29,9 @@ export function CustomerShell({ children }: { children: ReactNode }) {
       requestAnimationFrame(() => document.getElementById(hash)?.focus());
   }
   return (
-    <div className="bg-background text-text min-h-screen wrap-anywhere">
+    <div
+      className={`bg-background text-text min-h-screen wrap-anywhere ${editorial ? 'editorial' : ''}`}
+    >
       {process.env.NEXT_PUBLIC_LUMORA_SANDBOX === 'true' && (
         <div
           role="note"
@@ -33,13 +42,17 @@ export function CustomerShell({ children }: { children: ReactNode }) {
         </div>
       )}
       <a
-        className="absolute top-4 left-4 -translate-y-[200%] px-4 py-3 bg-white focus:translate-y-0"
+        className="absolute z-50 top-4 left-4 -translate-y-[200%] px-4 py-3 bg-white focus:translate-y-0"
         href="#main-content"
       >
         Lewati ke konten
       </a>
-      <header className="border-b [border-bottom-style:solid] border-b-border bg-surface">
-        <div className="max-w-300 mx-auto px-5 md:px-10 py-5 flex justify-between items-center gap-4">
+      <header
+        className={`border-b [border-bottom-style:solid] border-b-border bg-surface ${editorial ? 'editorial-header' : ''}`}
+      >
+        <div
+          className={`${editorial ? 'editorial-container py-2' : 'max-w-300 mx-auto px-5 md:px-10 py-5'} flex justify-between items-center gap-4`}
+        >
           <Link
             href="/"
             className="[font:2rem_var(--font-heading)] no-underline tracking-[0.02em]"
@@ -55,15 +68,20 @@ export function CustomerShell({ children }: { children: ReactNode }) {
             aria-label="Navigasi utama"
           >
             {navigation.map(([label, href]) => (
-              <Link href={href} key={label}>
+              <Link
+                href={href}
+                key={label}
+                aria-current={editorial && href === '/' ? 'page' : undefined}
+              >
                 {label}
               </Link>
             ))}
-            <ActionLink href={`${PRODUCT_URL}#pemesanan`}>
-              Pesan Sekarang
-            </ActionLink>
+            <ActionLink href={bookingHref}>Pesan Sekarang</ActionLink>
           </nav>
-          <div className="lg:hidden">
+          <div className="lg:hidden flex items-center gap-2">
+            {editorial && (
+              <ActionLink href={bookingHref}>Pesan Sekarang</ActionLink>
+            )}
             <Button
               variant="secondary"
               onClick={() => setOpen(true)}
@@ -90,10 +108,7 @@ export function CustomerShell({ children }: { children: ReactNode }) {
               {label}
             </Link>
           ))}
-          <ActionLink
-            href={`${PRODUCT_URL}#pemesanan`}
-            onClick={() => setOpen(false)}
-          >
+          <ActionLink href={bookingHref} onClick={() => close(bookingHref)}>
             Pesan Sekarang
           </ActionLink>
         </nav>
@@ -102,14 +117,18 @@ export function CustomerShell({ children }: { children: ReactNode }) {
         </Button>
       </Dialog>
       <main
-        className="max-w-300 mx-auto px-5 md:px-10"
+        className={editorial ? undefined : 'max-w-300 mx-auto px-5 md:px-10'}
         id="main-content"
         tabIndex={-1}
       >
         {children}
       </main>
-      <footer className="bg-primary text-surface mt-16">
-        <div className="max-w-300 mx-auto px-5 md:px-10 py-10 md:py-14 grid md:grid-cols-[1.4fr_0.8fr_1fr] gap-10">
+      <footer
+        className={`bg-primary text-surface ${editorial ? 'editorial-footer' : 'mt-16'}`}
+      >
+        <div
+          className={`${editorial ? 'editorial-container' : 'max-w-300 mx-auto px-5 md:px-10'} py-10 md:py-14 grid md:grid-cols-[1.4fr_0.8fr_1fr] gap-10`}
+        >
           <div>
             <div className="font-heading text-3xl">Lumora</div>
             <p className="font-heading italic text-lg mt-1">
@@ -157,7 +176,10 @@ export function CustomerShell({ children }: { children: ReactNode }) {
               Kebijakan Privasi
             </Link>
           </nav>
-          <div>
+          <div
+            id={editorial ? 'kontak' : undefined}
+            tabIndex={editorial ? -1 : undefined}
+          >
             <h2 className="[font-family:var(--font-body)] text-xs font-semibold uppercase tracking-widest m-0 mb-5">
               Hubungi kami
             </h2>
@@ -168,7 +190,7 @@ export function CustomerShell({ children }: { children: ReactNode }) {
           </div>
         </div>
         <p className="border-t border-t-control-border [border-top-style:solid] py-5 px-5 text-center text-xs m-0">
-          Lumora · Standing rotary hantaran
+          {editorial ? '© Lumora' : 'Lumora · Standing rotary hantaran'}
         </p>
       </footer>
     </div>

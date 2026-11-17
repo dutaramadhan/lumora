@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
-import { PublicCatalog } from '../screens/public-catalog';
+import './editorial.css';
+import { EditorialHome } from '../screens/editorial-home';
 export const metadata: Metadata = {
   title: 'Sewa Standing Rotary Hantaran',
   description:
@@ -13,5 +14,5 @@ export const metadata: Metadata = {
 };
 
 export default function HomePage() {
-  return <PublicCatalog />;
+  return <EditorialHome />;
 }

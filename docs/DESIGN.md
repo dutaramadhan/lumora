@@ -227,6 +227,8 @@ Recommended sections:
 
 Use a controlled mobile image crop so the actual standing rotary remains visible; avoid busy image collages and simulated product imagery masquerading as reality.
 
+The editorial homepage (#156) uses a split display hero, compact booking form, divided trust list and product showcase. It uses Cormorant Garamond and DM Sans with a scoped warm cream, muted gold and brown palette. Approved photos retain priority. When no photo is published, an abstract Lumora stationery composition fills the hero and a compact gallery message explains the missing media. See [PUBLIC_CATALOG.md](development/PUBLIC_CATALOG.md#editorial-homepage-156).
+
 ### 4.3 Product catalog `/products` [Design proposal]
 
 If a separate catalog is implemented, show only publicly publishable products, including photo, name, short description, rental price basis, separate deposit information, and an availability/detail action.

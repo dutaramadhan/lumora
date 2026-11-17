@@ -11,6 +11,9 @@ export function Gallery({ photos }: { photos: PublicPhoto[] }) {
   const selected = photos[index] ?? photos[0];
   const next = (delta: number) =>
     setIndex((i) => (i + delta + photos.length) % photos.length);
+  function markFailed(url: string) {
+    setFailed((value) => (value.includes(url) ? value : [...value, url]));
+  }
   if (!selected)
     return (
       <p>
@@ -43,11 +46,7 @@ export function Gallery({ photos }: { photos: PublicPhoto[] }) {
             ? 'block w-full h-auto max-h-[60vh] object-contain'
             : 'rounded-card bg-surface-soft w-full aspect-[4/5] object-contain block h-auto max-h-136'
         }
-        onError={() =>
-          setFailed((value) =>
-            value.includes(selected.url) ? value : [...value, selected.url],
-          )
-        }
+        onError={() => markFailed(selected.url)}
       />
     );
   return (
@@ -99,15 +98,22 @@ export function Gallery({ photos }: { photos: PublicPhoto[] }) {
               buttons?.[target]?.focus();
             }}
           >
-            <Image
-              unoptimized
-              src={photo.url}
-              alt=""
-              width={80}
-              height={64}
-              loading="lazy"
-              className="w-full h-16 object-contain block"
-            />
+            {failed.includes(photo.url) ? (
+              <span aria-hidden="true" className="grid h-16 place-items-center">
+                —
+              </span>
+            ) : (
+              <Image
+                unoptimized
+                src={photo.url}
+                alt=""
+                width={80}
+                height={64}
+                loading="lazy"
+                className="w-full h-16 object-contain block"
+                onError={() => markFailed(photo.url)}
+              />
+            )}
           </button>
         ))}
       </div>

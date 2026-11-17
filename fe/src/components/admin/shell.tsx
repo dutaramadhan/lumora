@@ -5,26 +5,77 @@ import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { PageShell } from '../page-shell';
 import { Button, Feedback } from '../ui/controls';
+import { Dialog } from '../ui/dialog';
 import {
-  adminSections,
+  adminGroups,
   adminSection,
   canVisitAdmin,
 } from '../../lib/admin-navigation';
+import type { AdminRole } from '../../lib/api/admin';
 import { useAdminSession } from './session';
 import { SignIn } from './sign-in';
+
+function AdminNavigation({
+  role,
+  path,
+  onNavigate,
+}: {
+  role: AdminRole;
+  path: string;
+  onNavigate?: () => void;
+}) {
+  const active = adminSection(path)?.href;
+  return (
+    <nav aria-label="Navigasi administrasi" className="admin-nav">
+      {adminGroups.map(({ label, sections }) => {
+        const visible = sections.filter(
+          (entry) => !entry.owner || role === 'OWNER',
+        );
+        if (!visible.length) return null;
+        return (
+          <section key={label} aria-label={label}>
+            <p>{label}</p>
+            <ul>
+              {visible.map((entry) => (
+                <li key={entry.href}>
+                  <Link
+                    href={entry.href}
+                    prefetch={false}
+                    aria-current={entry.href === active ? 'page' : undefined}
+                    onClick={() => onNavigate?.()}
+                  >
+                    <span aria-hidden="true">{entry.icon}</span>
+                    {entry.label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+        );
+      })}
+    </nav>
+  );
+}
 
 export function AdminShell({ children }: { children: ReactNode }) {
   const { state, refresh, logout } = useAdminSession();
   const path = usePathname();
   const [open, setOpen] = useState(false);
-  const toggle = useRef<HTMLButtonElement>(null);
   const main = useRef<HTMLElement>(null);
   const focused = useRef('');
   useEffect(() => {
     setOpen(false);
   }, [path]);
   useEffect(() => {
-    if (state.kind === 'ready' && !state.validating) {
+    const desktop = window.matchMedia('(min-width: 55rem)');
+    const close = () => {
+      if (desktop.matches) setOpen(false);
+    };
+    desktop.addEventListener('change', close);
+    return () => desktop.removeEventListener('change', close);
+  }, []);
+  useEffect(() => {
+    if (!open && state.kind === 'ready' && !state.validating) {
       const key = `${state.generation}:${path}`;
       if (focused.current !== key) {
         const target = main.current;
@@ -35,7 +86,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
           focused.current = key;
       }
     }
-  }, [path, state]);
+  }, [path, state, open]);
   if (state.kind === 'checking')
     return (
       <PageShell title="Administrasi Lumora">
@@ -65,95 +116,85 @@ export function AdminShell({ children }: { children: ReactNode }) {
       )}
       <div
         key={state.generation}
+        className="admin-workspace"
         data-admin-private="true"
         hidden={state.validating}
       >
         <a
-          className="absolute top-4 left-4 -translate-y-[200%] px-4 py-3 bg-white focus:translate-y-0"
+          className="absolute z-50 top-4 left-4 -translate-y-[200%] px-4 py-3 bg-white focus:translate-y-0"
           href="#admin-content"
         >
           Lewati ke konten administrasi
         </a>
-        <header className="flex items-center justify-between gap-4 flex-wrap p-[1.25rem_clamp(1rem,_4vw,_2rem)] border-b [border-bottom-style:solid] border-b-border bg-surface">
+        <aside className="admin-sidebar">
           <Link
-            className="font-heading text-[2rem] no-underline"
-            href="/"
-            aria-label="Lumora — Beranda"
+            className="admin-wordmark"
+            href="/admin"
+            aria-label="Lumora — Dashboard"
           >
             Lumora
           </Link>
-          <div className="flex items-center gap-4">
-            <span>{state.identity.role === 'OWNER' ? 'Owner' : 'Admin'}</span>
-            <Button variant="secondary" onClick={() => void logout()}>
-              Keluar
-            </Button>
-          </div>
-        </header>
-        <div className="grid grid-cols-[14rem_minmax(0,_1fr)] min-h-[80vh] [@media(width<=55rem)]:block">
-          <aside
-            className="p-4 border-r [border-right-style:solid] border-r-primary bg-primary text-surface [@media(width<=55rem)]:[border-right:0] [@media(width<=55rem)]:border-b [@media(width<=55rem)]:[border-bottom-style:solid] [@media(width<=55rem)]:border-b-border"
-            onKeyDown={(event) => {
-              if (event.key === 'Escape' && open) {
-                setOpen(false);
-                toggle.current?.focus();
-              }
-            }}
+          <AdminNavigation path={path} role={state.identity.role} />
+        </aside>
+        <div className="min-w-0">
+          <header className="admin-toolbar">
+            <div className="flex items-center gap-3 min-w-0">
+              <button
+                className="admin-menu-toggle"
+                type="button"
+                aria-haspopup="dialog"
+                aria-expanded={open}
+                onClick={() => setOpen(true)}
+              >
+                <span aria-hidden="true">☰</span> Menu administrasi
+              </button>
+              <Link href="/" className="admin-site-link">
+                Lihat situs
+              </Link>
+            </div>
+            <div className="flex items-center gap-2 sm:gap-4">
+              <span className="text-xs font-semibold text-text-muted">
+                {state.identity.role === 'OWNER' ? 'Owner' : 'Admin'}
+              </span>
+              <Button variant="secondary" onClick={() => void logout()}>
+                Keluar
+              </Button>
+            </div>
+          </header>
+          <Dialog
+            open={open}
+            title="Menu administrasi"
+            description="Pilih bagian administrasi."
+            onDismiss={() => setOpen(false)}
+            drawer
           >
-            <button
-              ref={toggle}
-              className="hidden min-h-[44px] w-full [font-family:inherit] text-[length:inherit] font-semibold text-start p-3 bg-surface text-primary border border-solid border-control-border rounded-control [@media(width<=55rem)]:block"
-              type="button"
-              aria-expanded={open}
-              aria-controls="admin-navigation"
-              onClick={() => setOpen((value) => !value)}
-            >
-              Menu administrasi
-            </button>
-            <nav
-              id="admin-navigation"
-              aria-label="Navigasi administrasi"
-              className="sticky top-4 [@media(width<=55rem)]:hidden [@media(width<=55rem)]:static [@media(width<=55rem)]:mt-3 [@media(width<=55rem)]:data-[open=true]:block"
-              data-open={open}
-            >
-              <ul className="list-none m-0 p-0">
-                {adminSections
-                  .filter(
-                    (section) =>
-                      !section.owner || state.identity.role === 'OWNER',
-                  )
-                  .map((section) => (
-                    <li key={section.href}>
-                      <Link
-                        href={section.href}
-                        prefetch={false}
-                        className="flex items-center min-h-[44px] px-[0.8rem] py-[0.65rem] rounded-control no-underline text-surface aria-[current=page]:text-primary aria-[current=page]:bg-surface-soft aria-[current=page]:font-semibold hover:not-aria-[current=page]:bg-primary-hover hover:not-aria-[current=page]:underline focus-visible:[outline-color:var(--color-surface)]"
-                        aria-current={
-                          adminSection(path)?.href === section.href
-                            ? 'page'
-                            : undefined
-                        }
-                        onClick={() => setOpen(false)}
-                      >
-                        {section.label}
-                      </Link>
-                    </li>
-                  ))}
-              </ul>
-            </nav>
-          </aside>
+            <AdminNavigation
+              role={state.identity.role}
+              path={path}
+              onNavigate={() => setOpen(false)}
+            />
+            <Link href="/" className="admin-drawer-site">
+              Lihat situs
+            </Link>
+            <Button variant="secondary" onClick={() => setOpen(false)}>
+              Tutup menu
+            </Button>
+          </Dialog>
           <main
             ref={main}
             id="admin-content"
-            className="min-w-0 p-5 md:p-8 wrap-anywhere [&>:not([data-breadcrumb])]:max-w-256 [&_h1]:text-[clamp(2rem,3vw,2.5rem)] [&_h1]:font-medium focus-visible:outline-2 focus-visible:outline-offset-[-2px]"
+            className="admin-content min-w-0 wrap-anywhere focus-visible:outline-2 focus-visible:outline-offset-[-2px]"
             tabIndex={-1}
             key={path}
           >
-            <p
-              data-breadcrumb
-              className="text-text-muted text-[0.9375rem] my-[0_1.5rem]"
-            >
-              Administrasi / {adminSection(path)?.label ?? 'Halaman'}
-            </p>
+            {path !== '/admin' && (
+              <p
+                data-breadcrumb
+                className="text-text-muted text-[0.9375rem] my-[0_1.5rem]"
+              >
+                Administrasi / {adminSection(path)?.label ?? 'Halaman'}
+              </p>
+            )}
             {allowed ? (
               children
             ) : (
@@ -167,9 +208,6 @@ export function AdminShell({ children }: { children: ReactNode }) {
             )}
           </main>
         </div>
-        <footer className="p-[1.5rem_2rem] border-t [border-top-style:solid] border-t-border">
-          Lumora · Administrasi
-        </footer>
       </div>
     </>
   );

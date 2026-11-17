@@ -167,3 +167,18 @@ boundary refunds, integers beyond Number safety, policy gates, role/session deni
 and a concurrent payment that cannot produce mixed old/new detail projections.
 Provider success in these tests is a controlled fixture; no live provider claim
 or production business approval is made.
+
+## Dashboard layout (#160)
+
+The four dashboard metrics use future reservations, overdue physical units,
+currently rented physical units, and net verified rental cash for the Jakarta
+month. The dashboard does not sum distinct kinds of attention records into a
+single total. Review funds use the month-to-date amounts in the existing
+payload. They and deposits stay outside recognized rental receipts.
+
+Attention lists overdue units, review funds and pending payments by source.
+The schedule preserves the operative start, requested delivery time and
+exclusive end-date bases. Unit links go to the existing fulfillment or return
+detail. Each section distinguishes a genuine zero from missing data. The admin
+sidebar groups existing routes and retains Owner-only visibility on desktop
+and in the mobile dialog.

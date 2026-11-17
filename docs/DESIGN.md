@@ -385,11 +385,15 @@ Admin/Owner permissions must be enforced on the **backend**, not just by hiding 
 
 ### 6.2 Dashboard `/admin` [PRD]
 
-KPI cards: units available *today*, on rent, upcoming bookings, pending payments, current-month rental receipts; optionally total physical units and product count as low-priority context.
+The dashboard (#160) shows future reservations, overdue units, units on rent,
+and verified net rental receipts for the current WIB month. Each links to its
+source module. Provisional availability is shown with today's schedule.
 
-Operational sections: today's deliveries, today's expected returns, upcoming bookings, payment mismatches requiring attention. Each KPI should link to a filtered list or action if practical; do not show decorative metrics without a defined source.
-
-Use the same branded neutrals but prefer information density and clear status markers over excessive ornament.
+Attention lists exceptional conditions separately by source. Today's schedule
+distinguishes operational handoff, delivery time, and expected return.
+Finance separates verified receipts and refunds from review funds and deposits.
+Use a compact sans-serif layout with grouped desktop navigation and a
+keyboard-accessible drawer on mobile. See [OPERATIONAL_QUERIES.md](development/OPERATIONAL_QUERIES.md#dashboard-layout-160) for metric bases.
 
 ### 6.3 Product management [PRD basics + design proposals]
 

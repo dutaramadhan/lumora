@@ -24,7 +24,7 @@ replay still requires current Owner authority.
 Creation's nested `booking` follows the checkout contract: name, WhatsApp, event
 date, fulfillment, DP/FULL choice, current accepted terms UUID, positive integer quantity and
 half-open Jakarta dates. Notes/email remain optional. Delivery requires region,
-address and offset-aware preferred time. Client price/status/unit IDs, override
+address and offset-aware preferred time. The admin editor requires an approved package and uses its quote endpoint. The create command preserves the selected package revision and contents with the server-calculated price. Stale and archived package selections are rejected for new commands. Previously recorded commands can still replay under the original key. Legacy requests without a package can use an explicit existing base rate when present. Client price/status/unit IDs, override
 flags and other extra fields are rejected. Stale terms return
 `409 TERMS_VERSION_CONFLICT`; missing approved configuration fails closed.
 Actual money is recorded separately via [manual finance](MANUAL_FINANCE.md).

@@ -74,14 +74,38 @@ export async function checkReservations(base) {
       })),
     };
   }
+  const frozenPackage = {
+    id: 'a1111111-1111-4111-8111-111111111111',
+    revision_id: 'b1111111-1111-4111-8111-111111111111',
+    name: 'Standing rotary dan box',
+    items: [{ name: 'Box hantaran', quantity: 2 }],
+  };
+  const offer = { ...frozenPackage, rates: [{ days: 1, amount: '10000' }] };
   await context.route(
     '**/api/products/standing-rotary-premium**',
     async (route) => {
+      const path = new URL(route.request().url()).pathname;
+      if (path.endsWith('/packages'))
+        return respond(route, { packages: [offer] });
       if (route.request().method() === 'POST') {
-        const q = route.request().postDataJSON();
-        return respond(route, { snapshot: snapshot(q), readiness: {} });
+        assert.equal(
+          path,
+          `/api/products/standing-rotary-premium/packages/${offer.id}/quote`,
+        );
+        const { revision_id, quote: q } = route.request().postDataJSON();
+        assert.equal(revision_id, offer.revision_id);
+        return respond(route, {
+          snapshot: {
+            ...snapshot(q),
+            schema_version: 2,
+            package: frozenPackage,
+          },
+          readiness: {},
+        });
       }
-      return respond(route, publicProduct());
+      const product = publicProduct();
+      product.published_rental_policy.rates = [];
+      return respond(route, product);
     },
   );
   await context.route('**/api/admin/**', async (route) => {
@@ -325,6 +349,14 @@ export async function checkReservations(base) {
       await manual().getByLabel('Nama lengkap').inputValue(),
       'Pemesan manual uji',
     );
+    assert.equal(
+      await manual()
+        .getByRole('button', { name: 'Periksa rincian biaya' })
+        .isDisabled(),
+      true,
+    );
+    await manual().getByLabel('Pilih paket').selectOption(offer.id);
+    await manual().getByText('2 × Box hantaran').waitFor();
     await manual()
       .getByRole('button', { name: 'Periksa rincian biaya' })
       .click();
@@ -369,6 +401,10 @@ export async function checkReservations(base) {
       '2091-11-05T03:15:00.000Z',
     );
     assert.equal(posts[0].body.booking.quantity, 2);
+    assert.deepEqual(posts[0].body.booking.package, {
+      id: offer.id,
+      revision_id: offer.revision_id,
+    });
     assert.equal(posts[0].body.booking.accepted_terms_version, ids.terms);
     assert.equal('amount' in posts[0].body, false);
     assert.equal(await manual().getByLabel('Nama lengkap').isDisabled(), true);

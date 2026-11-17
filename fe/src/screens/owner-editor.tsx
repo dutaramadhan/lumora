@@ -1,5 +1,6 @@
 'use client';
 import Image from 'next/image';
+import Link from 'next/link';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useAdminSession } from '../components/admin/session';
 import { useDirty } from '../components/admin/use-dirty';
@@ -273,7 +274,6 @@ const reasons: Record<string, string> = {
   MAX_DURATION_REQUIRED: 'Durasi maksimum belum diisi.',
   DEPOSIT_REQUIRED: 'Deposit belum diisi.',
   FULFILLMENT_REQUIRED: 'Aktifkan pengambilan atau isi wilayah pengiriman.',
-  DURATION_RATES_REQUIRED: 'Isi tarif untuk setiap durasi dalam rentang.',
   RENTAL_TERMS_REQUIRED: 'Ketentuan sewa belum diisi.',
   DEPOSIT_TERMS_REQUIRED: 'Ketentuan deposit belum diisi.',
   CANCELLATION_TERMS_REQUIRED: 'Ketentuan pembatalan belum diisi.',
@@ -284,13 +284,11 @@ function Money({
   value,
   onChange,
   required = false,
-  showHint = true,
 }: {
   label: string;
   value: string;
   onChange: (value: string) => void;
   required?: boolean;
-  showHint?: boolean;
 }) {
   return (
     <TextField
@@ -301,7 +299,7 @@ function Money({
       maxLength={19}
       value={value}
       onChange={(e) => onChange(e.target.value)}
-      hint={showHint ? 'Rupiah bulat, tanpa titik atau koma.' : ''}
+      hint="Rupiah bulat, tanpa titik atau koma."
     />
   );
 }
@@ -328,9 +326,10 @@ function SettingsForm({
     <>
       <Feedback kind="notice">
         {data.readiness.commercial_ready
-          ? 'Harga dan ketentuan produksi sudah disetujui.'
-          : 'Harga dan ketentuan belum tersedia untuk pelanggan.'}{' '}
-        Pemesanan pelanggan belum dibuka.
+          ? 'Ketentuan produksi sudah disetujui.'
+          : 'Ketentuan produksi belum dipublikasikan.'}{' '}
+        Kelola tarif melalui{' '}
+        <Link href="/admin/products#product-packages">Paket Sewa</Link>.
       </Feedback>
       {data.draft_missing.length > 0 && (
         <ul>
@@ -346,10 +345,9 @@ function SettingsForm({
         items={[
           ['settings-base', '01 / Dasar sewa'],
           ['settings-deposit', '02 / Deposit & pengambilan'],
-          ['settings-rates', '03 / Tarif'],
-          ['settings-regions', '04 / Pengiriman'],
-          ['settings-terms', '05 / Ketentuan'],
-          ['settings-review', '06 / Review & simpan'],
+          ['settings-regions', '03 / Pengiriman'],
+          ['settings-terms', '04 / Ketentuan'],
+          ['settings-review', '05 / Review & simpan'],
         ]}
       />
       <form
@@ -362,7 +360,6 @@ function SettingsForm({
             dp_percent,
             deposit_per_unit,
             pickup_enabled,
-            rates,
             regions,
             terms,
           } = draft;
@@ -376,7 +373,7 @@ function SettingsForm({
                 dp_percent,
                 deposit_per_unit,
                 pickup_enabled,
-                rates,
+                rates: [],
                 regions,
                 terms,
               },
@@ -452,81 +449,6 @@ function SettingsForm({
               checked={draft.pickup_enabled}
               onChange={(e) => set('pickup_enabled', e.target.checked)}
             />
-          </EditorSection>
-          <EditorSection
-            id="settings-rates"
-            title="Tarif per unit menurut durasi"
-          >
-            <p>
-              Isi tarif untuk setiap durasi yang diizinkan. Masukkan rupiah
-              bulat tanpa titik atau koma.
-            </p>
-            <div className="divide-y divide-border">
-              {draft.rates.map((rate, index) => (
-                <div
-                  className="grid min-w-0 gap-x-4 gap-y-3 py-4 [&>div]:my-0 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] lg:grid-rows-[auto_auto] lg:[&>div]:row-span-2 lg:[&>div]:grid-rows-subgrid lg:[&>div]:gap-y-3"
-                  key={index}
-                >
-                  <TextField
-                    label={`Hari tarif ${index + 1}`}
-                    type="number"
-                    required
-                    min={1}
-                    max={366}
-                    value={rate.days}
-                    onChange={(e) =>
-                      set(
-                        'rates',
-                        draft.rates.map((r, i) =>
-                          i === index
-                            ? { ...r, days: Number(e.target.value) }
-                            : r,
-                        ),
-                      )
-                    }
-                  />
-                  <Money
-                    label={`Rupiah tarif ${index + 1}`}
-                    showHint={false}
-                    required
-                    value={rate.amount}
-                    onChange={(amount) =>
-                      set(
-                        'rates',
-                        draft.rates.map((r, i) =>
-                          i === index ? { ...r, amount } : r,
-                        ),
-                      )
-                    }
-                  />
-                  <Button
-                    variant="secondary"
-                    aria-label={`Hapus tarif ${index + 1}`}
-                    className="justify-self-end sm:col-span-2 lg:col-span-1 lg:col-start-3 lg:row-start-2 lg:self-stretch"
-                    onClick={() =>
-                      set(
-                        'rates',
-                        draft.rates.filter((_, i) => i !== index),
-                      )
-                    }
-                  >
-                    Hapus
-                  </Button>
-                </div>
-              ))}
-            </div>
-            <Button
-              variant="secondary"
-              disabled={draft.rates.length >= 366}
-              onClick={() =>
-                set('rates', [
-                  ...draft.rates,
-                  { days: draft.min_days ?? 1, amount: '' },
-                ])
-              }
-            >
-              Tambah tarif
-            </Button>
           </EditorSection>
           <EditorSection
             id="settings-regions"
@@ -667,23 +589,16 @@ function SettingsForm({
                 <p>
                   Tujuan:{' '}
                   {data.draft?.purpose === 'PRODUCTION'
-                    ? 'Produksi — tinjau harga dan ketentuan pelanggan'
+                    ? 'Produksi — tinjau ketentuan pelanggan'
                     : 'Sintetis — tidak menjadi harga publik'}
-                  . Tinjau semua isian tersimpan di formulir. Persetujuan harga
-                  tidak mengaktifkan checkout.
+                  . Tinjau semua isian tersimpan di formulir. Persetujuan
+                  ketentuan ini tidak mengaktifkan checkout.
                 </p>
                 <p>
                   Durasi {data.draft?.min_days}–{data.draft?.max_days} hari. DP{' '}
                   {data.draft?.dp_percent}%. Deposit per unit Rp
                   {data.draft?.deposit_per_unit ?? 'belum diisi'}.
                 </p>
-                <ul>
-                  {data.draft?.rates.map((rate) => (
-                    <li key={rate.days}>
-                      {rate.days} hari: Rp{rate.amount} per unit
-                    </li>
-                  ))}
-                </ul>
                 <ul>
                   {data.draft?.regions.map((region) => (
                     <li key={region.code}>

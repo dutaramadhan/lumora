@@ -7,15 +7,20 @@ import {
   SelectField,
   TextField,
 } from '../ui/controls';
+import { PackageContents } from '../customer/package-contents';
 import { ReservationSubmit } from './reservation-submit';
 import { moneyText } from './reservation-display';
 import {
   createPublicCatalogClient,
+  createPublicPackageClient,
+  type PublicPackage,
+  type PackageSelection,
   PRODUCT_SLUG,
   type PublicProduct,
 } from '../../lib/api/public-catalog';
 import {
   checkoutFailure,
+  CheckoutError,
   createCheckoutClient,
   type CheckoutQuote,
   type CheckoutRequest,
@@ -25,7 +30,8 @@ import { usagePeriod } from '../../lib/availability-period';
 import type { AdminIdentity } from '../../lib/api/admin';
 
 const catalog = createPublicCatalogClient(),
-  quotes = createCheckoutClient();
+  quotes = createCheckoutClient(),
+  loadPackages = createPublicPackageClient();
 export function ReservationManual({
   identity,
   disabled,
@@ -41,6 +47,9 @@ export function ReservationManual({
     [loading, setLoading] = useState(true),
     [loadError, setLoadError] = useState(false),
     [reload, setReload] = useState(0);
+  const [packages, setPackages] = useState<PublicPackage[]>([]);
+  const [packageId, setPackageId] = useState('');
+  const selectedPackage = packages.find(({ id }) => id === packageId);
   const [personal, setPersonal] = useState<Record<string, string>>({});
   function field(name: string) {
     return {
@@ -69,10 +78,14 @@ export function ReservationManual({
     setLoading(true);
     setProduct(null);
     setLoadError(false);
-    void catalog
-      .product(abort.signal)
-      .then((p) => {
-        if (!abort.signal.aborted) setProduct(p);
+    void Promise.all([
+      catalog.product(abort.signal),
+      loadPackages(abort.signal),
+    ])
+      .then(([p, offers]) => {
+        if (abort.signal.aborted) return;
+        setProduct(p);
+        setPackages(offers);
       })
       .catch(() => {
         if (!abort.signal.aborted) setLoadError(true);
@@ -97,9 +110,23 @@ export function ReservationManual({
     setQuoting(false);
     setMessage('');
   }
-  function quoteInput(): QuoteRequest {
+  function refreshOptions() {
+    invalidate();
+    setPackageId('');
+    setReload((value) => value + 1);
+  }
+  function quoteInput(): QuoteRequest & { package: PackageSelection } {
     const p = usagePeriod({ mode: 'range', start, last, quantity });
+    if (!selectedPackage) throw new Error('Pilih paket sewa.');
+    if (!selectedPackage.rates.some(({ days }) => days === p.days))
+      throw new Error(
+        `Paket ini belum memiliki tarif untuk ${p.days} hari. Ubah tanggal atau pilih paket lain.`,
+      );
     return {
+      package: {
+        id: selectedPackage.id,
+        revision_id: selectedPackage.revision_id,
+      },
       rental_start: p.start,
       rental_end: p.end,
       quantity: p.quantity,
@@ -112,7 +139,7 @@ export function ReservationManual({
   }
   async function check() {
     invalidate();
-    let request: QuoteRequest;
+    let request: ReturnType<typeof quoteInput>;
     try {
       request = quoteInput();
     } catch (e) {
@@ -134,13 +161,24 @@ export function ReservationManual({
         );
         return;
       }
+      if (
+        q.package?.id !== request.package.id ||
+        q.package.revision_id !== request.package.revision_id
+      ) {
+        refreshOptions();
+        setMessage('Paket berubah. Pilih kembali dan periksa biaya.');
+        return;
+      }
       setQuote(q);
       setMessage(
         'Rincian biaya siap ditinjau. Unit belum ditahan dan belum ada uang dicatat.',
       );
     } catch (e) {
-      if (sequence === quoteRequest.current.sequence)
+      if (sequence === quoteRequest.current.sequence) {
+        if (e instanceof CheckoutError && e.code === 'PACKAGE_VERSION_CONFLICT')
+          refreshOptions();
         setMessage(checkoutFailure(e));
+      }
     } finally {
       if (sequence === quoteRequest.current.sequence) setQuoting(false);
     }
@@ -156,11 +194,16 @@ export function ReservationManual({
     if (
       q.rental_start !== quote.rental_start ||
       q.rental_end !== quote.rental_end ||
-      q.quantity !== quote.quantity
+      q.quantity !== quote.quantity ||
+      q.package.id !== quote.package?.id ||
+      q.package.revision_id !== quote.package?.revision_id
     )
-      throw new Error('Pilihan tanggal berubah. Periksa biaya kembali.');
+      throw new Error(
+        'Pilihan tanggal atau paket berubah. Periksa biaya kembali.',
+      );
     const booking: CheckoutRequest = {
       product_slug: PRODUCT_SLUG,
+      package: q.package,
       rental_start: q.rental_start,
       rental_end: q.rental_end,
       quantity: q.quantity,
@@ -199,17 +242,11 @@ export function ReservationManual({
     return (
       <section className="rounded-card border border-solid border-border bg-surface p-5">
         <Feedback kind="error">
-          Produk atau ketentuan belum tersedia. Reservasi manual belum dapat
-          dikirim.
+          Produk, paket, atau ketentuan belum dapat dimuat. Reservasi manual
+          belum dapat dikirim.
         </Feedback>
         <div className="flex gap-3">
-          <Button
-            onClick={() => {
-              invalidate();
-              setReload((n) => n + 1);
-            }}
-            disabled={disabled}
-          >
+          <Button onClick={refreshOptions} disabled={disabled}>
             Muat ulang ketentuan
           </Button>
           <Button variant="secondary" onClick={onClose}>
@@ -228,11 +265,18 @@ export function ReservationManual({
       prepare={prepare}
       onClose={onClose}
       onDone={onDone}
+      onStale={() => {
+        refreshOptions();
+        setMessage(
+          'Paket atau ketentuan berubah. Pilih paket dan periksa biaya kembali.',
+        );
+      }}
       confirmation={
         quote ? (
           <p>
-            Total sewa {moneyText(quote.rental_total)}. Ini membuat hold 30
-            menit, belum mengonfirmasi booking atau mencatat pembayaran.
+            {quote.package?.name} · Total sewa {moneyText(quote.rental_total)}.
+            Ini membuat hold 30 menit, belum mengonfirmasi booking atau mencatat
+            pembayaran.
           </p>
         ) : null
       }
@@ -241,6 +285,30 @@ export function ReservationManual({
         {product.name}. Catat kesepakatan pemesan dengan harga dan ketentuan
         yang berlaku. Pembayaran dicatat terpisah.
       </p>
+      <h3>Paket sewa</h3>
+      {packages.length ? (
+        <SelectField
+          label="Pilih paket"
+          value={packageId}
+          required
+          onChange={(event) => {
+            setPackageId(event.target.value);
+            invalidate();
+          }}
+        >
+          <option value="">Pilih paket sewa</option>
+          {packages.map((offer) => (
+            <option value={offer.id} key={offer.id}>
+              {offer.name}
+            </option>
+          ))}
+        </SelectField>
+      ) : (
+        <Feedback kind="empty">
+          Belum ada paket sewa yang dipublikasikan.
+        </Feedback>
+      )}
+      {selectedPackage && <PackageContents offer={selectedPackage} />}
       <h3>Data pemesan</h3>
       <div className="grid gap-x-5 md:grid-cols-2">
         <TextField
@@ -371,7 +439,7 @@ export function ReservationManual({
         </>
       )}
       <Button
-        disabled={quoting || disabled}
+        disabled={quoting || disabled || !selectedPackage}
         pending={quoting}
         onClick={() => void check()}
       >
@@ -423,13 +491,7 @@ export function ReservationManual({
         required
         maxLength={500}
       />
-      <Button
-        variant="secondary"
-        onClick={() => {
-          invalidate();
-          setReload((n) => n + 1);
-        }}
-      >
+      <Button variant="secondary" onClick={refreshOptions}>
         Muat ulang ketentuan
       </Button>
     </ReservationSubmit>

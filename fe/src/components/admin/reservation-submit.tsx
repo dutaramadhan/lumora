@@ -137,7 +137,11 @@ export function ReservationSubmit({
         setLocked(false);
         if (
           err instanceof AdminApiError &&
-          err.code === 'RESERVATION_VERSION_CONFLICT'
+          [
+            'RESERVATION_VERSION_CONFLICT',
+            'PACKAGE_VERSION_CONFLICT',
+            'TERMS_VERSION_CONFLICT',
+          ].includes(err.code)
         )
           onStale?.();
       } else uncertain.current = true;

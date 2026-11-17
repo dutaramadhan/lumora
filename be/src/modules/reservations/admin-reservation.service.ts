@@ -4,6 +4,8 @@ import { createAllocationService } from '../inventory/allocation.service.js';
 import { createBusinessConfigRepository } from '../catalog/business-config.repository.js';
 import { missingPolicy } from '../catalog/business-config.validation.js';
 import { quote } from '../catalog/business-quote.js';
+import { createRentalPackageRepository } from '../catalog/rental-package.repository.js';
+import { packageQuote } from '../catalog/rental-package.service.js';
 import { rentalPeriod } from '../../shared/rental-period.js';
 import { checkoutQueries } from './checkout.repository.js';
 import {
@@ -29,7 +31,8 @@ export async function createAdminReservationService(
   rescheduleFixture?: RescheduleFixture,
 ) {
   const repository = createAdminReservationRepository(pool),
-    settings = createBusinessConfigRepository(pool);
+    settings = createBusinessConfigRepository(pool),
+    packages = createRentalPackageRepository(pool);
   const amendment = rescheduleFixture && { ...rescheduleFixture };
   await repository.checkSchema();
   return {
@@ -53,7 +56,7 @@ export async function createAdminReservationService(
         if (input.booking.accepted_terms_version !== policy.id)
           throw new AuthError(409, 'TERMS_VERSION_CONFLICT');
         const b = input.booking;
-        const snapshot = quote(policy, policy.id, {
+        const quoteInput = {
           rental_start: b.rental_start,
           rental_end: b.rental_end,
           quantity: b.quantity,
@@ -62,7 +65,22 @@ export async function createAdminReservationService(
             b.fulfillment.type === 'PICKUP'
               ? { method: 'PICKUP' }
               : { method: 'DELIVERY', region: b.fulfillment.region },
-        });
+        };
+        let snapshot:
+          ReturnType<typeof quote> | ReturnType<typeof packageQuote>;
+        if (b.package) {
+          const revision = await packages.checkoutRevision(
+            tx.client,
+            product,
+            b.package.id,
+          );
+          if (!revision || revision.id !== b.package.revision_id)
+            throw new AuthError(409, 'PACKAGE_VERSION_CONFLICT');
+          snapshot = packageQuote(policy, b.package.id, revision, quoteInput);
+        } else {
+          // Explicit legacy API requests may still reference a previously rated policy.
+          snapshot = quote(policy, policy.id, quoteInput);
+        }
         const created = await checkoutQueries(tx.client).create(
           product,
           b,

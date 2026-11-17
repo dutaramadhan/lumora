@@ -29,7 +29,7 @@ export function commandKey(value: unknown) {
 export function manualReservationInput(value: unknown) {
   const input = object(value, ['booking', 'reason']);
   return {
-    booking: checkoutInput(input.booking),
+    booking: checkoutInput(input.booking, true),
     reason: text(input.reason, 500),
   };
 }

@@ -1,3 +1,4 @@
+import { assertResponsive } from './support/responsive.mjs';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 import { calendar } from './support/reservations.mjs';
@@ -255,6 +256,12 @@ export async function checkAdminSession(base) {
       checks++;
     }
     await page.setViewportSize({ width: 1024, height: 900 });
+    const compact = page.getByRole('button', { name: 'Ringkas navigasi' });
+    await compact.click();
+    assert.equal(await compact.getAttribute('aria-pressed'), 'true');
+    await nav.getByRole('link', { name: 'Reservasi', exact: true }).waitFor();
+    await compact.click();
+    assert.equal(await compact.getAttribute('aria-pressed'), 'false');
     for (const name of [
       'Produk',
       'Reservasi',
@@ -284,6 +291,7 @@ export async function checkAdminSession(base) {
           exact: true,
         })
         .waitFor();
+      await assertResponsive(page, 'admin ' + name);
       if (name === 'Pembayaran')
         await page
           .getByRole('heading', { name: 'Daftar pembayaran', exact: true })

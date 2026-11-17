@@ -1,4 +1,5 @@
 'use client';
+import { AdminPager, AdminRecordTable } from '../components/admin/record-table';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { useAdminSession } from '../components/admin/session';
@@ -14,6 +15,7 @@ import {
   moneyText,
   ReservationStatus,
   timeText,
+  todayJakarta,
 } from '../components/admin/reservation-display';
 import { Button, Feedback, StatusBadge } from '../components/ui/controls';
 import {
@@ -64,7 +66,8 @@ function Pages({
 }
 function ReturnsList({ disabled }: { disabled: boolean }) {
   const [page, setPage] = useState(1),
-    [retry, setRetry] = useState(0);
+    [retry, setRetry] = useState(0),
+    [view, setView] = useState<'all' | 'pending' | 'done'>('all');
   const [result, setResult] = useState<{
     page: number;
     retry: number;
@@ -97,39 +100,85 @@ function ReturnsList({ disabled }: { disabled: boolean }) {
         </Button>
       </Feedback>
     );
+  const today = todayJakarta();
+  const isOverdue = (row: List['items'][number]) =>
+    row.returned < row.quantity && row.rental_end < today;
+  const rows = result.data.items.filter(
+    (row) =>
+      view === 'all' ||
+      (view === 'done'
+        ? row.cleared === row.quantity
+        : row.cleared < row.quantity),
+  );
+  rows.sort(
+    (a, b) =>
+      Number(isOverdue(b)) - Number(isOverdue(a)) ||
+      b.returned - b.cleared - (a.returned - a.cleared),
+  );
   return (
     <>
-      <p>
-        Pantau unit yang masih disewa, sudah kembali, dan sudah lolos inspeksi.
-      </p>
-      {result.data.items.length === 0 && (
+      <div
+        className="flex flex-wrap items-center gap-2"
+        aria-label="Status pengembalian di halaman ini"
+      >
+        {(
+          [
+            ['all', 'Semua'],
+            ['pending', 'Belum tuntas'],
+            ['done', 'Tuntas'],
+          ] as const
+        ).map(([id, label]) => (
+          <Button
+            key={id}
+            variant={view === id ? 'primary' : 'secondary'}
+            aria-pressed={view === id}
+            disabled={disabled}
+            onClick={() => setView(id)}
+          >
+            {label}
+          </Button>
+        ))}
+        <span className="px-2 text-xs text-text-muted">Halaman ini</span>
+      </div>
+      {rows.length === 0 && (
         <Feedback kind="empty">
-          Belum ada pengembalian dalam halaman ini.
+          {view === 'all'
+            ? 'Belum ada pengembalian dalam halaman ini.'
+            : 'Tidak ada pengembalian dengan status ini pada halaman aktif.'}
         </Feedback>
       )}
-      <div className="grid gap-4 lg:grid-cols-2">
-        {result.data.items.map((r) => (
-          <article
-            key={r.id}
-            className="rounded-card border border-solid border-border bg-surface p-5"
-          >
-            <h2 className="mt-0">
+      <AdminRecordTable
+        label="Daftar pengembalian"
+        columns={['Booking', 'Akhir pemakaian', 'Progres unit', 'Status']}
+        rows={rows.map((r) => ({
+          key: r.id,
+          cells: [
+            <h2>
               <Link href={'/admin/returns/' + r.id}>{r.code}</Link>
-            </h2>
-            <ReservationStatus status={r.status} />
-            <p>Hari terakhir pemakaian {dateText(lastUsage(r.rental_end))}</p>
-            <p>
-              {r.returned} dari {r.quantity} unit kembali · {r.cleared} lolos
-              inspeksi atau perbaikan
-            </p>
-          </article>
-        ))}
-      </div>
-      <Pages
+            </h2>,
+            dateText(lastUsage(r.rental_end)),
+            <>
+              <strong>
+                {r.returned}/{r.quantity} kembali
+              </strong>
+              <p>{r.cleared} lolos inspeksi atau perbaikan</p>
+            </>,
+            <>
+              {isOverdue(r) && (
+                <StatusBadge tone="danger">Terlambat</StatusBadge>
+              )}{' '}
+              <ReservationStatus status={r.status} />
+            </>,
+          ],
+        }))}
+      />
+      <AdminPager
+        label="Halaman pengembalian"
         page={page}
         more={result.data.more}
-        change={setPage}
         disabled={disabled}
+        onBack={() => setPage(page - 1)}
+        onNext={() => setPage(page + 1)}
       />
     </>
   );

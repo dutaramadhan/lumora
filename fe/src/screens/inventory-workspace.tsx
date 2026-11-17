@@ -1,4 +1,5 @@
 'use client';
+import { AdminPager, AdminRecordTable } from '../components/admin/record-table';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { useAdminSession } from '../components/admin/session';
@@ -880,6 +881,7 @@ function InventoryView({
     [selected, setSelected] = useState<string | null>(null);
   const [page, setPage] = useState(1);
   const [addingUnit, setAddingUnit] = useState(false);
+  const [statusFilter, setStatusFilter] = useState('');
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     const a = new AbortController();
@@ -914,17 +916,15 @@ function InventoryView({
         }}
       />
     );
+  const visible = (units?.items ?? []).filter(
+    (unit) => !statusFilter || unit.is_active === (statusFilter === 'active'),
+  );
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <p className="text-sm uppercase tracking-wide text-text-muted">
-            Operasional · Standing rotary
-          </p>
-          <h1 ref={heading} tabIndex={-1} className="mt-0">
-            Inventaris fisik
-          </h1>
-        </div>
+        <h1 ref={heading} tabIndex={-1} className="m-0">
+          Inventaris fisik
+        </h1>
         <div className="flex flex-wrap gap-3">
           <Button
             variant="secondary"
@@ -964,40 +964,62 @@ function InventoryView({
           <p>Unit baru akan dicatat sebagai nonaktif.</p>
         </InventoryCommand>
       )}
-      <p>Kelola kondisi, ketersediaan, dan perawatan unit.</p>
-      <Feedback kind="notice">
-        Status unit bukan jaminan ketersediaan tanggal. Periksa periode, jadwal
-        dan riwayat inspeksi sebelum serah terima.
-      </Feedback>
+      <p className="text-sm text-text-muted">
+        Gunakan kalender untuk mengecek ketersediaan pada tanggal tertentu.
+      </p>
+      {units && units.items.length > 0 && (
+        <div className="max-w-60">
+          <SelectField
+            label="Status di halaman ini"
+            value={statusFilter}
+            onChange={(event) => setStatusFilter(event.target.value)}
+          >
+            <option value="">Semua status</option>
+            <option value="active">Aktif</option>
+            <option value="inactive">Nonaktif</option>
+          </SelectField>
+        </div>
+      )}
       {loading && <Feedback kind="loading">Memuat unit fisik…</Feedback>}
       {error && <Feedback kind="error">{error}</Feedback>}
       {units?.items.length === 0 && (
         <Feedback kind="empty">Belum ada unit yang tercatat.</Feedback>
       )}
-      <div className="my-6 grid gap-5 xl:grid-cols-2">
-        {units?.items.map((unit) => (
-          <article
-            key={unit.id}
-            className="rounded-card border border-solid border-border bg-surface p-5 md:p-7"
-          >
-            <p className="mt-0 text-sm text-text-muted">Standing rotary</p>
-            <h2>{unit.code}</h2>
-            <UnitBadges unit={unit} />
-            <p className="text-sm">Diperbarui {timeText(unit.updated_at)}</p>
+      {statusFilter &&
+        units &&
+        units.items.length > 0 &&
+        visible.length === 0 && (
+          <Feedback kind="empty">
+            Tidak ada unit dengan status ini pada halaman aktif.
+          </Feedback>
+        )}
+      <AdminRecordTable
+        label="Daftar unit"
+        columns={['Unit', 'Kondisi dan status', 'Terakhir diperbarui', 'Aksi']}
+        rows={visible.map((unit) => ({
+          key: unit.id,
+          cells: [
+            <h2>{unit.code}</h2>,
+            <UnitBadges unit={unit} />,
+            timeText(unit.updated_at),
             <Button
+              variant="secondary"
               disabled={disabled || addingUnit}
               onClick={() => setSelected(unit.id)}
             >
               Lihat unit {unit.code}
-            </Button>
-          </article>
-        ))}
-      </div>
-      {units && (units.page > 1 || units.total > units.page_size) && (
-        <Pager
-          data={units}
+            </Button>,
+          ],
+        }))}
+      />
+      {units && (
+        <AdminPager
+          label="Halaman unit"
+          page={units.page}
+          more={units.page * units.page_size < units.total}
           disabled={disabled || addingUnit}
-          onPage={setPage}
+          onBack={() => setPage(page - 1)}
+          onNext={() => setPage(page + 1)}
         />
       )}
     </>

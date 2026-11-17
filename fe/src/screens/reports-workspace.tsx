@@ -1,5 +1,6 @@
 'use client';
 
+import { AdminPager, AdminRecordTable } from '../components/admin/record-table';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { useAdminSession } from '../components/admin/session';
@@ -139,22 +140,26 @@ function CashSection({ disabled }: { disabled: boolean }) {
             <p className="text-3xl font-semibold wrap-anywhere">
               {moneyText(current.data.cash.operational_cash_surplus)}
             </p>
-            <p>
-              Kas sewa bersih ditambah pembayaran kerusakan, dikurangi
-              pengeluaran.
+            <p className="text-sm text-text-muted">
+              Kas sewa bersih dan pembayaran kerusakan, dikurangi pengeluaran.
             </p>
-            <dl className={totalsClass}>
-              {(Object.keys(cashFields) as (keyof typeof cashFields)[]).map(
-                (k) => (
-                  <div key={k}>
-                    <dt>{cashFields[k]}</dt>
-                    <dd className="m-0 font-semibold wrap-anywhere">
-                      {moneyText(current.data!.cash[k])}
-                    </dd>
-                  </div>
-                ),
-              )}
-            </dl>
+            <details>
+              <summary className="cursor-pointer py-2 text-sm font-semibold">
+                Rincian arus kas
+              </summary>
+              <dl className={totalsClass}>
+                {(Object.keys(cashFields) as (keyof typeof cashFields)[]).map(
+                  (k) => (
+                    <div key={k}>
+                      <dt>{cashFields[k]}</dt>
+                      <dd className="m-0 font-semibold wrap-anywhere">
+                        {moneyText(current.data!.cash[k])}
+                      </dd>
+                    </div>
+                  ),
+                )}
+              </dl>
+            </details>
             <div className="flex flex-wrap gap-4">
               <Link href="/admin/payments">Buka pembayaran</Link>
               <Link href="/admin/expenses">Buka pengeluaran</Link>
@@ -222,41 +227,32 @@ function OutstandingSection({ disabled }: { disabled: boolean }) {
               diperiksa pada halaman ini.
             </Feedback>
           )}
-          <div className="grid gap-3">
-            {current.data.items.map((row) => (
-              <article key={row.id} className={card}>
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <h3 className="m-0">
-                    <Link href={`/admin/reservations/${row.id}`}>
-                      {row.code}
-                    </Link>
-                  </h3>
-                  <ReservationStatus status={row.status} />
-                </div>
-                <BalanceGrid data={row.balances} />
-              </article>
-            ))}
-          </div>
-          <nav
-            aria-label="Halaman saldo"
-            className="mt-4 flex flex-wrap items-center gap-3"
-          >
-            <Button
-              variant="secondary"
-              disabled={disabled || cursors.length === 1}
-              onClick={() => setCursors((v) => v.slice(0, -1))}
-            >
-              Sebelumnya
-            </Button>
-            <span>Halaman {cursors.length}</span>
-            <Button
-              variant="secondary"
-              disabled={disabled || !current.data.next}
-              onClick={() => setCursors((v) => [...v, current.data!.next])}
-            >
-              Berikutnya
-            </Button>
-          </nav>
+          <AdminRecordTable
+            label="Saldo per reservasi"
+            columns={['Booking', 'Status', 'Tagihan sewa', 'Rincian saldo']}
+            rows={current.data.items.map((row) => ({
+              key: row.id,
+              cells: [
+                <Link href={`/admin/reservations/${row.id}`}>{row.code}</Link>,
+                <ReservationStatus status={row.status} />,
+                <strong>{moneyText(row.balances.rental_outstanding)}</strong>,
+                <details>
+                  <summary className="cursor-pointer text-sm font-semibold">
+                    Lihat rincian saldo
+                  </summary>
+                  <BalanceGrid data={row.balances} />
+                </details>,
+              ],
+            }))}
+          />
+          <AdminPager
+            label="Halaman saldo"
+            page={cursors.length}
+            more={Boolean(current.data.next)}
+            disabled={disabled}
+            onBack={() => setCursors((v) => v.slice(0, -1))}
+            onNext={() => setCursors((v) => [...v, current.data!.next])}
+          />
         </>
       )}
     </section>

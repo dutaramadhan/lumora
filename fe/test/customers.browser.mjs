@@ -54,6 +54,11 @@ export async function checkCustomers(base) {
             status: 503,
             json: { error: { code: 'INTERNAL_ERROR' } },
           });
+        if (url.searchParams.get('name')) {
+          assert.equal(url.searchParams.get('name'), profile.full_name);
+          assert.equal(url.searchParams.has('after'), false);
+          return send({ items: [profile], next_cursor: null });
+        }
         if (url.searchParams.get('whatsapp')) {
           assert.equal(url.searchParams.get('whatsapp'), '+62 (811) 1111-1111');
           assert.equal(url.searchParams.has('after'), false);
@@ -79,7 +84,15 @@ export async function checkCustomers(base) {
     await page.getByText('Tidak ada pelanggan pada hasil pencarian.').waitFor();
     await page.getByRole('button', { name: 'Sebelumnya' }).click();
     await page.getByRole('link', { name: profile.full_name }).waitFor();
-    const phone = page.getByLabel('Nomor WhatsApp');
+    const phone = page.getByLabel('Nama atau nomor WhatsApp');
+    const byName = page.waitForResponse(
+      (response) =>
+        new URL(response.url()).searchParams.get('name') ===
+          profile.full_name && response.ok(),
+    );
+    await phone.fill(profile.full_name);
+    await byName;
+    await page.getByRole('link', { name: profile.full_name }).waitFor();
     await phone.fill('+62 (811) 1111-1111');
     fail = true;
     await phone.press('Enter');

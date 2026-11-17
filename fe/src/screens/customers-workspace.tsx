@@ -1,7 +1,8 @@
 'use client';
 
+import { AdminPager, AdminRecordTable } from '../components/admin/record-table';
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useAdminSession } from '../components/admin/session';
 import {
   periodText,
@@ -16,6 +17,7 @@ import {
 
 const client = createCustomersAdminClient();
 const empty = { name: '', whatsapp: '' };
+const isPhone = (query: string) => /^\+?[0-9()\s-]+$/.test(query);
 const card =
   'min-w-0 rounded-card border border-solid border-border bg-surface p-5 wrap-anywhere';
 type CustomerPage = Awaited<ReturnType<typeof client.list>>;
@@ -42,6 +44,8 @@ function Contact({ profile }: { profile: CustomerPage['items'][number] }) {
 }
 function Directory({ id, disabled }: { id?: string; disabled: boolean }) {
   const [filters, setFilters] = useState<CustomerSearch>(empty);
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(timer.current), [disabled]);
   const [cursors, setCursors] = useState<(string | null)[]>([null]);
   const [revision, reload] = useState(0);
   const [result, setResult] = useState<Result | null>(null);
@@ -63,6 +67,7 @@ function Directory({ id, disabled }: { id?: string; disabled: boolean }) {
   }, [id, filters, after, request]);
   const current = result?.request === request ? result : null;
   const apply = (filters: CustomerSearch) => {
+    clearTimeout(timer.current);
     setFilters(filters);
     setCursors([null]);
     reload((n) => n + 1);
@@ -76,26 +81,40 @@ function Directory({ id, disabled }: { id?: string; disabled: boolean }) {
       ) : (
         <form
           aria-label="Cari pelanggan"
+          className="admin-filters"
           autoComplete="off"
           onSubmit={(e) => {
             e.preventDefault();
-            const form = new FormData(e.currentTarget);
-            apply({
-              name: String(form.get('name') ?? '').trim(),
-              whatsapp: String(form.get('whatsapp') ?? '').trim(),
-            });
+            const query = String(
+              new FormData(e.currentTarget).get('search') ?? '',
+            ).trim();
+            apply(
+              isPhone(query)
+                ? { name: '', whatsapp: query }
+                : { name: query, whatsapp: '' },
+            );
           }}
           onReset={() => apply(empty)}
         >
           <fieldset disabled={disabled} className="m-0 min-w-0 border-0 p-0">
-            <div className="grid items-start gap-x-4 md:grid-cols-2">
-              <TextField label="Nama pelanggan" name="name" maxLength={150} />
+            <div className="max-w-lg">
               <TextField
-                label="Nomor WhatsApp"
-                name="whatsapp"
-                type="tel"
-                maxLength={64}
-                hint="Bisa memakai format 08…, 62…, atau +62…."
+                label="Nama atau nomor WhatsApp"
+                name="search"
+                type="search"
+                onChange={(event) => {
+                  clearTimeout(timer.current);
+                  const name = event.target.value.trim();
+                  if (!name && (filters.name || filters.whatsapp)) {
+                    apply(empty);
+                  } else if (name.length >= 2 && !isPhone(name)) {
+                    timer.current = setTimeout(
+                      () => apply({ name, whatsapp: '' }),
+                      350,
+                    );
+                  }
+                }}
+                maxLength={150}
               />
             </div>
             <div className="flex flex-wrap gap-3">
@@ -152,57 +171,53 @@ function Directory({ id, disabled }: { id?: string; disabled: boolean }) {
                 : 'Tidak ada pelanggan pada hasil pencarian.'}
             </Feedback>
           )}
-          <div className="my-5 grid gap-4 lg:grid-cols-2">
-            {current.data.items.map((item) =>
-              'code' in item ? (
-                <article key={item.id} className={card}>
-                  <h3 className="mt-0">
-                    <Link href={`/admin/reservations/${item.id}`}>
-                      {item.code}
-                    </Link>
-                  </h3>
-                  <ReservationStatus status={item.status} />
-                  <p>
+          {'profile' in current.data ? (
+            <AdminRecordTable
+              label="Riwayat reservasi"
+              columns={['Booking', 'Pemakaian', 'Status']}
+              rows={current.data.items.map((item) => ({
+                key: item.id,
+                cells: [
+                  <Link href={`/admin/reservations/${item.id}`}>
+                    {item.code}
+                  </Link>,
+                  <>
                     {periodText(item.start, item.end)} · {item.quantity} unit ·{' '}
                     {item.method === 'PICKUP' ? 'Pickup' : 'Diantar'}
-                  </p>
-                </article>
-              ) : (
-                <article key={item.id} className={card}>
-                  <h2 className="mt-0">
-                    <Link href={`/admin/customers/${item.id}`}>
-                      {item.name}
-                    </Link>
-                  </h2>
-                  <Contact profile={item} />
-                </article>
-              ),
-            )}
-          </div>
-          {(cursors.length > 1 || current.data.next) && (
-            <nav
-              aria-label="Halaman pelanggan"
-              className="flex flex-wrap items-center gap-3"
-            >
-              <Button
-                variant="secondary"
-                disabled={disabled || cursors.length === 1}
-                onClick={() => setCursors((values) => values.slice(0, -1))}
-              >
-                Sebelumnya
-              </Button>
-              <span>Halaman {cursors.length}</span>
-              <Button
-                variant="secondary"
-                disabled={disabled || !current.data.next}
-                onClick={() =>
-                  setCursors((values) => [...values, current.data!.next])
-                }
-              >
-                Berikutnya
-              </Button>
-            </nav>
+                  </>,
+                  <ReservationStatus status={item.status} />,
+                ],
+              }))}
+            />
+          ) : (
+            <AdminRecordTable
+              label="Daftar pelanggan"
+              columns={['Nama', 'WhatsApp', 'Email']}
+              rows={current.data.items.map((item) => ({
+                key: item.id,
+                cells: [
+                  <Link
+                    className="font-semibold"
+                    href={`/admin/customers/${item.id}`}
+                  >
+                    {item.name}
+                  </Link>,
+                  <span dir="ltr">{item.whatsapp}</span>,
+                  item.email ?? 'Tidak dicantumkan',
+                ],
+              }))}
+            />
           )}
+          <AdminPager
+            label="Halaman pelanggan"
+            page={cursors.length}
+            more={Boolean(current.data.next)}
+            disabled={disabled}
+            onBack={() => setCursors((values) => values.slice(0, -1))}
+            onNext={() =>
+              setCursors((values) => [...values, current.data!.next])
+            }
+          />
         </>
       )}
     </>

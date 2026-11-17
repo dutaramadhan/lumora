@@ -126,6 +126,9 @@ export async function checkExpenses(base) {
     await receipt
       .getByRole('img', { name: 'Bukti operasional privat' })
       .waitFor();
+    await page
+      .getByText('Filter kategori dan tanggal', { exact: true })
+      .click();
     await page.getByLabel('Filter kategori').selectOption('REPAIR');
     await page.getByLabel('Dari tanggal (WIB)').fill('2026-11-13');
     await page.getByLabel('Sampai tanggal (WIB)').fill('2026-11-13');

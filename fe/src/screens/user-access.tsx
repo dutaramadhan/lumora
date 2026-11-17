@@ -1,5 +1,6 @@
 'use client';
 
+import { AdminPager, AdminRecordTable } from '../components/admin/record-table';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import {
   createUserClient,
@@ -21,7 +22,6 @@ import { useAdminSession } from '../components/admin/session';
 
 const client = createUserClient();
 type Ready = { items: ManagedUser[]; total: number };
-const userColumns = 'lg:grid-cols-[minmax(0,1fr)_5rem_6.5rem_8rem]';
 
 function UserForm({
   user,
@@ -297,87 +297,42 @@ export function UserAccess() {
           {ready.items.length === 0 ? (
             <Feedback kind="empty">Belum ada pengguna di halaman ini.</Feedback>
           ) : (
-            <div className="overflow-hidden rounded-card border border-solid border-border bg-surface">
-              <div
-                aria-hidden="true"
-                className={
-                  'hidden gap-4 bg-surface-soft px-5 py-3 text-sm font-semibold text-text-muted lg:grid ' +
-                  userColumns
-                }
-              >
-                <span>Email</span>
-                <span>Peran</span>
-                <span>Status</span>
-                <span className="text-right">Aksi</span>
-              </div>
-              <ul
-                aria-label="Daftar pengguna"
-                className="m-0 list-none divide-y divide-border p-0"
-              >
-                {ready.items.map((user) => (
-                  <li
-                    key={user.id}
-                    className={
-                      'grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-3 gap-y-2 px-4 py-4 sm:px-5 lg:gap-x-4 ' +
-                      userColumns
-                    }
+            <AdminRecordTable
+              label="Daftar pengguna"
+              columns={['Email', 'Peran', 'Status', 'Aksi']}
+              rows={ready.items.map((user) => ({
+                key: user.id,
+                cells: [
+                  <>
+                    <strong>{user.email}</strong>
+                    {user.id === identity?.id && (
+                      <p className="text-xs text-text-muted">Akun Anda</p>
+                    )}
+                  </>,
+                  user.role === 'OWNER' ? 'Owner' : 'Admin',
+                  <StatusBadge tone={user.is_active ? 'success' : 'neutral'}>
+                    {user.is_active ? 'Aktif' : 'Nonaktif'}
+                  </StatusBadge>,
+                  <Button
+                    variant="secondary"
+                    disabled={busy}
+                    onClick={(event) => openForm(user, event.currentTarget)}
+                    aria-label={'Ubah akses ' + user.email}
                   >
-                    <div className="col-span-full min-w-0 lg:col-span-1">
-                      <strong className="block wrap-anywhere">
-                        {user.email}
-                      </strong>
-                      {user.id === identity?.id && (
-                        <span className="text-xs text-text-muted">
-                          Akun Anda
-                        </span>
-                      )}
-                    </div>
-                    <span className="text-sm text-text-muted">
-                      {user.role === 'OWNER' ? 'Owner' : 'Admin'}
-                    </span>
-                    <div>
-                      <StatusBadge
-                        tone={user.is_active ? 'success' : 'neutral'}
-                      >
-                        {user.is_active ? 'Aktif' : 'Nonaktif'}
-                      </StatusBadge>
-                    </div>
-                    <Button
-                      variant="secondary"
-                      disabled={busy}
-                      onClick={(event) => openForm(user, event.currentTarget)}
-                      className="justify-self-end"
-                      aria-label={'Ubah akses ' + user.email}
-                    >
-                      Ubah akses
-                    </Button>
-                  </li>
-                ))}
-              </ul>
-            </div>
+                    Ubah akses
+                  </Button>,
+                ],
+              }))}
+            />
           )}
-          {(ready.total > 20 || page > 1) && (
-            <nav
-              aria-label="Halaman pengguna"
-              className="my-4 flex flex-wrap items-center gap-3"
-            >
-              <Button
-                variant="secondary"
-                disabled={busy || page <= 1}
-                onClick={() => setPage((value) => value - 1)}
-              >
-                Sebelumnya
-              </Button>
-              <span>Halaman {page}</span>
-              <Button
-                variant="secondary"
-                disabled={busy || page * 20 >= ready.total}
-                onClick={() => setPage((value) => value + 1)}
-              >
-                Berikutnya
-              </Button>
-            </nav>
-          )}
+          <AdminPager
+            label="Halaman pengguna"
+            page={page}
+            more={page * 20 < ready.total}
+            disabled={busy}
+            onBack={() => setPage((value) => value - 1)}
+            onNext={() => setPage((value) => value + 1)}
+          />
         </>
       )}
     </section>

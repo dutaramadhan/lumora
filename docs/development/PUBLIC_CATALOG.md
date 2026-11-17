@@ -12,6 +12,12 @@ The homepage has its own layout and scoped cream, brown and gold tokens. Cormora
 
 The landing page routes customers from the hero directly to advisory availability. The selected date or inclusive range and quantity still follow the existing checkout handoff. Sticky navigation, responsive booking controls, a numbered process and native FAQ disclosures support keyboard use. Smooth scrolling and disclosure motion respect reduced-motion settings. Product detail, legal pages, SEO metadata and the launch indexing gate retain their existing layouts and behavior.
 
+## Product booking panel (#158)
+
+The product URL and its `#pemesanan` deep link share one page. On desktop the booking panel sits alongside the product details. On mobile it follows the introduction. The header links directly to that panel. Exact-duration rates, separate deposits, and published delivery fees appear together. Product photos and specifications appear when published, and policy text remains on the terms page.
+
+The booking panel uses the existing availability request and checkout handoff. A positive result passes the selected usage dates and quantity into checkout. An insufficient result retains the selection so customers can adjust it. These checks follow the configured scheduling policy and do not hold inventory.
+
 ## Published source and transport
 
 The typed browser client reads only `GET /api/products/standing-rotary-premium` through the public same-origin Express boundary. Requests omit cookies, disable caching/redirects, support cancellation and have a 15-second deadline. HTTP failures expose status only; unexpected/malformed JSON produces a generic recoverable UI error rather than rendering raw payloads.
@@ -22,13 +28,13 @@ Commercial information is hidden unless the API explicitly marks it ready, with 
 
 ## Experience and accessibility
 
-Homepage has the actual published introduction/photo when available, product/detail links, conceptual rental process, gallery, policy FAQ, booking status and contact/footer sections. The process explains the PRD's default customer journey without claiming dates, fees, handoff shortcuts or operational permissions. Product detail presents the gallery and name/description/exact-duration rate/deposit summary in a responsive two-column layout, followed by specifications, full rates, separate deposit, delivery regions and policies. No rental total is computed in the browser.
+Homepage has the actual published introduction/photo when available, product/detail links, conceptual rental process, gallery, policy FAQ, booking status and contact/footer sections. The process explains the PRD's default customer journey without claiming dates, fees, handoff shortcuts or operational permissions. Product detail pairs the availability panel with the published product introduction, gallery, exact-duration rates, separate deposit, delivery fees and specifications. No rental total is computed in the browser.
 
 Navigation includes Beranda, Produk, Cara Sewa, Galeri, FAQ and Kontak. Mobile uses the existing modal for managed focus, keyboard trap, Escape/close and focus restoration; same-page anchor selection focuses its destination. Galleries have labeled thumbnail/previous/next buttons, arrow/Home/End navigation, selection announcement and a modal with meaningful alt and close/focus behavior; no automatic carousel motion. Native details/summary provides keyboard FAQ disclosure. Responsive layout is tested at 375/390/430/768/1024/1440 pixels. Static titles/descriptions/Open Graph identify page purpose without private/unpublished facts; indexing remains disabled pending launch approval. No canonical production hostname or unapproved social image is invented.
 
 ## Booking, contact and launch gates
 
-“Pesan Sekarang” navigates to the product's planning section. #34 implements advisory date selection; online checkout remains unavailable until #35 and its backend dependencies integrate. Production availability still requires #12 approval. This page does not infer availability from catalog/unit flags or expose a payment action. Prices are not a promise of inventory; payment truth and inventory locks remain in Express.
+“Pesan Sekarang” on the product page opens its availability panel. After a positive advisory result, “Lengkapi detail pesanan” opens checkout with the selected dates and quantity. Production availability still requires #12 approval. This page does not infer availability from catalog/unit flags or expose a payment action. Prices are not a promise of inventory; payment truth and inventory locks remain in Express.
 
 The current public API has no approved contact/WhatsApp field. Contact sections therefore explicitly show that official contact is not yet available; no guessed `wa.me`, phone, email, address or contact form is added. Owner decision #12 plus an approved publication contract must supply real contact before go-live. Required legal links exist, but their approved terms/privacy content and all operational/launch sign-off still need completion before public release (#68). These are explicit remaining gates, not claims of launch readiness.
 

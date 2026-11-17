@@ -86,6 +86,26 @@ export async function checkPublicCatalog(base) {
           ? { status: 404, body: '' }
           : { contentType: 'image/png', body: image },
       );
+    if (path === '/api/availability') {
+      const { searchParams } = new URL(req.url());
+      const start = searchParams.get('start');
+      const end = searchParams.get('end');
+      const quantity = Number(searchParams.get('quantity'));
+      assert.equal(start, '2090-11-05');
+      assert.equal(end, '2090-11-09');
+      return route.fulfill({
+        json: {
+          data: {
+            start,
+            end,
+            requested_quantity: quantity,
+            available_quantity: 3,
+            can_fulfill: quantity <= 3,
+            is_provisional: true,
+          },
+        },
+      });
+    }
     assert.equal(path, '/api/products/standing-rotary-premium');
     requests++;
     if (mode === 'loading') {
@@ -208,25 +228,55 @@ export async function checkPublicCatalog(base) {
       await page.locator('body').innerText(),
       /9\.007\.199\.254\.740\.993/,
     );
-    await page
-      .getByRole('link', { name: 'Pesan Sekarang', exact: true })
-      .last()
-      .click();
-    await page
-      .getByText('Pemesanan dan pembayaran online belum dibuka.', {
-        exact: false,
-      })
-      .first()
-      .waitFor();
     assert.equal(
       await page
-        .getByRole('button', {
-          name: 'Cek ketersediaan',
-          exact: true,
-        })
-        .isDisabled(),
-      false,
+        .locator('#harga dd')
+        .filter({ hasText: '9.007.199.254.740.993' })
+        .count(),
+      1,
     );
+    const book = page.getByRole('link', {
+      name: 'Pesan Sekarang',
+      exact: true,
+    });
+    assert.equal(await book.count(), 1);
+    await book.click();
+    await page.waitForURL(/#pemesanan$/);
+    await page.reload();
+    const booking = page.getByRole('form', { name: 'Cek tanggal acara Anda' });
+    await booking.getByLabel('Beberapa hari').check();
+    await booking
+      .getByLabel('Tanggal mulai', { exact: false })
+      .fill('2090-11-05');
+    await booking
+      .getByLabel('Tanggal terakhir dipakai', { exact: false })
+      .fill('2090-11-08');
+    await booking.getByLabel('Jumlah unit').fill('4');
+    await booking
+      .getByRole('button', { name: 'Cek ketersediaan', exact: true })
+      .click();
+    await booking
+      .getByRole('status')
+      .getByText(/Pilihan 4 unit belum terpenuhi/)
+      .waitFor();
+    const checkout = booking.getByRole('link', {
+      name: 'Lengkapi detail pesanan',
+    });
+    assert.equal(await checkout.count(), 0);
+
+    await booking.getByLabel('Jumlah unit').fill('3');
+    await booking
+      .getByRole('button', { name: 'Periksa ulang ketersediaan', exact: true })
+      .click();
+    await checkout.waitFor();
+    const destination = new URL(await checkout.getAttribute('href'), base);
+    assert.equal(destination.pathname, '/checkout');
+    assert.deepEqual(Object.fromEntries(destination.searchParams), {
+      mode: 'range',
+      start: '2090-11-05',
+      last: '2090-11-08',
+      quantity: '3',
+    });
     for (const width of [375, 390, 430, 768, 1024, 1440]) {
       await page.setViewportSize({ width, height: 900 });
       assert.equal(

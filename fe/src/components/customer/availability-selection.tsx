@@ -39,10 +39,11 @@ function failure(error: unknown) {
   return 'Ketersediaan belum dapat diperiksa. Periksa koneksi Anda, lalu coba lagi.';
 }
 export function AvailabilitySelection({
-  editorial = false,
+  placement,
 }: {
-  editorial?: boolean;
+  placement: 'home' | 'product';
 }) {
+  const productPage = placement === 'product';
   const id = useId(),
     form = useRef<HTMLFormElement>(null);
   const [selection, setSelection] = useState<UsageSelection>({
@@ -147,21 +148,23 @@ export function AvailabilitySelection({
       id="pemesanan"
       tabIndex={-1}
       className={
-        editorial
+        !productPage
           ? 'editorial-booking editorial-container'
-          : 'py-10 md:py-14 border-t border-solid border-border scroll-mt-6'
+          : 'min-w-0 scroll-mt-4 lg:col-start-2 lg:row-start-1 lg:row-span-2'
       }
     >
       <div
         className={
-          editorial
+          !productPage
             ? 'editorial-booking-panel'
             : 'rounded-card border border-solid border-border bg-surface p-5 md:p-7'
         }
       >
-        <p className="text-xs uppercase tracking-[0.16em] font-semibold text-primary">
-          Rencanakan sewa
-        </p>
+        {!productPage && (
+          <p className="text-xs uppercase tracking-[0.16em] font-semibold text-primary">
+            Rencanakan sewa
+          </p>
+        )}
         <h2
           id={`${id}-heading`}
           className="text-3xl md:text-4xl font-medium mt-0 mb-6"
@@ -204,7 +207,7 @@ export function AvailabilitySelection({
             </div>
           </fieldset>
           <div
-            className={`${editorial ? 'editorial-booking-fields' : ''} grid gap-x-4 items-start ${selection.mode === 'range' ? 'md:grid-cols-3' : 'md:grid-cols-2'}`}
+            className={`${!productPage ? 'editorial-booking-fields' : ''} grid gap-x-4 items-start ${productPage ? '' : selection.mode === 'range' ? 'md:grid-cols-3' : 'md:grid-cols-2'}`}
           >
             <TextField
               id={`${id}-start`}
@@ -246,8 +249,9 @@ export function AvailabilitySelection({
           </div>
           <p className="text-sm text-text-muted mt-0" id={`${id}-help`}>
             {duration !== null ? `Durasi pemakaian: ${duration} hari. ` : ''}
-            Tanggal terakhir termasuk hari pemakaian. Jam serah terima dan
-            pengembalian mengikuti ketentuan yang disetujui.
+            {productPage
+              ? 'Cek stok sebelum melanjutkan ke detail pesanan.'
+              : 'Tanggal terakhir termasuk hari pemakaian. Jam serah terima dan pengembalian mengikuti ketentuan yang disetujui.'}
           </p>
           <Button
             type="submit"
@@ -277,12 +281,6 @@ export function AvailabilitySelection({
                 Lengkapi detail pesanan
               </ActionLink>
             </div>
-          )}
-          {!editorial && (
-            <p className="text-xs text-text-muted">
-              Pemesanan dan pembayaran online belum dibuka. Hasil pengecekan
-              bukan konfirmasi booking.
-            </p>
           )}
         </form>
       </div>

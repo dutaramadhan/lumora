@@ -237,7 +237,7 @@ export function EditorialHome() {
         </figure>
       </section>
 
-      <AvailabilitySelection editorial />
+      <AvailabilitySelection placement="home" />
 
       <section className="editorial-container editorial-section editorial-trust">
         <div>

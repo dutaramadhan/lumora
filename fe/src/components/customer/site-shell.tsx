@@ -16,16 +16,19 @@ const navigation = [
 export function CustomerShell({
   children,
   editorial = false,
+  productPage = false,
 }: {
   children: ReactNode;
   editorial?: boolean;
+  productPage?: boolean;
 }) {
   const [open, setOpen] = useState(false);
-  const bookingHref = editorial ? '#pemesanan' : `${PRODUCT_URL}#pemesanan`;
+  const bookingHref =
+    editorial || productPage ? '#pemesanan' : `${PRODUCT_URL}#pemesanan`;
   function close(href: string) {
     setOpen(false);
     const hash = href.split('#')[1];
-    if (hash && window.location.pathname === '/')
+    if (hash && (href.startsWith('#') || window.location.pathname === '/'))
       requestAnimationFrame(() => document.getElementById(hash)?.focus());
   }
   return (
@@ -71,7 +74,12 @@ export function CustomerShell({
               <Link
                 href={href}
                 key={label}
-                aria-current={editorial && href === '/' ? 'page' : undefined}
+                aria-current={
+                  (editorial && href === '/') ||
+                  (productPage && href === PRODUCT_URL)
+                    ? 'page'
+                    : undefined
+                }
               >
                 {label}
               </Link>
@@ -79,7 +87,7 @@ export function CustomerShell({
             <ActionLink href={bookingHref}>Pesan Sekarang</ActionLink>
           </nav>
           <div className="lg:hidden flex items-center gap-2">
-            {editorial && (
+            {(editorial || productPage) && (
               <ActionLink href={bookingHref}>Pesan Sekarang</ActionLink>
             )}
             <Button

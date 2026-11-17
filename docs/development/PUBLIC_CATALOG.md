@@ -14,9 +14,9 @@ The landing page routes customers from the hero directly to advisory availabilit
 
 ## Product booking panel (#158)
 
-The product URL and its `#pemesanan` deep link share one page. On desktop the booking panel sits alongside the product details. On mobile it follows the introduction. The header links directly to that panel. Exact-duration rates, separate deposits, and published delivery fees appear together. Product photos and specifications appear when published, and policy text remains on the terms page.
+The product URL and its `#pemesanan` deep link share one page. On desktop the booking panel sits alongside the product details. On mobile it follows the introduction. The header links directly to that panel. Published packages show their contents and exact-duration rates. The booking panel carries a chosen package and revision to checkout only when the package covers that duration. Deposit and delivery fees appear separately when published. Product photos and specifications appear when published, and policy text remains on the terms page.
 
-The booking panel uses the existing availability request and checkout handoff. A positive result passes the selected usage dates and quantity into checkout. An insufficient result retains the selection so customers can adjust it. These checks follow the configured scheduling policy and do not hold inventory.
+The booking panel uses the existing availability request and checkout handoff. A positive result passes the selected usage dates, quantity, and package preference into checkout. Checkout rechecks the package and revision against the current catalog before fetching a quote. An insufficient result retains the selection so customers can adjust it. These checks follow the configured scheduling policy and do not hold inventory.
 
 ## Published source and transport
 

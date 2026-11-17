@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { Button, TextField } from '../ui/controls';
 import { ActionLink } from './action-link';
 import { ApiError } from '../../lib/api/client';
+import type { PublicPackage } from '../../lib/api/public-catalog';
 import {
   createAvailabilityClient,
   type AvailabilityResult,
@@ -40,8 +41,10 @@ function failure(error: unknown) {
 }
 export function AvailabilitySelection({
   placement,
+  selectedPackage = null,
 }: {
   placement: 'home' | 'product';
+  selectedPackage?: PublicPackage | null;
 }) {
   const productPage = placement === 'product';
   const id = useId(),
@@ -178,6 +181,11 @@ export function AvailabilitySelection({
           noValidate
           onSubmit={(event) => void submit(event)}
         >
+          {productPage && selectedPackage && (
+            <p className="mt-0 text-sm">
+              Paket dipilih <strong>{selectedPackage.name}</strong>
+            </p>
+          )}
           <fieldset className="m-0 p-0 border-0 min-w-0">
             <legend className="text-sm font-semibold mb-2">
               Lama pemakaian
@@ -275,11 +283,32 @@ export function AvailabilitySelection({
           </p>
           {state.kind === 'ready' && state.result.can_fulfill && (
             <div className="mt-5">
-              <ActionLink
-                href={`/checkout?${new URLSearchParams({ mode: selection.mode, start: selection.start, last: selection.last, quantity: selection.quantity })}`}
-              >
-                Lengkapi detail pesanan
-              </ActionLink>
+              {productPage && !selectedPackage ? (
+                <a href="#harga">Pilih paket untuk melanjutkan</a>
+              ) : selectedPackage &&
+                !selectedPackage.rates.some(({ days }) => days === duration) ? (
+                <p className="m-0 text-sm">
+                  Paket ini belum memiliki tarif untuk {duration} hari.{' '}
+                  <a href="#harga">Pilih paket lain</a> atau ubah tanggal.
+                </p>
+              ) : (
+                <ActionLink
+                  href={`/checkout?${new URLSearchParams({
+                    mode: selection.mode,
+                    start: selection.start,
+                    last: selection.last,
+                    quantity: selection.quantity,
+                    ...(selectedPackage
+                      ? {
+                          package: selectedPackage.id,
+                          package_revision: selectedPackage.revision_id,
+                        }
+                      : {}),
+                  })}`}
+                >
+                  Lengkapi detail pesanan
+                </ActionLink>
+              )}
             </div>
           )}
         </form>

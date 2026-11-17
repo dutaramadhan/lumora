@@ -268,6 +268,20 @@ export async function checkCheckout(base) {
     await form.getByRole('button', { name: 'Muat ulang ketentuan' }).click();
     await packageSelect.waitFor();
     assert.equal(await check.isDisabled(), true);
+    const checkoutUrl = `${base}/checkout?mode=single&start=2026-11-05&quantity=1`;
+    await page.goto(
+      `${checkoutUrl}&package=${bundle.id}&package_revision=${bundle.revision_id}`,
+    );
+    await packageSelect.waitFor();
+    assert.equal(
+      await packageSelect.inputValue(),
+      `${bundle.id}/${bundle.revision_id}`,
+    );
+    await page.goto(
+      `${checkoutUrl}&package=${bundle.id}&package_revision=${version}`,
+    );
+    await packageSelect.waitFor();
+    assert.equal(await packageSelect.inputValue(), '');
     await packageSelect.focus();
     await page.keyboard.press('ArrowDown');
     assert.equal(

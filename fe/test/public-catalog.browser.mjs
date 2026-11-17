@@ -73,6 +73,13 @@ export async function checkPublicCatalog(base) {
     is_bookable: false,
     terms,
   };
+  const offer = {
+    id: 'a1111111-1111-4111-8111-111111111111',
+    revision_id: 'b1111111-1111-4111-8111-111111111111',
+    name: 'Paket Stand dan Box',
+    items: [{ name: 'Box hantaran', quantity: 2 }],
+    rates: [{ days: 4, amount: '650000' }],
+  };
   await context.route('**/api/**', async (route) => {
     const req = route.request(),
       path = new URL(req.url()).pathname;
@@ -86,6 +93,10 @@ export async function checkPublicCatalog(base) {
           ? { status: 404, body: '' }
           : { contentType: 'image/png', body: image },
       );
+    if (path === '/api/products/standing-rotary-premium/packages')
+      return route.fulfill({
+        json: { data: { packages: mode === 'unknown' ? [] : [offer] } },
+      });
     if (path === '/api/availability') {
       const { searchParams } = new URL(req.url());
       const start = searchParams.get('start');
@@ -224,16 +235,10 @@ export async function checkPublicCatalog(base) {
     assert.equal(await page.getByRole('dialog').count(), 0);
     await page.goto(`${base}/products/standing-rotary-premium`);
     await page.getByText('Nilai nyata fixture', { exact: true }).waitFor();
-    assert.match(
-      await page.locator('body').innerText(),
+    await page.getByText(/^Rp\s*650\.000$/).waitFor();
+    assert.doesNotMatch(
+      await page.locator('main').innerText(),
       /9\.007\.199\.254\.740\.993/,
-    );
-    assert.equal(
-      await page
-        .locator('#harga dd')
-        .filter({ hasText: '9.007.199.254.740.993' })
-        .count(),
-      1,
     );
     const book = page.getByRole('link', {
       name: 'Pesan Sekarang',
@@ -268,6 +273,9 @@ export async function checkPublicCatalog(base) {
     await booking
       .getByRole('button', { name: 'Periksa ulang ketersediaan', exact: true })
       .click();
+    await booking.getByText('Pilih paket untuk melanjutkan').waitFor();
+    assert.equal(await checkout.count(), 0);
+    await page.getByRole('radio', { name: offer.name }).check();
     await checkout.waitFor();
     const destination = new URL(await checkout.getAttribute('href'), base);
     assert.equal(destination.pathname, '/checkout');
@@ -276,6 +284,8 @@ export async function checkPublicCatalog(base) {
       start: '2090-11-05',
       last: '2090-11-08',
       quantity: '3',
+      package: offer.id,
+      package_revision: offer.revision_id,
     });
     for (const width of [375, 390, 430, 768, 1024, 1440]) {
       await page.setViewportSize({ width, height: 900 });
@@ -299,7 +309,7 @@ export async function checkPublicCatalog(base) {
     mode = 'unknown';
     await page.goto(`${base}/products/standing-rotary-premium`);
     await page
-      .getByText('Harga sewa belum tersedia.', { exact: false })
+      .getByText('Belum ada paket sewa yang dipublikasikan.', { exact: false })
       .first()
       .waitFor();
     assert.equal(await page.locator('img').count(), 0);

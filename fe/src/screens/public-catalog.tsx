@@ -1,15 +1,21 @@
 'use client';
 import { AvailabilitySelection } from '../components/customer/availability-selection';
-import type { ComponentPropsWithoutRef } from 'react';
+import { useEffect, useState, type ComponentPropsWithoutRef } from 'react';
 import Link from 'next/link';
 import { CustomerShell } from '../components/customer/site-shell';
 import { Gallery } from '../components/customer/gallery';
-import { Feedback } from '../components/ui/controls';
+import { Button, Feedback } from '../components/ui/controls';
 import {
   LoadState,
   useProduct,
 } from '../components/customer/published-product';
-import { rupiah } from '../lib/api/public-catalog';
+import {
+  createPublicPackageClient,
+  rupiah,
+  type PublicPackage,
+} from '../lib/api/public-catalog';
+
+const loadPackages = createPublicPackageClient();
 // Repeated customer sections share their responsive rhythm and heading hierarchy.
 function ContentSection(
   props: Omit<ComponentPropsWithoutRef<'section'>, 'className'>,
@@ -24,7 +30,25 @@ function ContentSection(
 
 export function PublicCatalog() {
   const { kind, product, retry } = useProduct();
-  const rental = product?.rental;
+  const [packages, setPackages] = useState<
+    PublicPackage[] | 'loading' | 'error'
+  >('loading');
+  const [selectedId, setSelectedId] = useState('');
+  const [revision, setRevision] = useState(0);
+  useEffect(() => {
+    const abort = new AbortController();
+    void loadPackages(abort.signal)
+      .then((offers) => {
+        if (!abort.signal.aborted) setPackages(offers);
+      })
+      .catch(() => {
+        if (!abort.signal.aborted) setPackages('error');
+      });
+    return () => abort.abort();
+  }, [revision]);
+  const selectedPackage = Array.isArray(packages)
+    ? packages.find((offer) => offer.id === selectedId)
+    : undefined;
   const deposit = product?.deposit;
   return (
     <CustomerShell productPage>
@@ -39,9 +63,91 @@ export function PublicCatalog() {
             </p>
           )}
           <LoadState kind={kind} retry={retry} />
+          <section
+            id="harga"
+            tabIndex={-1}
+            className="mt-7 scroll-mt-4 border-t border-solid border-border pt-6"
+          >
+            <h2 className="m-0 text-2xl">Pilihan paket</h2>
+            {packages === 'loading' && (
+              <Feedback kind="loading">Memuat paket sewa…</Feedback>
+            )}
+            {packages === 'error' && (
+              <div className="mt-4">
+                <Feedback kind="error">
+                  Pilihan paket belum dapat dimuat.
+                </Feedback>
+                <Button
+                  variant="secondary"
+                  onClick={() => {
+                    setPackages('loading');
+                    setRevision((value) => value + 1);
+                  }}
+                >
+                  Muat ulang paket
+                </Button>
+              </div>
+            )}
+            {Array.isArray(packages) &&
+              (packages.length ? (
+                <fieldset className="m-0 mt-4 min-w-0 border-0 p-0">
+                  <legend className="sr-only">Pilih paket sewa</legend>
+                  <div className="grid gap-3">
+                    {packages.map((offer) => (
+                      <label
+                        key={offer.id}
+                        className="block cursor-pointer rounded-control border border-solid border-border bg-surface p-4 has-checked:border-primary has-checked:bg-surface-soft"
+                      >
+                        <span className="flex min-h-11 items-center gap-3 font-semibold">
+                          <input
+                            type="radio"
+                            name="product-package"
+                            value={offer.id}
+                            checked={selectedId === offer.id}
+                            onChange={() => setSelectedId(offer.id)}
+                            className="accent-primary"
+                            aria-label={offer.name}
+                          />
+                          {offer.name}
+                        </span>
+                        <span className="block text-sm text-text-muted">
+                          {offer.items
+                            .map(
+                              ({ name, quantity }) => `${quantity} × ${name}`,
+                            )
+                            .join(' · ')}
+                        </span>
+                        <span className="mt-3 grid gap-1 text-sm">
+                          {[...offer.rates]
+                            .sort((a, b) => a.days - b.days)
+                            .map(({ days, amount }) => (
+                              <span
+                                key={days}
+                                className="flex flex-wrap justify-between gap-x-3"
+                              >
+                                <span>{days} hari</span>
+                                <span>
+                                  <strong>{rupiah(amount)}</strong> / unit
+                                </span>
+                              </span>
+                            ))}
+                        </span>
+                      </label>
+                    ))}
+                  </div>
+                </fieldset>
+              ) : (
+                <Feedback kind="empty">
+                  Belum ada paket sewa yang dipublikasikan.
+                </Feedback>
+              ))}
+          </section>
         </div>
 
-        <AvailabilitySelection placement="product" />
+        <AvailabilitySelection
+          placement="product"
+          selectedPackage={selectedPackage ?? null}
+        />
 
         <div className="grid gap-8 min-w-0 lg:col-start-1">
           {!!product?.photos.length && (
@@ -52,43 +158,13 @@ export function PublicCatalog() {
               />
             </section>
           )}
-          {product && (
-            <section
-              id="harga"
-              className="border-t border-solid border-border pt-6"
-            >
-              <h2 className="mt-0 mb-4 text-2xl">Biaya sewa</h2>
-              {rental ? (
-                <dl className="m-0">
-                  {rental.rates.map((rate) => (
-                    <div
-                      key={rate.days}
-                      className="flex flex-wrap justify-between gap-x-4 gap-y-1 border-b border-solid border-border py-3"
-                    >
-                      <dt>{rate.days} hari</dt>
-                      <dd className="m-0 font-semibold">
-                        {rupiah(rate.amount)}{' '}
-                        <span className="font-normal text-text-muted">
-                          / unit
-                        </span>
-                      </dd>
-                    </div>
-                  ))}
-                  {deposit && (
-                    <div className="flex flex-wrap justify-between gap-x-4 gap-y-1 border-b border-solid border-border py-3">
-                      <dt>Deposit terpisah</dt>
-                      <dd className="m-0 font-semibold">
-                        {rupiah(deposit.per_unit)}{' '}
-                        <span className="font-normal text-text-muted">
-                          / unit
-                        </span>
-                      </dd>
-                    </div>
-                  )}
-                </dl>
-              ) : (
-                <p className="m-0 text-text-muted">
-                  Harga sewa belum tersedia.
+          {product && (deposit || product.regions.length > 0) && (
+            <section className="border-t border-solid border-border pt-6">
+              <h2 className="mt-0 mb-4 text-2xl">Deposit dan pengiriman</h2>
+              {deposit && (
+                <p>
+                  Deposit jaminan <strong>{rupiah(deposit.per_unit)}</strong> /
+                  unit
                 </p>
               )}
               {!!product.regions.length && (

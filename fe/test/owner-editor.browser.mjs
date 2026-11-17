@@ -144,7 +144,7 @@ export async function checkOwnerEditor(base) {
     if (path.startsWith('/api/admin/settings')) {
       if (method === 'PATCH') {
         const body = req.postDataJSON();
-        assert.equal(body.configuration.rates[0].amount, '9007199254740993');
+        assert.deepEqual(body.configuration.rates, []);
         settings = {
           ...settings,
           version: settings.version + 1,
@@ -326,12 +326,16 @@ export async function checkOwnerEditor(base) {
     await page
       .getByLabel('Pengambilan sendiri tersedia', { exact: true })
       .check();
-    await page
-      .getByRole('button', { name: 'Tambah tarif', exact: true })
-      .click();
-    await page
-      .getByLabel('Rupiah tarif 1 (wajib)', { exact: true })
-      .fill('9007199254740993');
+    assert.equal(
+      await page.getByText('Tarif per unit menurut durasi').count(),
+      0,
+    );
+    assert.equal(
+      await page
+        .getByRole('link', { name: 'Paket Sewa', exact: true })
+        .getAttribute('href'),
+      '/admin/products#product-packages',
+    );
     await page
       .getByRole('button', { name: 'Tambah wilayah', exact: true })
       .click();
@@ -366,7 +370,7 @@ export async function checkOwnerEditor(base) {
     await page
       .getByRole('button', { name: 'Tarik konfigurasi aktif', exact: true })
       .waitFor();
-    assert.equal(settings.published.rates[0].amount, '9007199254740993');
+    assert.deepEqual(settings.published.rates, []);
     const chromeBorders = await page.locator('header').evaluate((element) => {
       const css = getComputedStyle(element);
       return [css.borderTopWidth, css.borderLeftWidth, css.borderBottomWidth];
@@ -391,7 +395,7 @@ export async function checkOwnerEditor(base) {
         name: 'Bagian pengaturan bisnis',
         exact: true,
       })
-      .getByRole('link', { name: '05 / Ketentuan', exact: true })
+      .getByRole('link', { name: '04 / Ketentuan', exact: true })
       .click();
     assert.equal(anchorDialogs, 0);
     assert.equal(writes, writesBeforeSettingsAnchor);

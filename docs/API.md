@@ -100,7 +100,7 @@ Owner UI for these existing catalog/media/settings contracts is implemented in #
 
 ### Implemented business configuration and quote (#25)
 
-[BUSINESS_CONFIG.md](development/BUSINESS_CONFIG.md) defines the complete configuration schema, scalar limits, missing-setting codes and arithmetic. Owner `GET/PATCH /api/admin/settings`, `POST /api/admin/settings/approve`, `/withdraw` and `/preview` use authenticated RBAC, CSRF, version checks and atomic audit. Drafts append sealed revisions; approval requires complete explicit rates/deposit/fulfillment/terms. Synthetic versions never supply public commercial data.
+[BUSINESS_CONFIG.md](development/BUSINESS_CONFIG.md) defines the complete configuration schema, scalar limits, missing-setting codes and arithmetic. Owner `GET/PATCH /api/admin/settings`, `POST /api/admin/settings/approve`, `/withdraw` and `/preview` use authenticated RBAC, CSRF, version checks and atomic audit. Drafts append sealed revisions; approval requires complete duration, deposit, fulfillment and terms. The Settings editor sends an empty legacy `rates` array. Rates for new product and manual booking flows come from approved packages (#162). Synthetic versions never supply public commercial data.
 
 Public `POST /api/products/:slug/quote` accepts `{rental_start,rental_end,quantity,fulfillment:{method,region?},payment_choice}` and returns `{snapshot,readiness}` with approved configuration/terms UUIDs and canonical integer-rupiah strings. Exact-duration unit rates, per-order delivery and separate per-unit deposit must be Owner-configured. DP defaults to ceil 50%; public adjustments/client prices are forbidden. No approved production policy gives `503 BUSINESS_CONFIGURATION_REQUIRED`; invalid period/region gives 400. Quotes are advisory/no-store and do not hold inventory or enable checkout. Owner preview can record an explicitly reasoned signed adjustment with immutable private authorization/audit. Actual reservation snapshots and terms/version recheck under Product lock remain #28/#32; client quotes are never charge authority.
 
@@ -468,8 +468,7 @@ Reservation/calendar screens are implemented in #50; dashboard UI remains #57.
 defines POST `/api/admin/reservations`, `/:id/reschedule`, `/:id/cancel` and
 Owner-only `/:id/approve-without-payment`. They require actor-scoped idempotency,
 fresh session/CSRF, reason and version on existing agreements; cancellation and
-approval/date changes record a policy reference. Creation snapshots the current
-backend quote and holds stock without inventing payment. Shared Product locking,
+approval/date changes record a policy reference. Creation verifies the selected `booking.package: {id,revision_id}` inside the Product lock and saves the exact-duration package quote and contents in the immutable snapshot. Stale or archived packages return `409 PACKAGE_VERSION_CONFLICT` for new commands. Prior receipts replay even after archive. Explicit legacy requests still use the published base rate when one exists; otherwise they fail closed. The hold records no payment. Shared Product locking,
 physical-history checks, immutable prices and original hold expiry apply.
 Production rescheduling stays gated pending #12; only explicit synthetic
 same-duration/no-price-change fixtures run. Cancellation never creates a refund;

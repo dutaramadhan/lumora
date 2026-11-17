@@ -601,6 +601,8 @@ export function reservationFailure(error: unknown) {
         'Perubahan tanggal ini belum didukung kebijakan yang disetujui. Periksa detail sebelum mencoba formulir baru.',
       BUSINESS_CONFIGURATION_REQUIRED:
         'Konfigurasi bisnis atau jadwal belum lengkap. Perintah belum dapat diproses.',
+      PACKAGE_VERSION_CONFLICT:
+        'Paket berubah atau ditarik. Pilih paket yang tersedia dan periksa biaya kembali.',
       TERMS_VERSION_CONFLICT:
         'Ketentuan berubah. Muat ulang ketentuan, periksa biaya dan setujui kembali.',
       IDEMPOTENCY_KEY_REUSED:
@@ -630,6 +632,7 @@ export function definitiveReservationFailure(error: unknown) {
           'PAYMENT_REVIEW_REQUIRED',
           'RESCHEDULE_POLICY_REQUIRED',
           'TERMS_VERSION_CONFLICT',
+          'PACKAGE_VERSION_CONFLICT',
         ].includes(error.code)) ||
       (error.status === 503 &&
         [

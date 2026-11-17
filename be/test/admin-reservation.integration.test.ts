@@ -7,6 +7,8 @@ import { setTimeout as delay } from 'node:timers/promises';
 import test from 'node:test';
 import { createAdminReservationFixture } from './support/admin-reservation-fixture.js';
 import { createAdminReservationService } from '../src/modules/reservations/admin-reservation.service.js';
+import { createBusinessConfigService } from '../src/modules/catalog/business-config.service.js';
+import { createRentalPackageService } from '../src/modules/catalog/rental-package.service.js';
 import { createCheckoutService } from '../src/modules/reservations/checkout.service.js';
 import { createInventoryService } from '../src/modules/inventory/inventory.service.js';
 import { createNotificationService } from '../src/modules/payments/notification.service.js';
@@ -34,6 +36,105 @@ async function create(f: Fixture, quantity = 2) {
   assert.equal(r.status, 201);
   return r.body.data.reservation.id as string;
 }
+
+test('manual packages use approved exact tariffs with an unrated shared policy and replay after archive', async () => {
+  const f = await createAdminReservationFixture();
+  try {
+    const settings = await createBusinessConfigService(f.db.pool);
+    const current = await settings.get(f.owner);
+    assert.ok(current.published);
+    const { id: oldRevision, ...shared } = current.published;
+    assert.notEqual((await state(f)).pricing_snapshot.schema_version, 2);
+    const settingsDraft = await settings.update(f.owner, {
+      version: current.version,
+      configuration: { ...shared, rates: [] },
+    });
+    assert.deepEqual(settingsDraft.draft_missing, []);
+    const policy = await settings.approve(f.owner, {
+      version: settingsDraft.version,
+      revision_id: settingsDraft.draft.id,
+      approved: true,
+    });
+    assert.equal(policy.readiness.commercial_ready, true);
+    assert.notEqual(policy.published_revision, oldRevision);
+
+    const packages = await createRentalPackageService(f.db.pool);
+    const draft = await packages.create(f.owner, {
+      package: {
+        purpose: 'PRODUCTION',
+        name: 'Standing dan box fixture',
+        items: [{ name: 'Box sintetis', quantity: 2 }],
+        rates: [{ days: 1, amount: '17000' }],
+      },
+    });
+    const approved = await packages.approve(f.owner, draft.id, {
+      version: draft.version,
+      revision_id: draft.draft.id,
+      approved: true,
+    });
+    const input = f.manual();
+    const booking = {
+      ...input.booking,
+      accepted_terms_version: policy.published_revision,
+    };
+    const legacy = await f.postAdmin('/reservations', { ...input, booking });
+    assert.equal(legacy.status, 503);
+    const withPackage = (revision_id: string) => ({
+      ...input,
+      booking: { ...booking, package: { id: draft.id, revision_id } },
+    });
+    const stale = await f.postAdmin('/reservations', withPackage(randomUUID()));
+    assert.equal(stale.status, 409);
+    assert.equal(stale.body.error.code, 'PACKAGE_VERSION_CONFLICT');
+    const body = withPackage(draft.draft.id);
+    const published = await packages.publicList('standing-rotary-premium');
+    assert.equal(published.packages[0]?.id, draft.id);
+    const quoted = await packages.publicQuote(
+      'standing-rotary-premium',
+      draft.id,
+      {
+        revision_id: draft.draft.id,
+        quote: {
+          rental_start: booking.rental_start,
+          rental_end: booking.rental_end,
+          quantity: booking.quantity,
+          payment_choice: booking.payment_choice,
+          fulfillment: { method: 'PICKUP' },
+        },
+      },
+    );
+    const key = randomUUID();
+    const first = await f.postAdmin('/reservations', body, 'ADMIN', key);
+    assert.equal(first.status, 201);
+    const stored = await state(f, first.body.data.reservation.id);
+    assert.deepEqual(stored.pricing_snapshot, quoted.snapshot);
+    assert.equal(stored.pricing_snapshot.rental_total, '34000');
+    assert.equal(stored.pricing_snapshot.dp_due, '17000');
+    assert.equal(stored.pricing_snapshot.deposit_expected, '802');
+    assert.deepEqual(stored.pricing_snapshot.package, {
+      id: draft.id,
+      revision_id: draft.draft.id,
+      name: 'Standing dan box fixture',
+      items: [{ name: 'Box sintetis', quantity: 2 }],
+    });
+    assert.equal(stored.units.length, 2);
+    assert.equal(stored.net_paid, '0');
+
+    await packages.archive(f.owner, draft.id, { version: approved.version });
+    const archived = await f.postAdmin('/reservations', body);
+    assert.equal(archived.status, 409);
+    assert.equal(archived.body.error.code, 'PACKAGE_VERSION_CONFLICT');
+    const replay = await f.postAdmin('/reservations', body, 'ADMIN', key);
+    assert.equal(replay.status, 200);
+    assert.deepEqual(replay.body.data, first.body.data);
+    assert.deepEqual(
+      (await state(f, stored.id)).pricing_snapshot,
+      stored.pricing_snapshot,
+    );
+  } finally {
+    await f.close();
+  }
+});
 
 test('admin reservation migration is atomic, repeatable, reversible only before history and rejects future tables', async () => {
   const isolated = await createTestDatabase(),

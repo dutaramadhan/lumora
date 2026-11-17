@@ -171,14 +171,5 @@ export function missingPolicy(value: BusinessPolicy) {
     missing.push('FULFILLMENT_REQUIRED');
   for (const [key, content] of Object.entries(value.terms))
     if (!content) missing.push(`${key.toUpperCase()}_TERMS_REQUIRED`);
-  if (
-    value.min_days !== null &&
-    value.max_days !== null &&
-    Array.from(
-      { length: value.max_days - value.min_days + 1 },
-      (_, i) => i + value.min_days!,
-    ).some((day) => !value.rates.some((rate) => rate.days === day))
-  )
-    missing.push('DURATION_RATES_REQUIRED');
   return missing;
 }

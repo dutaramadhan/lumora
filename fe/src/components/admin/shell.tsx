@@ -12,6 +12,7 @@ import {
   canVisitAdmin,
 } from '../../lib/admin-navigation';
 import type { AdminRole } from '../../lib/api/admin';
+import { AdminIcon } from './admin-icon';
 import { useAdminSession } from './session';
 import { SignIn } from './sign-in';
 
@@ -34,7 +35,7 @@ function AdminNavigation({
         if (!visible.length) return null;
         return (
           <section key={label} aria-label={label}>
-            <p>{label}</p>
+            {label !== 'Ringkasan' && <p>{label}</p>}
             <ul>
               {visible.map((entry) => (
                 <li key={entry.href}>
@@ -45,7 +46,7 @@ function AdminNavigation({
                     aria-current={entry.href === active ? 'page' : undefined}
                     onClick={() => onNavigate?.()}
                   >
-                    <span aria-hidden="true">{entry.icon}</span>
+                    <AdminIcon name={entry.icon} />
                     <span className="admin-nav-label">{entry.label}</span>
                   </Link>
                 </li>
@@ -136,10 +137,8 @@ export function AdminShell({ children }: { children: ReactNode }) {
             href="/admin"
             aria-label="Lumora — Dashboard"
           >
+            <AdminIcon name="layers" />
             <span className="admin-wordmark-full">Lumora</span>
-            <span className="admin-wordmark-short" aria-hidden="true">
-              L
-            </span>
           </Link>
           <AdminNavigation path={path} role={state.identity.role} />
         </aside>

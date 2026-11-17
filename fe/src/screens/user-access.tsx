@@ -1,5 +1,7 @@
 'use client';
 
+import { AdminRefreshButton } from '../components/admin/admin-icon';
+
 import { AdminPager, AdminRecordTable } from '../components/admin/record-table';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import {
@@ -261,13 +263,11 @@ export function UserAccess() {
             </p>
           )}
           <div className="flex flex-wrap gap-2">
-            <Button
-              variant="secondary"
+            <AdminRefreshButton
+              label="Muat ulang daftar"
               disabled={busy}
               onClick={() => setRevision((value) => value + 1)}
-            >
-              Muat ulang daftar
-            </Button>
+            />
             {ready && (
               <Button
                 disabled={busy}

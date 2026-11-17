@@ -1,9 +1,11 @@
 'use client';
 
+import { AdminRefreshButton } from '../components/admin/admin-icon';
+
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { useAdminSession } from '../components/admin/session';
-import { Button, Feedback } from '../components/ui/controls';
+import { Feedback } from '../components/ui/controls';
 import {
   dateText,
   moneyText,
@@ -497,16 +499,12 @@ function Dashboard({ disabled }: { disabled: boolean }) {
             )}
           </p>
         </div>
-        <Button
-          variant="secondary"
+        <AdminRefreshButton
+          label="Muat ulang dashboard"
           disabled={disabled}
           pending={loading}
-          pendingLabel="Memuat…"
-          aria-label="Muat ulang dashboard"
           onClick={() => refresh((n) => n + 1)}
-        >
-          Muat ulang
-        </Button>
+        />
       </div>
       {loading && (
         <p role="status" className="sr-only">

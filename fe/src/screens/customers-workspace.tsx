@@ -1,5 +1,7 @@
 'use client';
 
+import { AdminIcon } from '../components/admin/admin-icon';
+
 import { AdminPager, AdminRecordTable } from '../components/admin/record-table';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
@@ -96,33 +98,45 @@ function Directory({ id, disabled }: { id?: string; disabled: boolean }) {
           }}
           onReset={() => apply(empty)}
         >
-          <fieldset disabled={disabled} className="m-0 min-w-0 border-0 p-0">
-            <div className="max-w-lg">
-              <TextField
-                label="Nama atau nomor WhatsApp"
-                name="search"
-                type="search"
-                onChange={(event) => {
-                  clearTimeout(timer.current);
-                  const name = event.target.value.trim();
-                  if (!name && (filters.name || filters.whatsapp)) {
-                    apply(empty);
-                  } else if (name.length >= 2 && !isPhone(name)) {
-                    timer.current = setTimeout(
-                      () => apply({ name, whatsapp: '' }),
-                      350,
-                    );
-                  }
-                }}
-                maxLength={150}
-              />
-            </div>
-            <div className="flex flex-wrap gap-3">
-              <Button type="submit">Cari pelanggan</Button>
-              <Button type="reset" variant="secondary">
-                Reset pencarian
-              </Button>
-            </div>
+          <fieldset
+            disabled={disabled}
+            className="admin-search-toolbar m-0 min-w-0 border-0 p-0"
+          >
+            <TextField
+              label="Nama atau nomor WhatsApp"
+              placeholder="Nama atau WA"
+              name="search"
+              type="search"
+              onChange={(event) => {
+                clearTimeout(timer.current);
+                const name = event.target.value.trim();
+                if (!name && (filters.name || filters.whatsapp)) {
+                  apply(empty);
+                } else if (name.length >= 2 && !isPhone(name)) {
+                  timer.current = setTimeout(
+                    () => apply({ name, whatsapp: '' }),
+                    350,
+                  );
+                }
+              }}
+              maxLength={150}
+            />
+            <Button
+              type="submit"
+              variant="secondary"
+              className="admin-compact-action admin-icon-action"
+              aria-label="Cari pelanggan"
+              title="Cari pelanggan"
+            >
+              <AdminIcon name="search" />
+            </Button>
+            <Button
+              type="reset"
+              variant="secondary"
+              className="admin-compact-action"
+            >
+              Reset pencarian
+            </Button>
           </fieldset>
         </form>
       )}

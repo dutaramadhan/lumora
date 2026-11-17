@@ -1,4 +1,6 @@
 'use client';
+
+import { AdminRefreshButton } from '../components/admin/admin-icon';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { useAdminSession } from '../components/admin/session';
@@ -147,14 +149,11 @@ function CalendarView({ disabled }: { disabled: boolean }) {
             >
               →
             </Button>
-            <Button
-              variant="secondary"
+            <AdminRefreshButton
+              label="Muat ulang kalender"
               disabled={disabled || loading}
-              aria-label="Muat ulang kalender"
               onClick={() => setRevision((n) => n + 1)}
-            >
-              Muat ulang
-            </Button>
+            />
           </div>
         </div>
       </section>

@@ -30,7 +30,7 @@ type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
   ref?: Ref<HTMLButtonElement>;
   variant?: 'primary' | 'secondary' | 'danger';
   pending?: boolean;
-  pendingLabel?: string;
+  pendingLabel?: ReactNode;
 };
 export function Button({
   type = 'button',

@@ -1,4 +1,6 @@
 'use client';
+
+import { AdminRefreshButton } from '../components/admin/admin-icon';
 import { AdminPager, AdminRecordTable } from '../components/admin/record-table';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
@@ -508,13 +510,11 @@ function UnitView({
       )}
       {error && <Feedback kind="error">{error}</Feedback>}
       {!action && (
-        <Button
-          variant="secondary"
+        <AdminRefreshButton
+          label="Muat ulang unit dan riwayat"
           disabled={disabled || loading}
           onClick={refresh}
-        >
-          Muat ulang unit dan riwayat
-        </Button>
+        />
       )}
       {unit && (
         <>
@@ -926,13 +926,11 @@ function InventoryView({
           Inventaris fisik
         </h1>
         <div className="flex flex-wrap gap-3">
-          <Button
-            variant="secondary"
+          <AdminRefreshButton
+            label="Muat ulang daftar unit"
             disabled={disabled || loading || addingUnit}
             onClick={() => setRevision((v) => v + 1)}
-          >
-            Muat ulang daftar unit
-          </Button>
+          />
           {!addingUnit && (
             <Button
               disabled={disabled || loading || !units}

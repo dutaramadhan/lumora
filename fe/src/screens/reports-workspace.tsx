@@ -1,5 +1,7 @@
 'use client';
 
+import { AdminRefreshButton } from '../components/admin/admin-icon';
+
 import { AdminPager, AdminRecordTable } from '../components/admin/record-table';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
@@ -124,13 +126,11 @@ function CashSection({ disabled }: { disabled: boolean }) {
       ) : !current.data ? (
         <Feedback kind="error">
           Ringkasan kas belum dapat dimuat.{' '}
-          <Button
-            variant="secondary"
+          <AdminRefreshButton
+            label="Muat ulang ringkasan"
             disabled={disabled}
             onClick={() => reload((n) => n + 1)}
-          >
-            Muat ulang ringkasan
-          </Button>
+          />
         </Feedback>
       ) : (
         <>
@@ -202,16 +202,14 @@ function OutstandingSection({ disabled }: { disabled: boolean }) {
     <section aria-label="Saldo per reservasi" className="my-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2>Saldo per reservasi</h2>
-        <Button
-          variant="secondary"
+        <AdminRefreshButton
+          label="Muat ulang saldo"
           disabled={disabled}
           onClick={() => {
             setCursors([null]);
             reload((n) => n + 1);
           }}
-        >
-          Muat ulang saldo
-        </Button>
+        />
       </div>
       {!current ? (
         <Feedback kind="loading">Memuat saldo per reservasi…</Feedback>

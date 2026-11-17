@@ -1,5 +1,7 @@
 'use client';
 
+import { AdminIcon } from '../components/admin/admin-icon';
+
 import { AdminPager, AdminRecordTable } from '../components/admin/record-table';
 import { useEffect, useRef, useState } from 'react';
 import { useAdminSession } from '../components/admin/session';
@@ -255,8 +257,11 @@ function Expenses({
       )}
       <section aria-label="Riwayat pengeluaran" className="my-6">
         <h2>Riwayat pengeluaran</h2>
-        <details className="admin-filters">
-          <summary>Filter kategori dan tanggal</summary>
+        <details className="admin-filters admin-filter-controls">
+          <summary className="admin-filter-toggle">
+            <AdminIcon name="filter" />
+            Filter kategori dan tanggal
+          </summary>
           <form
             aria-label="Filter pengeluaran"
             onSubmit={(e) => {

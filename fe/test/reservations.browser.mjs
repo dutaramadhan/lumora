@@ -277,7 +277,9 @@ export async function checkReservations(base) {
     await page.goto(base + '/admin/reservations');
     await page.getByText('Tidak ada reservasi yang sesuai filter.').waitFor();
     mode = 'error';
-    const advanced = page.getByText('Filter tanggal, WhatsApp dan unit', {
+    const filters = page.getByRole('form', { name: 'Filter reservasi' });
+    const advanced = filters.getByRole('button', {
+      name: 'Filter',
       exact: true,
     });
     await advanced.click();
@@ -308,6 +310,7 @@ export async function checkReservations(base) {
       .getByRole('cell', { name: /Pemesan sintetis/ })
       .waitFor();
     if (process.env.ADMIN_WORKSPACE_SCREENSHOT) {
+      await advanced.click();
       const original = page.viewportSize();
       for (const width of [1440, 375]) {
         await page.setViewportSize({ width, height: 900 });
@@ -319,13 +322,12 @@ export async function checkReservations(base) {
         });
       }
       if (original) await page.setViewportSize(original);
+      await advanced.click();
     }
-    const filters = page.getByRole('form', { name: 'Filter reservasi' });
     await filters
       .getByLabel('Kode booking atau nama', { exact: true })
       .fill('LMR-RESERVATION-TEST');
-    if ((await advanced.locator('..').getAttribute('open')) === null)
-      await advanced.click();
+    assert.equal(await advanced.getAttribute('aria-expanded'), 'true');
     await filters.getByLabel('Filter mulai dipakai').fill('2091-11-05');
     await filters.getByLabel('Filter terakhir dipakai').fill('2091-11-08');
     await filters.getByRole('button', { name: 'Terapkan filter' }).click();

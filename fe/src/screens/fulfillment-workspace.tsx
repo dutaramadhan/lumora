@@ -1,4 +1,6 @@
 'use client';
+
+import { AdminIcon } from '../components/admin/admin-icon';
 import { AdminRecordTable } from '../components/admin/record-table';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
@@ -204,8 +206,11 @@ function FulfillmentList({ disabled }: { disabled: boolean }) {
           );
         })}
       </div>
-      <details className="admin-filters">
-        <summary>Filter tanggal, metode dan status</summary>
+      <details className="admin-filters admin-filter-controls">
+        <summary className="admin-filter-toggle">
+          <AdminIcon name="filter" />
+          Filter tanggal, metode dan status
+        </summary>
         <form
           aria-label="Filter pengiriman"
           key={[

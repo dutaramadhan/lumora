@@ -1,4 +1,6 @@
 'use client';
+
+import { AdminIcon, AdminRefreshButton } from '../components/admin/admin-icon';
 import { AdminRecordTable } from '../components/admin/record-table';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useAdminSession } from '../components/admin/session';
@@ -216,8 +218,11 @@ function Ledger({ identity, disabled, onLock }: Props) {
   return (
     <div className="space-y-6">
       {result && <Feedback kind="notice">{result}</Feedback>}
-      <details className="admin-filters">
-        <summary>Cari saldo booking</summary>
+      <details className="admin-filters admin-filter-controls">
+        <summary className="admin-filter-toggle">
+          <AdminIcon name="search" />
+          Cari saldo booking
+        </summary>
         <form
           onSubmit={find}
           className="mt-4 grid max-w-xl items-end gap-3 sm:grid-cols-[minmax(0,1fr)_auto] [&>div]:my-0"
@@ -259,7 +264,7 @@ function Ledger({ identity, disabled, onLock }: Props) {
         <form
           onSubmit={filter}
           aria-label="Filter pembayaran"
-          className="mt-4 grid items-end gap-4 sm:grid-cols-2 xl:grid-cols-[repeat(3,minmax(0,1fr))_auto] [&>div]:my-0"
+          className="admin-filter-controls mt-4 grid items-end gap-4 sm:grid-cols-2 xl:grid-cols-[repeat(3,minmax(0,1fr))_auto] [&>div]:my-0"
         >
           <SelectField
             label="Sumber pembayaran"
@@ -291,7 +296,7 @@ function Ledger({ identity, disabled, onLock }: Props) {
           <Button
             type="submit"
             disabled={blocked || loading}
-            className="justify-self-start xl:justify-self-end"
+            className="admin-compact-action justify-self-start xl:justify-self-end"
           >
             Terapkan filter
           </Button>
@@ -368,13 +373,11 @@ function Ledger({ identity, disabled, onLock }: Props) {
                   Halaman berikutnya
                 </Button>
               )}
-              <Button
-                variant="secondary"
+              <AdminRefreshButton
+                label="Muat ulang ledger"
                 disabled={blocked || loading}
                 onClick={() => setRevision((v) => v + 1)}
-              >
-                Muat ulang ledger
-              </Button>
+              />
             </div>
           </>
         )}
@@ -770,13 +773,11 @@ function Cases({ identity, disabled, onLock }: Props) {
           >
             Kasus berikutnya
           </Button>
-          <Button
-            variant="secondary"
+          <AdminRefreshButton
+            label="Muat ulang kasus"
             disabled={blocked || loading}
             onClick={() => setRevision((v) => v + 1)}
-          >
-            Muat ulang kasus
-          </Button>
+          />
         </div>
       </section>
       {selected && (

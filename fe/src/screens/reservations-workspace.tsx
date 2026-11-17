@@ -1,7 +1,9 @@
 'use client';
+
+import { AdminIcon, AdminRefreshButton } from '../components/admin/admin-icon';
 import { AdminPager, AdminRecordTable } from '../components/admin/record-table';
 import Link from 'next/link';
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useId, useState, type FormEvent } from 'react';
 import { useAdminSession } from '../components/admin/session';
 import {
   Button,
@@ -39,6 +41,8 @@ import { usagePeriod } from '../lib/availability-period';
 const client = createReservationAdminClient();
 type Props = { identity: AdminIdentity; disabled: boolean };
 function ReservationList({ identity, disabled }: Props) {
+  const filterPanelId = useId();
+  const [showFilters, setShowFilters] = useState(false);
   const [query, setQuery] = useState(''),
     [cursor, setCursor] = useState<string | null>(null),
     [back, setBack] = useState<(string | null)[]>([]),
@@ -122,12 +126,14 @@ function ReservationList({ identity, disabled }: Props) {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center gap-3">
         <Button
+          className="admin-compact-action"
           disabled={disabled || manual}
           onClick={() => {
             setCreated(null);
             setManual(true);
           }}
         >
+          <AdminIcon name="plus" />
           Reservasi baru
         </Button>
         <Link
@@ -168,28 +174,53 @@ function ReservationList({ identity, disabled }: Props) {
             disabled={disabled || manual}
             className="m-0 min-w-0 border-0 p-0"
           >
-            <div className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-x-3 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_auto] [&>div:first-child]:col-span-2 md:[&>div:first-child]:col-span-1">
+            <div className="admin-search-toolbar">
               <TextField
                 name="search"
                 label="Kode booking atau nama"
+                placeholder="Kode atau nama"
                 type="search"
                 maxLength={150}
               />
-              <SelectField name="status" label="Status reservasi">
-                <option value="">Semua status</option>
-                {reservationStates.map((s) => (
-                  <option key={s} value={s}>
-                    {reservationLabels[s]}
-                  </option>
-                ))}
-              </SelectField>
-              <Button type="submit" className="self-end mb-2">
-                Terapkan filter
+              <Button
+                type="submit"
+                variant="secondary"
+                className="admin-compact-action admin-icon-action"
+                aria-label="Cari reservasi"
+                title="Cari reservasi"
+              >
+                <AdminIcon name="search" />
               </Button>
+              <Button
+                variant="secondary"
+                className="admin-compact-action"
+                aria-expanded={showFilters}
+                aria-controls={filterPanelId}
+                onClick={() => setShowFilters(!showFilters)}
+              >
+                <AdminIcon name="filter" />
+                Filter
+              </Button>
+              <AdminRefreshButton
+                label="Muat ulang data"
+                pending={loading}
+                onClick={() => setRevision((n) => n + 1)}
+              />
             </div>
-            <details>
-              <summary>Filter tanggal, WhatsApp dan unit</summary>
+            <div
+              id={filterPanelId}
+              hidden={!showFilters}
+              className="mt-3 border-t border-border pt-2"
+            >
               <div className="grid gap-x-5 md:grid-cols-2">
+                <SelectField name="status" label="Status reservasi">
+                  <option value="">Semua status</option>
+                  {reservationStates.map((state) => (
+                    <option key={state} value={state}>
+                      {reservationLabels[state]}
+                    </option>
+                  ))}
+                </SelectField>
                 <SelectField name="payment_state" label="Status pembayaran">
                   <option value="">Semua pembayaran</option>
                   {Object.entries(paymentLabels).map(([value, label]) => (
@@ -229,17 +260,13 @@ function ReservationList({ identity, disabled }: Props) {
                 </SelectField>
               </div>
               <div className="mt-4 flex flex-wrap gap-3">
-                <Button
-                  variant="secondary"
-                  onClick={() => {
-                    setRevision((n) => n + 1);
-                  }}
-                >
-                  Muat ulang data
+                <Button type="submit" className="admin-compact-action">
+                  Terapkan filter
                 </Button>
                 <Button
                   variant="secondary"
                   type="reset"
+                  className="admin-compact-action"
                   onClick={() => {
                     setQuery('');
                     setCursor(null);
@@ -250,7 +277,7 @@ function ReservationList({ identity, disabled }: Props) {
                   Reset filter
                 </Button>
               </div>
-            </details>
+            </div>
             {unitsError && (
               <Feedback kind="notice">
                 Pilihan unit belum dapat dimuat. Muat ulang data untuk mencoba
@@ -533,13 +560,11 @@ function ReservationDetailView({
     <div className="space-y-6">
       <div className="flex flex-wrap justify-between gap-3">
         <Link href="/admin/reservations">← Daftar reservasi</Link>
-        <Button
-          variant="secondary"
+        <AdminRefreshButton
+          label="Muat ulang detail"
           disabled={disabled || Boolean(command)}
           onClick={() => setRevision((n) => n + 1)}
-        >
-          Muat ulang detail
-        </Button>
+        />
       </div>
       {message && <Feedback kind="notice">{message}</Feedback>}
       {loading && <Feedback kind="loading">Memuat detail reservasi…</Feedback>}

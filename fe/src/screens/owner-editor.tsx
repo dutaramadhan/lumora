@@ -1,4 +1,6 @@
 'use client';
+
+import { AdminRefreshButton } from '../components/admin/admin-icon';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
@@ -101,23 +103,33 @@ function Confirmation({
   label,
   disabled = false,
   primary = false,
+  refresh = false,
 }: {
   onConfirm: () => void;
   children: ReactNode;
   label: string;
   disabled?: boolean;
   primary?: boolean;
+  refresh?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <Button
-        disabled={disabled}
-        variant={primary ? 'primary' : 'secondary'}
-        onClick={() => setOpen(true)}
-      >
-        {label}
-      </Button>
+      {refresh ? (
+        <AdminRefreshButton
+          label={label}
+          disabled={disabled}
+          onClick={() => setOpen(true)}
+        />
+      ) : (
+        <Button
+          disabled={disabled}
+          variant={primary ? 'primary' : 'secondary'}
+          onClick={() => setOpen(true)}
+        >
+          {label}
+        </Button>
+      )}
       <Dialog
         open={open}
         title={label}
@@ -716,6 +728,7 @@ export function OwnerEditor({ section }: { section: 'product' | 'settings' }) {
       {!loading && (section !== 'product' || error) && (
         <Confirmation
           label="Muat ulang data"
+          refresh
           disabled={busy}
           onConfirm={() => setRevision((v) => v + 1)}
         >
@@ -1013,15 +1026,13 @@ function PhotoEditor({
             <Button type="submit" disabled={!file}>
               Unggah foto
             </Button>
-            <Button
-              variant="secondary"
+            <AdminRefreshButton
+              label="Muat ulang foto"
               onClick={() => {
                 setPhotos(null);
                 setRevision((v) => v + 1);
               }}
-            >
-              Muat ulang foto
-            </Button>
+            />
           </div>
         </fieldset>
       </form>

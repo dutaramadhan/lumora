@@ -26,3 +26,9 @@ stays bound to the original server requests. Exact booking and WhatsApp search
 are submitted explicitly so unfinished identifiers do not trigger requests.
 Local status filters are labeled as page-scoped and leave server pagination
 available for the other records.
+
+The admin sidebar uses outline icons alongside the existing route labels and
+retains the brown and cream palette. Reservation search stays visible beside
+Filter and refresh. Filter opens the existing status, date, WhatsApp and unit
+fields. Icon-only refresh buttons retain accessible names and any confirmation
+required to discard unsaved work.

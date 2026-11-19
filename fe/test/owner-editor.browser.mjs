@@ -19,7 +19,14 @@ export async function checkOwnerEditor(base) {
   let role = 'OWNER',
     fail = '',
     writes = 0,
-    media = [],
+    visual = {
+      version: 0,
+      rows: [],
+      available: [{ id: photoId, alt: 'Foto paket tersimpan' }],
+      hero_title: '',
+      hero_subtitle: '',
+      hero_cta: '',
+    },
     product = {
       version: 1,
       draft: {
@@ -78,23 +85,30 @@ export async function checkOwnerEditor(base) {
           }),
         });
     }
-    if (path === '/api/admin/media/product') {
-      assert.equal(req.headers()['content-type'], 'image/png');
-      media = [
-        {
-          id: photoId,
-          kind: 'PRODUCT',
-          version: 1,
-          published: false,
-          archived: false,
-          alt: null,
-          width: 1,
-          height: 1,
-        },
-      ];
-      return send(media[0], 201);
+    if (path === '/api/admin/media/placements') {
+      if (method === 'PATCH') {
+        const body = req.postDataJSON();
+        assert.equal(body.version, visual.version);
+        const { hero, gallery, hero_title, hero_subtitle, hero_cta } = body;
+        visual = {
+          ...visual,
+          version: visual.version + 1,
+          hero_title,
+          hero_subtitle,
+          hero_cta,
+          rows: [
+            ...hero.map((row) => ({ ...row, area: 'HERO', is_cover: false })),
+            ...gallery.map((row) => ({
+              ...row,
+              area: 'GALLERY',
+              is_cover: false,
+            })),
+          ],
+        };
+      }
+      return send(visual);
     }
-    if (path.endsWith('/content'))
+    if (path.endsWith('/preview'))
       return route.fulfill({
         contentType: 'image/png',
         body: Buffer.from(
@@ -102,18 +116,6 @@ export async function checkOwnerEditor(base) {
           'base64',
         ),
       });
-    if (path === '/api/admin/media') return send(media);
-    if (path.startsWith(`/api/admin/media/${photoId}/`)) {
-      const body = req.postDataJSON();
-      media = media.map((p) => ({
-        ...p,
-        version: p.version + 1,
-        published: path.endsWith('/publish'),
-        archived: path.endsWith('/archive'),
-        alt: body.alt ?? p.alt,
-      }));
-      return send(media[0]);
-    }
     if (path.startsWith('/api/admin/products/')) {
       if (method === 'PATCH') {
         const body = req.postDataJSON();
@@ -174,8 +176,6 @@ export async function checkOwnerEditor(base) {
   };
   try {
     await page.goto(`${base}/admin/products`);
-    await page.getByRole('button', { name: 'Foto', exact: true }).click();
-    await page.getByText('Belum ada foto produk.').waitFor();
     await page
       .getByRole('button', { name: 'Informasi produk', exact: true })
       .click();
@@ -246,7 +246,7 @@ export async function checkOwnerEditor(base) {
     );
     assert.equal(
       await page
-        .getByRole('heading', { name: 'Produk', exact: true })
+        .getByRole('heading', { name: 'Paket Sewa', exact: true })
         .evaluate((element) => element === document.activeElement),
       true,
     );
@@ -261,62 +261,40 @@ export async function checkOwnerEditor(base) {
     await page
       .getByText('Produk tampil ke pelanggan.', { exact: true })
       .waitFor();
-    await page.getByRole('button', { name: 'Foto', exact: true }).click();
-    const upload = page.getByLabel('File foto', { exact: true });
-    const uploadStyle = await upload.evaluate((element) => {
-      const css = getComputedStyle(element);
-      return {
-        fontSize: css.fontSize,
-        surroundingFontSize: getComputedStyle(element.parentElement).fontSize,
-        height: element.getBoundingClientRect().height,
-      };
-    });
-    assert.equal(uploadStyle.fontSize, uploadStyle.surroundingFontSize);
-    assert.ok(uploadStyle.height >= 44, 'upload target remains accessible');
-    await upload.focus();
-    assert.equal(
-      await upload.evaluate(
-        (element) => getComputedStyle(element).outlineWidth,
-      ),
-      '3px',
-    );
-    await upload.setInputFiles({
-      name: 'fixture.png',
-      mimeType: 'image/png',
-      buffer: Buffer.from('synthetic-upload'),
-    });
-    await page
-      .getByRole('button', { name: 'Unggah foto', exact: true })
-      .click();
-    await page
-      .getByLabel('Deskripsi foto', { exact: true })
-      .fill('Deskripsi foto yang disetujui');
-    await page
-      .getByRole('button', { name: 'Publikasikan foto', exact: true })
-      .click();
-    await confirm();
-    await page
-      .getByRole('button', { name: 'Tarik foto', exact: true })
-      .waitFor();
-    assert.equal(media[0].alt, 'Deskripsi foto yang disetujui');
-    await page
-      .getByRole('button', { name: 'Lihat pratinjau', exact: true })
-      .click();
-    await page
-      .getByRole('img', { name: 'Deskripsi foto yang disetujui', exact: true })
-      .waitFor();
-    if (process.env.OWNER_EDITOR_SCREENSHOT)
+    await page.goto(`${base}/admin/content`);
+    const hero = page.getByRole('region', { name: 'Hero beranda' });
+    const gallery = page.getByRole('region', { name: 'Galeri website' });
+    for (const area of [hero, gallery]) {
+      await area.getByRole('button', { name: 'Pilih foto tersimpan' }).click();
+      await area.getByRole('button', { name: 'Foto paket tersimpan' }).click();
+      await area.getByRole('img', { name: 'Foto paket tersimpan' }).waitFor();
+    }
+    await page.getByLabel('Judul hero', { exact: true }).fill('Hero fixture');
+    await gallery.getByLabel('Tampilkan di website').uncheck();
+    await page.getByRole('button', { name: 'Simpan dan tampilkan' }).click();
+    await page.getByText('Perubahan tersimpan.').waitFor();
+    assert.equal(visual.hero_title, 'Hero fixture');
+    if (process.env.ADMIN_VISUALS_SCREENSHOT) {
+      await page.setViewportSize({ width: 375, height: 844 });
       await page.screenshot({
-        path: process.env.OWNER_EDITOR_SCREENSHOT + '_product.png',
+        path: process.env.ADMIN_VISUALS_SCREENSHOT + '-website.png',
         fullPage: true,
       });
-    await page.getByRole('button', { name: 'Tarik foto', exact: true }).click();
-    await confirm();
-    await page
-      .getByRole('button', { name: 'Arsipkan foto', exact: true })
+    }
+    assert.deepEqual(
+      visual.rows.map(({ id, visible }) => ({ id, visible })),
+      [
+        { id: photoId, visible: true },
+        { id: photoId, visible: false },
+      ],
+    );
+    await gallery
+      .getByRole('button', { name: 'Hapus foto 1 dari Galeri website' })
       .click();
-    await confirm();
-    await page.getByText('Foto diarsipkan', { exact: false }).waitFor();
+    await page.getByRole('button', { name: 'Simpan dan tampilkan' }).click();
+    await page.getByText('Perubahan tersimpan.').waitFor();
+    assert.equal(visual.rows.length, 1);
+    assert.equal(visual.rows[0].area, 'HERO');
     await page.goto(`${base}/admin/settings`);
     assert.equal(
       await page.getByLabel(/Durasi minimum|Durasi maksimum/).count(),
@@ -332,6 +310,7 @@ export async function checkOwnerEditor(base) {
     );
     assert.equal(
       await page
+        .getByRole('main')
         .getByRole('link', { name: 'Paket Sewa', exact: true })
         .getAttribute('href'),
       '/admin/products#product-packages',
@@ -462,7 +441,7 @@ export async function checkOwnerEditor(base) {
     assert.equal(writes, beforeDenied);
     assert.deepEqual(errors, []);
     console.log(
-      'Owner editor browser checks passed: product/specs, approval, binary/photo alt/archive, settings/fees/terms, precise money, unsaved navigation, conflict/reload, responsive and role denial',
+      'Owner editor browser checks passed: product/specs, approval, website hero, gallery reuse and visibility, settings/fees/terms, precise money, unsaved navigation, conflict/reload, responsive and role denial',
     );
   } finally {
     await context.close();

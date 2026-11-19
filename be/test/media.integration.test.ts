@@ -1,3 +1,5 @@
+import { createRentalPackageService } from '../src/modules/catalog/rental-package.service.js';
+import { createBusinessConfigService } from '../src/modules/catalog/business-config.service.js';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import test from 'node:test';
@@ -627,6 +629,153 @@ test('competing media commands reject stale versions; audit failures roll back a
     await assert.rejects(f.media.privateContent(session, other.id), {
       status: 401,
     });
+  } finally {
+    await f.close();
+  }
+});
+
+test('package and website placements share assets while keeping independent order and visibility', async () => {
+  const f = await fixture();
+  try {
+    const owner = await login(f.base);
+    const admin = await login(f.base, 'admin@example.test');
+    const session = await publishProduct(f, owner);
+    const settings = await createBusinessConfigService(f.database.pool);
+    const configured = await settings.update(session, {
+      version: 1,
+      configuration: {
+        purpose: 'PRODUCTION',
+        min_days: null,
+        max_days: null,
+        dp_percent: 50,
+        pickup_enabled: true,
+        deposit_per_unit: '0',
+        rates: [],
+        regions: [],
+        terms: {
+          rental: 'Fixture',
+          deposit: 'Fixture',
+          cancellation: 'Fixture',
+          privacy: 'Fixture',
+        },
+      },
+    });
+    await settings.approve(session, {
+      version: configured.version,
+      revision_id: configured.draft.id,
+      approved: true,
+    });
+    const packages = await createRentalPackageService(f.database.pool);
+    const pack = await packages.create(session, {
+      package: {
+        purpose: 'PRODUCTION',
+        name: 'Fixture package',
+        description: 'Fixture description',
+        items: [],
+        rates: [{ days: 1, amount: '10000' }],
+      },
+    });
+    const [first, second, evidence] = await Promise.all(
+      [upload(f, owner), upload(f, owner), upload(f, admin, 'evidence')].map(
+        async (pending) => {
+          const response = await pending;
+          assert.equal(response.status, 201);
+          return (await response.json()).data.id as string;
+        },
+      ),
+    );
+    const path = f.base + '/admin/media/placements';
+    const patch = (suffix: string, value: unknown, actor = owner) =>
+      fetch(path + suffix, {
+        method: 'PATCH',
+        headers: {
+          Origin: origin,
+          Cookie: actor.cookie,
+          'X-CSRF-Token': actor.csrf,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(value),
+      });
+    const entry = (id: string, alt: string, visible = true) => ({
+      id,
+      alt,
+      visible,
+    });
+    const packagePath = '/' + pack.id;
+    const packageInput = {
+      version: 1,
+      images: [entry(second!, 'Detail'), entry(first!, 'Cover')],
+      cover: first,
+    };
+    assert.equal((await patch(packagePath, packageInput, admin)).status, 403);
+    assert.equal(
+      (await patch(packagePath, packageInput, { ...owner, csrf: 'invalid' }))
+        .status,
+      403,
+    );
+    assert.equal(
+      (
+        await patch(packagePath, {
+          ...packageInput,
+          images: [entry(evidence!, 'Private')],
+          cover: null,
+        })
+      ).status,
+      400,
+    );
+    assert.equal((await patch(packagePath, packageInput)).status, 200);
+    assert.equal((await patch(packagePath, packageInput)).status, 409);
+    assert.equal((await fetch(f.base + '/media/' + first)).status, 404);
+    await packages.approve(session, pack.id, {
+      version: pack.version,
+      revision_id: pack.draft.id,
+      approved: true,
+    });
+    const [published] = (await packages.publicList(slug)).packages;
+    assert.deepEqual(
+      published?.photos?.map(({ alt }) => alt),
+      ['Detail', 'Cover'],
+    );
+    assert.equal(published?.cover?.alt, 'Cover');
+    assert.equal((await fetch(f.base + '/media/' + first)).status, 200);
+    const website = {
+      version: 0,
+      hero: [entry(first!, 'Hero')],
+      gallery: [entry(second!, 'Visible'), entry(first!, 'Hidden', false)],
+      hero_title: 'Hero fixture',
+      hero_subtitle: '',
+      hero_cta: 'Sewa fixture',
+    };
+    const reusable = await fetch(path, { headers: { Cookie: owner.cookie } });
+    assert.equal(reusable.status, 200);
+    assert.deepEqual(
+      new Set(
+        (await reusable.json()).data.available.map(
+          (photo: { id: string }) => photo.id,
+        ),
+      ),
+      new Set([first, second]),
+    );
+    assert.equal((await patch('', website)).status, 200);
+    const page = await f.catalog.publicProduct(slug);
+    assert.equal(page.website?.hero?.alt, 'Hero');
+    assert.equal(page.website?.title, 'Hero fixture');
+    assert.deepEqual(
+      page.photos.map(({ alt }) => alt),
+      ['Visible'],
+    );
+    assert.equal(
+      (await patch('', { ...website, version: 1, gallery: [] })).status,
+      200,
+    );
+    assert.deepEqual((await f.catalog.publicProduct(slug)).photos, []);
+    assert.equal((await fetch(f.base + '/media/' + second)).status, 200);
+    assert.equal((await fetch(f.base + '/media/' + evidence)).status, 404);
+    assert.equal(
+      (await f.database.pool.query('SELECT count(*) FROM lumora.media_objects'))
+        .rows[0].count,
+      '3',
+    );
   } finally {
     await f.close();
   }

@@ -370,3 +370,11 @@ See [BOOKING_ACCESS.md](development/BOOKING_ACCESS.md); customer UI and payment 
 remain #36/#42, and deployment proxy/retention decisions remain open.
 
 [PRD](PRD.md) · [Design](DESIGN.md) · [Database](DATABASE.md) · [API](API.md) · [Agent rules](../AGENTS.md)
+
+### Package and website media (#168)
+
+Package imagery and website hero/gallery have separate placement state. Both
+reference the same validated media objects. The Owner save replaces only the
+selected placement scope within the Product-first transaction and logs the
+change. Public images are served only from currently public placements or the
+legacy published gallery during transition.

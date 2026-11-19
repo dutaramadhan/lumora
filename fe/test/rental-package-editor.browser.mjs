@@ -25,6 +25,21 @@ export async function checkRentalPackageEditor(base) {
   let expire = false;
   const writes = [];
   let finishInitial;
+  const assetIds = [
+    '44444444-4444-4444-8444-444444444444',
+    '55555555-5555-4555-8555-555555555555',
+    '66666666-6666-4666-8666-666666666666',
+  ];
+  const mediaWrites = [];
+  let uploads = 0;
+  let media = {
+    version: 1,
+    rows: [],
+    available: [],
+    hero_title: '',
+    hero_subtitle: '',
+    hero_cta: '',
+  };
   const initial = new Promise((resolve) => {
     finishInitial = resolve;
   });
@@ -42,6 +57,47 @@ export async function checkRentalPackageEditor(base) {
       });
     if (path === '/api/admin/me')
       return send({ user: { id, role }, csrf_token: csrf });
+    if (path === '/api/admin/media/product') {
+      assert.equal(req.headers()['x-csrf-token'], csrf);
+      return send(
+        {
+          id: assetIds[uploads++],
+          kind: 'PRODUCT',
+          version: 1,
+          published: false,
+          archived: false,
+          alt: null,
+          width: 1,
+          height: 1,
+        },
+        201,
+      );
+    }
+    if (path.endsWith('/preview'))
+      return route.fulfill({
+        contentType: 'image/png',
+        body: Buffer.from(
+          'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a3ioAAAAASUVORK5CYII=',
+          'base64',
+        ),
+      });
+    if (path.startsWith('/api/admin/media/placements/')) {
+      if (method === 'PATCH') {
+        const body = req.postDataJSON();
+        assert.equal(body.version, media.version);
+        mediaWrites.push(body);
+        media = {
+          ...media,
+          version: media.version + 1,
+          rows: body.images.map((row) => ({
+            ...row,
+            area: 'PACKAGE',
+            is_cover: row.id === body.cover,
+          })),
+        };
+      }
+      return send(media);
+    }
     if (!path.startsWith('/api/admin/packages')) {
       if (path.includes('/products/'))
         return send({ version: 1, draft: null, published: null });
@@ -230,6 +286,54 @@ export async function checkRentalPackageEditor(base) {
       .getByRole('button', { name: 'Buang perubahan dan lanjut' })
       .click();
     await panel.getByText('Daftar paket dimuat ulang.').waitFor();
+
+    await button('Kelola foto paket').click();
+    const photos = panel.getByRole('region', { name: 'Foto paket' });
+    await photos.getByLabel('Unggah foto paket').setInputFiles([
+      {
+        name: 'Pertama.png',
+        mimeType: 'image/png',
+        buffer: Buffer.from('image-one'),
+      },
+      {
+        name: 'Kedua.png',
+        mimeType: 'image/png',
+        buffer: Buffer.from('image-two'),
+      },
+    ]);
+    await photos.getByRole('img', { name: 'Kedua' }).waitFor();
+    await photos.getByRole('button', { name: 'Jadikan cover' }).click();
+    await photos.getByRole('button', { name: 'Majukan foto 2' }).click();
+    await button('Simpan dan tampilkan').click();
+    await panel.getByText('Perubahan tersimpan.').waitFor();
+    assert.deepEqual(
+      mediaWrites[0].images.map(({ id }) => id),
+      [assetIds[1], assetIds[0]],
+    );
+    assert.equal(mediaWrites[0].cover, assetIds[1]);
+    if (process.env.ADMIN_VISUALS_SCREENSHOT) {
+      await page.screenshot({
+        path: process.env.ADMIN_VISUALS_SCREENSHOT + '-package.png',
+        fullPage: true,
+      });
+    }
+    await photos.getByLabel('Ganti foto 1', { exact: true }).setInputFiles({
+      name: 'Pengganti.png',
+      mimeType: 'image/png',
+      buffer: Buffer.from('image-replacement'),
+    });
+    await photos.getByLabel('Teks alternatif foto 1').fill('Foto pengganti');
+    await photos
+      .getByRole('button', { name: 'Hapus foto 2 dari Foto paket' })
+      .click();
+    await button('Simpan dan tampilkan').click();
+    await panel.getByText('Perubahan tersimpan.').waitFor();
+    assert.deepEqual(
+      mediaWrites[1].images.map(({ id }) => id),
+      [assetIds[2]],
+    );
+    assert.equal(mediaWrites[1].cover, assetIds[2]);
+    await button('Sembunyikan foto paket').click();
 
     await button('Arsipkan paket').click();
     await page

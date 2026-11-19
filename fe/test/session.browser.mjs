@@ -117,6 +117,19 @@ export async function checkAdminSession(base) {
       ].includes(path)
     )
       return send({ error: { code: 'INTERNAL_ERROR' } }, 503);
+    if (path === '/api/admin/media/placements') {
+      assert.equal(identity.role, 'OWNER');
+      return send({
+        data: {
+          version: 0,
+          rows: [],
+          available: [],
+          hero_title: '',
+          hero_subtitle: '',
+          hero_cta: '',
+        },
+      });
+    }
     if (path === '/api/admin/dashboard')
       return send({ error: { code: 'INTERNAL_ERROR' } }, 503);
     if (path.startsWith('/api/admin/reports/'))
@@ -218,7 +231,7 @@ export async function checkAdminSession(base) {
     await menu.click();
     assert.equal(await menu.getAttribute('aria-expanded'), 'true');
     const nav = page.getByRole('navigation', { name: 'Navigasi administrasi' });
-    assert.equal(await nav.getByRole('link').count(), 13);
+    assert.equal(await nav.getByRole('link').count(), 14);
     assert.equal(
       await nav
         .getByRole('link', { name: 'Akses pengguna', exact: true })
@@ -263,7 +276,8 @@ export async function checkAdminSession(base) {
     await compact.click();
     assert.equal(await compact.getAttribute('aria-pressed'), 'false');
     for (const name of [
-      'Produk',
+      'Paket Sewa',
+      'Konten Website',
       'Reservasi',
       'Kalender',
       'Inventaris',
@@ -306,7 +320,8 @@ export async function checkAdminSession(base) {
           .waitFor();
       if (
         ![
-          'Produk',
+          'Paket Sewa',
+          'Konten Website',
           'Pengaturan',
           'Pembayaran',
           'Reservasi',

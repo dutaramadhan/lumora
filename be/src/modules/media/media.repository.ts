@@ -1,6 +1,7 @@
 import { createHash, randomUUID } from 'node:crypto';
 import type { Pool, PoolClient } from 'pg';
 import { AuthError, type AdminSession } from '../auth/auth.types.js';
+import { readPlacements, writePlacements } from './visual-placements.js';
 import type { prepareImage } from './media.image.js';
 
 type MediaRow = {
@@ -72,9 +73,42 @@ export function createMediaRepository(pool: Pool) {
     return row;
   }
   return {
+    placements(session: AdminSession, packageId: string | null) {
+      return transaction(session, true, (client) =>
+        readPlacements(client, packageId),
+      );
+    },
+    savePlacements(
+      session: AdminSession,
+      packageId: string | null,
+      value: unknown,
+    ) {
+      return transaction(session, true, async (client) => {
+        const result = await writePlacements(client, packageId, value);
+        await audit(
+          client,
+          session,
+          packageId ? 'PACKAGE_MEDIA_UPDATED' : 'WEBSITE_CONTENT_UPDATED',
+          packageId ?? result.product,
+        );
+        return result.state;
+      });
+    },
+    async privatePreview(session: AdminSession, id: string) {
+      return transaction(session, true, async (client) => {
+        const row = (
+          await client.query<{ preview: Buffer }>(
+            "SELECT preview FROM lumora.media_objects WHERE id=$1 AND kind='PRODUCT' AND NOT archived",
+            [id],
+          )
+        ).rows[0];
+        if (!row) throw new AuthError(404, 'NOT_FOUND');
+        return row.preview;
+      });
+    },
     async checkSchema() {
       const result = await pool.query(
-        "SELECT to_regclass('lumora.media_objects') IS NOT NULL AND to_regclass('lumora.media_approvals') IS NOT NULL AS ready",
+        "SELECT to_regclass('lumora.media_objects') IS NOT NULL AND to_regclass('lumora.media_approvals') IS NOT NULL AND to_regclass('lumora.media_placements') IS NOT NULL AND to_regclass('lumora.website_content') IS NOT NULL AS ready",
       );
       if (!result.rows[0]?.ready)
         throw new Error('Media schema migration is required');
@@ -129,7 +163,24 @@ export function createMediaRepository(pool: Pool) {
     },
     async publicContent(id: string) {
       const result = await pool.query<{ preview: Buffer }>(
-        `SELECT preview FROM lumora.media_objects WHERE id=$1 AND kind='PRODUCT' AND published AND NOT archived AND EXISTS(SELECT 1 FROM lumora.products WHERE published_revision_id IS NOT NULL)`,
+        `SELECT preview FROM lumora.media_objects WHERE id=$1 AND kind='PRODUCT' AND NOT archived AND (
+          (published AND EXISTS (
+            SELECT FROM lumora.products p WHERE p.published_revision_id IS NOT NULL
+              AND NOT EXISTS (SELECT FROM lumora.website_content w WHERE w.product_id=p.id)
+          )) OR EXISTS (
+            SELECT FROM lumora.media_placements placement
+            JOIN lumora.products p ON p.id=placement.product_id AND p.published_revision_id IS NOT NULL
+            WHERE placement.media_id=media_objects.id AND placement.visible AND (
+              placement.package_id IS NULL OR EXISTS (
+                SELECT FROM lumora.rental_packages package
+                JOIN lumora.rental_package_revisions revision ON revision.id=package.published_id AND revision.purpose='PRODUCTION'
+                JOIN lumora.business_config_state state ON state.product_id=p.id
+                JOIN lumora.business_config_revisions config ON config.id=state.published_id AND config.purpose='PRODUCTION' AND config.sealed
+                WHERE package.id=placement.package_id AND NOT package.archived
+              )
+            )
+          )
+        )`,
         [id],
       );
       if (!result.rows[0]) throw new AuthError(404, 'NOT_FOUND');

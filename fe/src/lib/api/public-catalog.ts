@@ -13,6 +13,8 @@ export interface PackageSnapshot extends PackageSelection {
 }
 export interface PublicPackage extends PackageSnapshot {
   rates: { days: number; amount: string }[];
+  photos?: PublicPhoto[];
+  cover?: PublicPhoto;
 }
 export interface PublicPhoto {
   url: string;
@@ -25,6 +27,12 @@ export interface PublicProduct {
   description: string | null;
   specifications: { label: string; value: string }[];
   photos: PublicPhoto[];
+  website?: {
+    hero: PublicPhoto | null;
+    title: string;
+    subtitle: string;
+    cta: string;
+  };
   rental: {
     version: string;
     min_days: number | null;
@@ -131,13 +139,52 @@ export function createPublicPackageClient(fetcher: typeof fetch = fetch) {
       const snapshot = decodePackageSnapshot(value);
       if (snapshot.description && (rates.length !== 1 || rates[0]?.days !== 1))
         throw new TypeError('Invalid daily rate');
-      return { ...snapshot, rates };
+      const offer = obj(value);
+      return {
+        ...snapshot,
+        rates,
+        ...(offer.photos === undefined
+          ? {}
+          : { photos: list(offer.photos).map(decodePhoto) }),
+        ...(offer.cover === undefined
+          ? {}
+          : { cover: decodePhoto(offer.cover) }),
+      };
     });
     if (new Set(packages.map(({ id }) => id)).size !== packages.length)
       throw new TypeError('Duplicate package');
     return packages;
   };
 }
+function decodePhoto(value: unknown): PublicPhoto {
+  const f = obj(value),
+    url = text(f.url, 100);
+  if (
+    !/^\/api\/media\/[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(
+      url,
+    )
+  )
+    throw new TypeError('Invalid public photo');
+  return {
+    url,
+    alt: text(f.alt, 300),
+    width: int(f.width, 2400),
+    height: int(f.height, 2400),
+  };
+}
+
+function decodeWebsite(value: unknown): NonNullable<PublicProduct['website']> {
+  const site = obj(value);
+  const optionalText = (value: unknown, max: number) =>
+    value === '' ? '' : text(value, max);
+  return {
+    hero: site.hero === null ? null : decodePhoto(site.hero),
+    title: optionalText(site.title, 160),
+    subtitle: optionalText(site.subtitle, 400),
+    cta: optionalText(site.cta, 60),
+  };
+}
+
 export function decodePublicProduct(value: unknown): PublicProduct {
   const p = obj(obj(value).data);
   if (p.slug !== PRODUCT_SLUG) throw new TypeError('Invalid product');
@@ -152,22 +199,8 @@ export function decodePublicProduct(value: unknown): PublicProduct {
             const s = obj(value);
             return { label: text(s.label, 80), value: text(s.value, 300) };
           }),
-    photos: list(p.photos).map((value) => {
-      const f = obj(value),
-        url = text(f.url, 100);
-      if (
-        !/^\/api\/media\/[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(
-          url,
-        )
-      )
-        throw new TypeError('Invalid public photo');
-      return {
-        url,
-        alt: text(f.alt, 300),
-        width: int(f.width, 2400),
-        height: int(f.height, 2400),
-      };
-    }),
+    photos: list(p.photos).map(decodePhoto),
+    ...(p.website === undefined ? {} : { website: decodeWebsite(p.website) }),
   };
   // Older/unconfigured API responses remain a safe content-only projection.
   if (

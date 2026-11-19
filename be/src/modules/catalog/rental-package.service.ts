@@ -1,4 +1,5 @@
 import type { Pool } from 'pg';
+import { publicPackageImages } from '../media/visual-placements.js';
 import { AuthError, type AdminSession } from '../auth/auth.types.js';
 import {
   createBusinessConfigRepository,
@@ -165,6 +166,22 @@ export async function createRentalPackageService(pool: Pool) {
       if (policy?.purpose !== 'PRODUCTION' || missingPolicy(policy).length)
         return { packages: [] };
       const packages = await repository.publicList(slug, policy.id);
+      const images = await publicPackageImages(
+        pool,
+        packages.map(({ package_id }) => package_id),
+      );
+      const byPackage = new Map<string, typeof images>();
+      for (const image of images) {
+        const found = byPackage.get(image.package_id);
+        if (found) found.push(image);
+        else byPackage.set(image.package_id, [image]);
+      }
+      const photo = ({ url, alt, width, height }: (typeof images)[number]) => ({
+        url,
+        alt,
+        width,
+        height,
+      });
       return {
         packages: packages
           .map(({ package_id, id, name, items, rates, description }) => ({
@@ -172,6 +189,17 @@ export async function createRentalPackageService(pool: Pool) {
             revision_id: id,
             name,
             items,
+            ...(byPackage.has(package_id)
+              ? (() => {
+                  const photos = byPackage.get(package_id)!;
+                  return {
+                    photos: photos.map(photo),
+                    cover: photo(
+                      photos.find(({ is_cover }) => is_cover) ?? photos[0]!,
+                    ),
+                  };
+                })()
+              : {}),
             ...(description == null ? {} : { description }),
             rates:
               description != null

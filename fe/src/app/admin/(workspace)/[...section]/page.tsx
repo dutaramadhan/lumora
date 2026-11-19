@@ -2,6 +2,7 @@ import { notFound } from 'next/navigation';
 import { adminSection, adminSections } from '../../../../lib/admin-navigation';
 import { Feedback } from '../../../../components/ui/controls';
 import { OwnerEditor } from '../../../../screens/owner-editor';
+import { WebsiteContentEditor } from '../../../../screens/website-content-editor';
 type Props = { params: Promise<{ section: string[] }> };
 export function generateStaticParams() {
   return adminSections
@@ -37,6 +38,7 @@ export default async function AdminSectionPage({ params }: Props) {
   if (!section) notFound();
   if (section.href === '/admin/products')
     return <OwnerEditor section="product" />;
+  if (section.href === '/admin/content') return <WebsiteContentEditor />;
   if (section.href === '/admin/settings')
     return <OwnerEditor section="settings" />;
   return (

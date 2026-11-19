@@ -564,3 +564,14 @@ All routes below require a live OWNER session; POST/PATCH also require JSON, exa
 `user` is exactly `{id,email,role,is_active,version}`; no password hash, cookie, CSRF or other session fields. Omit password on edits to retain it (empty/null password is invalid). Omitted fields retain their current values; `is_active` must be boolean. There is no delete, customer registration or arbitrary permissions API.
 
 409 codes: `EMAIL_ALREADY_EXISTS`, `USER_VERSION_CONFLICT` (reload before retry), `LAST_ACTIVE_OWNER` (cannot deactivate/demote the last active Owner, including simultaneous commands). Missing user returns `404 NOT_FOUND`; malformed inputs return `400 INVALID_REQUEST`. Edits invalidate sessions even if initiated by the target Owner; the UI must request sign-in again after self-edit. Password hashing precedes the short DB transaction; updates/session revocation/redacted audits commit together. Bootstrap and operator recovery are backend CLI only (README), never HTTP endpoints. The focused UI is `/admin/settings/users`; #21 now supplies sign-in and the protected admin shell, as documented in [ADMIN_SESSION.md](development/ADMIN_SESSION.md). API contracts are unchanged.
+
+### Visual placements (#168)
+
+Owner-only `GET/PATCH /api/admin/media/placements[/:packageId]` reads and saves
+ordered asset references. Writes require CSRF and the last observed version.
+Use existing `POST /api/admin/media/product` per uploaded file. The Owner editor
+can batch several such uploads. `GET /api/admin/media/:id/preview` returns the
+private sanitized preview for a website asset. Evidence is never eligible.
+Published package offers can include `photos` and `cover`; a published product
+can include website hero copy and image. Older public photos stay in use until
+the first website layout is saved.

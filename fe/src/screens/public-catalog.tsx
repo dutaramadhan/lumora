@@ -108,6 +108,12 @@ export function PublicCatalog() {
                 className="grid min-w-0 gap-4 rounded-card border border-border bg-surface p-5 md:p-6"
               >
                 <h3 className="m-0 text-2xl">{offer.name}</h3>
+                {offer.cover && (
+                  <Gallery
+                    photos={offer.photos?.length ? offer.photos : [offer.cover]}
+                    cover={offer.cover.url}
+                  />
+                )}
                 <p className="m-0 whitespace-pre-wrap text-sm text-text-muted">
                   {offer.description ??
                     offer.items

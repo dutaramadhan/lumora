@@ -183,24 +183,30 @@ function RentalFaq({ product }: { product: PublicProduct | null }) {
 
 export function EditorialHome() {
   const { kind, product, retry } = useProduct();
-  const hero = product?.photos[0];
+  const website = product?.website;
+  const hero = website ? (website.hero ?? undefined) : product?.photos[0];
   return (
     <CustomerShell editorial>
       <section className="editorial-container editorial-hero">
         <div className="editorial-hero-copy">
           <p className="editorial-label">Lumora — Standing Rotary Hantaran</p>
           <h1>
-            Setiap detail,
-            <br />
-            <em>sebuah cerita.</em>
+            {website?.title || (
+              <>
+                Setiap detail,
+                <br />
+                <em>sebuah cerita.</em>
+              </>
+            )}
           </h1>
           <p className="editorial-copy">
-            Hadirkan sentuhan elegan pada lamaran dan hari pernikahan dengan
-            standing rotary untuk menata hantaran Anda.
+            {website?.subtitle ||
+              'Hadirkan sentuhan elegan pada lamaran dan hari pernikahan dengan standing rotary untuk menata hantaran Anda.'}
           </p>
           <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
             <ActionLink href="#pemesanan">
-              Rencanakan Sewa <span aria-hidden="true">↓</span>
+              {website?.cta || 'Rencanakan Sewa'}{' '}
+              <span aria-hidden="true">↓</span>
             </ActionLink>
             <a className="editorial-text-link" href="#produk">
               Jelajahi Produk <span aria-hidden="true">↓</span>

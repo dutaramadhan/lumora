@@ -1,4 +1,5 @@
 import type { Pool } from 'pg';
+import { publicWebsite } from '../media/visual-placements.js';
 import { AuthError, type AdminSession } from '../auth/auth.types.js';
 import { createCatalogRepository } from './catalog.repository.js';
 import type { ProductContent } from './catalog.types.js';
@@ -73,11 +74,38 @@ export async function createCatalogService(
       const current = configuration
         ? await configuration.publicPolicy(slug)
         : null;
+      const website = await publicWebsite(pool, row.id);
+      const photo = ({
+        url,
+        alt,
+        width,
+        height,
+      }: NonNullable<typeof website>['photos'][number]) => ({
+        url,
+        alt,
+        width,
+        height,
+      });
       return {
         slug: row.slug,
         ...contentDto(row.content),
         content_revision: row.revision_id,
-        photos: await repository.publicPhotos(),
+        photos: website
+          ? website.photos.filter(({ area }) => area === 'GALLERY').map(photo)
+          : await repository.publicPhotos(),
+        ...(website
+          ? {
+              website: {
+                hero:
+                  website.photos
+                    .filter(({ area }) => area === 'HERO')
+                    .map(photo)[0] ?? null,
+                title: website.hero_title,
+                subtitle: website.hero_subtitle,
+                cta: website.hero_cta,
+              },
+            }
+          : {}),
         published_rental_policy: current
           ? {
               version: current.id,

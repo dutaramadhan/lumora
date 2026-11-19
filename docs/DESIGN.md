@@ -680,3 +680,11 @@ The **Pilih paket** link opens `/pemesanan` with that package selected. Booking
 contains the date and stock check before checkout. The Owner product editor
 opens on packages, with separate controls for product content and photos.
 New package forms contain a name, description, and a single daily rate per unit.
+
+### Package and website image editing (#168)
+
+**Paket Sewa** manages descriptions, daily prices and package photos. Select a
+cover independently of drag order. Reorder can also be done with buttons.
+**Konten Website** manages one hero image, optional hero copy and the ordered
+gallery. Reusing a package photo selects the existing asset. Hiding or removing
+a gallery entry does not change its package cover or delete its file.

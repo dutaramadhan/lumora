@@ -16,6 +16,20 @@ export async function createMediaService(pool: Pool) {
   await repository.checkSchema();
   return {
     list: repository.list,
+    placements: (session: AdminSession, packageId?: string) =>
+      repository.placements(session, packageId ? uuid(packageId) : null),
+    savePlacements: (
+      session: AdminSession,
+      value: unknown,
+      packageId?: string,
+    ) =>
+      repository.savePlacements(
+        session,
+        packageId ? uuid(packageId) : null,
+        value,
+      ),
+    privatePreview: (session: AdminSession, id: string) =>
+      repository.privatePreview(session, uuid(id)),
     async upload(
       session: AdminSession,
       kind: 'PRODUCT' | 'EVIDENCE',

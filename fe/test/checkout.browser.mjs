@@ -283,7 +283,8 @@ export async function checkCheckout(base) {
     await packageSelect.waitFor();
     assert.equal(await packageSelect.inputValue(), '');
     await packageSelect.focus();
-    await page.keyboard.press('ArrowDown');
+    // Native select type-ahead works across the desktop menu behaviors.
+    await page.keyboard.type('Paket fixture');
     assert.equal(
       await packageSelect.inputValue(),
       `${bundle.id}/${bundle.revision_id}`,

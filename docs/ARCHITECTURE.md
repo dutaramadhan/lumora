@@ -288,6 +288,13 @@ The [deployment and recovery runbook](development/DEPLOYMENT_RECOVERY.md)
 provides a Caddy configuration, reconciliation health signals, release and
 rollback steps, and a reproducible PostgreSQL restore drill (#67).
 
+The Node server and Vercel entry point share the Express application bootstrap
+and all domain routes. The Node server owns the listener, graceful shutdown and
+persistent payment reconciliation worker. Vercel owns the HTTP listener for the
+exported app and requires a scheduled job for reconciliation before payment
+launch. Both paths use the same separately applied PostgreSQL migrations.
+[Hosted deployment guide](development/HOSTED_DEPLOYMENT.md)
+
 ### 10.1 Implemented CI (issue #17)
 
 GitHub Actions runs `.github/workflows/ci.yml` on PRs, main pushes and manual dispatch. Separate Ubuntu jobs perform clean pinned-toolchain installs for quality checks, frontend build/dev-production smoke, and PostgreSQL integration/backend build-smoke. PostgreSQL 17.9 is a healthy-waited, disposable loopback service; tests use only a synthetic test-admin URI and their existing unique-database harness. No application/production secrets or deployment authority are supplied.

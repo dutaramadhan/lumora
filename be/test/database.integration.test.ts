@@ -9,6 +9,7 @@ import { createDatabase } from '../src/database/pool.js';
 import { loadConfig } from '../src/config/environment.js';
 import { startServer } from '../src/lifecycle.js';
 import { createTestDatabase } from './database-harness.js';
+import { migrationsThrough } from './support/migration-fixture.js';
 
 test('migration CLI applies safely and redacts invalid database configuration', async () => {
   const isolated = await createTestDatabase();
@@ -48,15 +49,16 @@ test('migration CLI applies safely and redacts invalid database configuration', 
   }
 });
 
-test('migrations replay, serialize values exactly, and use independent real connections', async () => {
+test('migrations replay, serialize values exactly, and use independent real connections', async (t) => {
+  const directory = await migrationsThrough(t, '202611040001_foundation.sql');
   const isolated = await createTestDatabase();
   const database = createDatabase(isolated.url);
   try {
-    await migrate(isolated.url);
-    assert.deepEqual(await migrate(isolated.url), []);
+    await migrate(isolated.url, 'up', directory);
+    assert.deepEqual(await migrate(isolated.url, 'up', directory), []);
     // Empty foundation can be rolled back and replayed reproducibly.
-    await migrate(isolated.url, 'down');
-    await migrate(isolated.url);
+    await migrate(isolated.url, 'down', directory);
+    await migrate(isolated.url, 'up', directory);
     const first = await database.pool.connect();
     const second = await database.pool.connect();
     try {
@@ -100,7 +102,9 @@ test('migrations replay, serialize values exactly, and use independent real conn
         '1',
       );
       // No CASCADE: rollback cannot silently erase later application data.
-      await assert.rejects(migrate(isolated.url, 'down'));
+      await assert.rejects(migrate(isolated.url, 'down', directory), {
+        code: '2BP01',
+      });
       assert.equal(
         (await second.query('SELECT count(*) FROM lumora.precision_probe'))
           .rows[0].count,

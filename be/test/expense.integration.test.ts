@@ -6,6 +6,7 @@ import { createTestDatabase } from './database-harness.js';
 import { createDatabase } from '../src/database/pool.js';
 import { migrate } from '../scripts/migration-runner.js';
 import { createExpenseRouter } from '../src/modules/finance/expense.controller.js';
+import { migrationsThrough } from './support/migration-fixture.js';
 
 test('expense entries validate category, cash, date, private proof and permissions', async () => {
   const f = await createAdminReservationFixture();
@@ -155,19 +156,16 @@ test('expense entries validate category, cash, date, private proof and permissio
   }
 });
 
-test('expense startup requires migration and untouched schema can roll back', async () => {
+test('expense startup requires migration and untouched schema can roll back', async (t) => {
+  const directory = await migrationsThrough(t, '202611140001_expenses.sql');
   const isolated = await createTestDatabase(),
     db = createDatabase(isolated.url);
   try {
-    await migrate(isolated.url);
+    await migrate(isolated.url, 'up', directory);
     await createExpenseRouter(db.pool);
-    // Remove package checkout and catalog before rolling back expenses.
-    await migrate(isolated.url, 'down');
-    await migrate(isolated.url, 'down');
-    await migrate(isolated.url, 'down');
-    await migrate(isolated.url, 'down');
+    await migrate(isolated.url, 'down', directory);
     await assert.rejects(createExpenseRouter(db.pool), /migration is required/);
-    await migrate(isolated.url);
+    await migrate(isolated.url, 'up', directory);
     await createExpenseRouter(db.pool);
   } finally {
     await db.close();

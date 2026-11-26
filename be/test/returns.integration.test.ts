@@ -7,6 +7,7 @@ import { createTestDatabase } from './database-harness.js';
 import { createDatabase } from '../src/database/pool.js';
 import { migrate } from '../scripts/migration-runner.js';
 import { createReturnsRepository } from '../src/modules/operations/returns.repository.js';
+import { migrationsThrough } from './support/migration-fixture.js';
 
 const past = (minutes: number) =>
   new Date(Date.now() - minutes * 60_000).toISOString();
@@ -129,23 +130,19 @@ test('partial return and inspection release only the serviceable unit and preser
   }
 });
 
-test('empty return migration can roll back and reapply before server startup', async () => {
+test('empty return migration can roll back and reapply before server startup', async (t) => {
+  const directory = await migrationsThrough(t, '202611130001_unit_returns.sql');
   const isolated = await createTestDatabase();
   const db = createDatabase(isolated.url);
   try {
-    await migrate(isolated.url, 'up');
+    await migrate(isolated.url, 'up', directory);
     await createReturnsRepository(db.pool);
-    // Roll back package checkout, catalog and expenses before unit returns.
-    await migrate(isolated.url, 'down');
-    await migrate(isolated.url, 'down');
-    await migrate(isolated.url, 'down');
-    await migrate(isolated.url, 'down');
-    await migrate(isolated.url, 'down');
+    await migrate(isolated.url, 'down', directory);
     await assert.rejects(
       createReturnsRepository(db.pool),
       /migration is required/,
     );
-    await migrate(isolated.url, 'up');
+    await migrate(isolated.url, 'up', directory);
     await createReturnsRepository(db.pool);
   } finally {
     await db.close();

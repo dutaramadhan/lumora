@@ -14,8 +14,8 @@ export function createApp(
   booking?: Router,
   webhooks?: Router,
   payments?: Router,
+  app = express(),
 ) {
-  const app = express();
   app.disable('x-powered-by');
   const api = express.Router();
   api.get('/health', healthController(health));

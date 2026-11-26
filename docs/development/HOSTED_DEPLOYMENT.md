@@ -5,6 +5,30 @@ data and a separate Supabase project. This setup verifies hosted catalog,
 HTTPS, Owner login and Admin workflows. Customer checkout and live payment
 activation require the remaining launch work in #12 and #68.
 
+## Vercel backend and frontend projects
+
+For a Vercel-hosted backend, import the repository as a separate project with
+root directory `be` and the Express preset. Enable source files outside of the
+root directory during the build so Vercel can use the npm workspace and root
+lockfile. Select Node.js 22.x. [Backend project configuration](../../be/vercel.json)
+runs `npm ci --include=dev --engine-strict=false` from the workspace root.
+This installs the workspace build tools and allows Vercel's managed Node/npm
+patch versions. CI still uses the pinned toolchain. The Express entry point is
+`be/index.ts` and Vercel handles the HTTP listener.
+
+Apply the database migrations below before testing a deployment. In the backend
+project, set `DATABASE_URL` to the runtime connection URI, `PUBLIC_ORIGIN` to
+the exact HTTPS frontend origin, and `SESSION_SECRET` to a random secret of
+at least 32 bytes. Leave `LUMORA_LOCAL_SANDBOX` unset. Use separate Preview and
+Production environment values. In the frontend project, set `LUMORA_API_ORIGIN`
+to the exact backend HTTPS origin and redeploy the frontend.
+
+Verify `/api/health` directly and through the frontend, then test Owner login
+through the frontend. Start with a separate Preview database and unset Midtrans
+credentials. The Vercel entry point serves HTTP requests without starting the
+persistent reconciliation worker. A scheduled reconciliation integration and
+live payment acceptance remain release work. See [Express on Vercel](https://vercel.com/docs/frameworks/backend/express).
+
 ## Supabase PostgreSQL
 
 1. Create a dedicated project. Lumora uses PostgreSQL in the `lumora` schema.

@@ -214,6 +214,83 @@ test(
   },
 );
 
+test('Vercel entry serves health and Owner login without opening its own listener', async (t) => {
+  const isolated = await createTestDatabase();
+  t.after(() => isolated.drop());
+  await migrate(isolated.url);
+  const result = spawnSync(
+    process.execPath,
+    [
+      '--import',
+      'tsx',
+      '--input-type=module',
+      '-e',
+      `
+import assert from 'node:assert/strict';
+import { once } from 'node:events';
+import app from './index.ts';
+import { createDatabase } from './src/database/pool.ts';
+import { createAuthRepository } from './src/modules/auth/auth.repository.ts';
+import { hashPassword } from './src/modules/auth/password.ts';
+
+const email = 'preview-owner@example.test';
+const password = 'test-only-owner-password';
+const database = createDatabase(process.env.DATABASE_URL);
+try {
+  await createAuthRepository(database.pool).bootstrapOwner(email, await hashPassword(password));
+} finally {
+  await database.close();
+}
+
+const server = app.listen(0, '127.0.0.1');
+await once(server, 'listening');
+const base = 'http://127.0.0.1:' + server.address().port;
+const health = await fetch(base + '/api/health');
+assert.equal(health.status, 200);
+assert.deepEqual(await health.json(), { status: 'ready' });
+const session = await fetch(base + '/api/admin/me');
+assert.equal(session.status, 401);
+await session.text();
+const login = await fetch(base + '/api/admin/auth/login', {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json', Origin: process.env.PUBLIC_ORIGIN },
+  body: JSON.stringify({ email, password }),
+});
+assert.equal(login.status, 200);
+assert.equal((await login.json()).data.user.role, 'OWNER');
+const cookie = login.headers.get('set-cookie') ?? '';
+assert.match(cookie, /; Secure(?:;|$)/);
+const authenticated = await fetch(base + '/api/admin/me', {
+  headers: { Cookie: cookie.split(';')[0] },
+});
+assert.equal(authenticated.status, 200);
+assert.equal((await authenticated.json()).data.user.role, 'OWNER');
+await new Promise((resolve, reject) =>
+  server.close(error => error ? reject(error) : resolve()),
+);
+process.exit(0);
+`,
+    ],
+    {
+      cwd,
+      env: {
+        ...process.env,
+        PORT: '',
+        NODE_ENV: 'production',
+        DATABASE_URL: isolated.url,
+        PUBLIC_ORIGIN: 'https://lumora-preview.example.test',
+        SESSION_SECRET: 'test-only-session-secret-at-least-32-bytes',
+        MIDTRANS_SERVER_KEY: '',
+        MIDTRANS_MERCHANT_ID: '',
+      },
+      encoding: 'utf8',
+      timeout: 10000,
+    },
+  );
+  assert.ifError(result.error);
+  assert.equal(result.status, 0, result.stderr);
+});
+
 test('compiled entry rejects missing config without logging secret values', () => {
   const result = spawnSync(process.execPath, ['dist/server.js'], {
     cwd,
